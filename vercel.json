@@ -26,7 +26,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/workspace.mjs": {
-      "includeFiles": "server/courses.json",
+      "includeFiles": "server/courses*.json",
       "maxDuration": 30
     }
   },

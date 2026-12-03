@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
 import {catalogIndex} from '../public/assets/curriculum.js';
 import {courses,quote,owns,orders} from '../public/assets/commerce.js';
@@ -9,11 +10,21 @@ import {beginTask,trainingRequirements} from '../public/assets/task-readiness.js
 import {alignedProgress,mergeCourseEdit} from '../public/assets/course-progress.js';
 import {assessmentProgress,courseAssessments} from '../public/assets/course-assessments.mjs';
 import {snapshot} from './state.mjs';
-const courseSource = await readFile(new URL('./courses.json', import.meta.url), 'utf8').catch(error => {
-  if (error.code !== 'ENOENT' || process.env.VERCEL_ENV === 'production') throw error;
-  return readFile(new URL('./courses.example.json', import.meta.url), 'utf8');
-});
-const docs = JSON.parse(courseSource);
+async function readCourseSource() {
+  const encoded = process.env.VETELLA_COURSES_BR_BASE64;
+  if (encoded) return brotliDecompressSync(Buffer.from(encoded, 'base64')).toString('utf8');
+
+  try {
+    return await readFile(new URL('./courses.json', import.meta.url), 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    if (process.env.VERCEL_ENV === 'production') {
+      throw new Error('Production course content is missing.');
+    }
+    return readFile(new URL('./courses.example.json', import.meta.url), 'utf8');
+  }
+}
+const docs = JSON.parse(await readCourseSource());
 const optional=(v,n=160)=>typeof v==='string'?v.trim().slice(0,n):'';
 function required(value,min,max){if(typeof value!=='string'||value.trim().length<min||value.trim().length>max)throw Error('Check the required fields and text lengths.');return value.trim();}
 function role(who){const u=getSession();if(!u||u.paused||u.role!==who)throw Error('This action requires an active '+who+' account.');return u;}
