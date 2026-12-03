@@ -146,3 +146,27 @@ body:has(#course-studio) .project-guide { display:none; }
 .project-stats { display:flex;flex-wrap:wrap;gap:12px 24px;margin:12px 0; }
 .project-stats dt {color:var(--muted);font-size:.875rem}
 .project-stats dd {font-size:1.15rem;margin:0;color:var(--ink);font-weight:bold}
+
+#main:has(> .portal-utilities) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+#main:has(> .portal-utilities) > .contributor-portal {
+  flex: 1;
+  min-height: 0;
+}
+.portal-utilities {
+  margin: 0;
+  padding: 4px 20px;
+  text-align: center;
+}
+.portal-utilities a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
