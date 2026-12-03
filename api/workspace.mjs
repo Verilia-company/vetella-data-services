@@ -1,0 +1,37 @@
+import {createHmac} from 'node:crypto';
+import {stateFor,withState,flatten,changes} from '../server/state.mjs';
+import {perform} from '../server/actions.mjs';
+const development=process.env.WORKSPACE_ENV==='development';
+const branch=development?'ep-little-rain-bh47xjwo':'ep-damp-morning-bh9j0g3u';
+const endpoint='https://'+branch+'.apirest.c-10.eu-central-1.aws.neon.tech/neondb/rest/v1/rpc/';
+async function database(name,token,params){
+ const response=await fetch(endpoint+name,{method:'POST',headers:{Authorization:token,'Content-Type':'application/json'},body:JSON.stringify({...params,service_key:process.env.WORKSPACE_SERVICE_KEY}),signal:AbortSignal.timeout(15000)});
+ const body=await response.json();
+ if(!response.ok){const conflict=body.code==='40001',rate=body.message?.startsWith('Too many enquiries');
+ const error=Error(conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
+ error.status=conflict?409:rate?429:response.status===401?401:503;throw error;}
+ return body;
+}
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Authorization');
+ if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'POST required.'});}
+ if(!process.env.WORKSPACE_SERVICE_KEY)return res.status(503).json({error:'Workspace service is unavailable.'});
+ const token=req.headers.authorization;
+ if(typeof token!=='string'||!/^Bearer [A-Za-z0-9_.-]{16,12000}$/.test(token))return res.status(401).json({error:'A valid session is required.'});
+ try{
+ const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
+ if(!body||JSON.stringify(body).length>150000||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ for(let attempt=0;attempt<3;attempt++){
+ const load=await database('workspace_load',token,{}),state=stateFor(load),before=flatten(structuredClone(state.data));
+ const result=withState(state,()=>perform(state,body.action,body.input));
+ const diff=changes(before,flatten(state.data));
+ if(diff.length){
+ const ip=String(req.headers['x-vercel-forwarded-for']??req.socket?.remoteAddress??'unknown').split(',')[0];
+ const fingerprint=body.action==='enquiry'?createHmac('sha256',process.env.WORKSPACE_SERVICE_KEY).update(ip).digest('hex'):null;
+ try{await database('workspace_commit',token,{expected:load.revision,changes:diff,fingerprint});}
+ catch(e){if(e.status===409 && attempt<2)continue;throw e;}
+ }
+ return res.status(200).json(result??{ok:true});
+ }
+ }catch(e){return res.status(e.status??400).json({error:e.status||!(e instanceof TypeError)?e.message:'Invalid input or temporarily unavailable service.'});}
+}

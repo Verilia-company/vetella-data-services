@@ -1,0 +1,32 @@
+VETELLA TECHNOLOGIES CO. LTD
+PUBLIC-SERVICE AI EVALUATION PILOT | PROPOSAL FOR DISCUSSION
+
+Decision requested
+Nominate one service owner and one focal point for a scoping meeting. Select a
+public-information use case, confirm resources and budget, and agree acceptance
+and data handling before kickoff.
+
+Proposed scope
+Six weeks after approvals. One public-service use case using published guidance
+and synthetic questions. An initial target of 120 scenarios, split equally
+between English and Luganda, subject to source and reviewer availability.
+
+Week 1: Approve use case, sources, roles and data safeguards.
+Week 2: Calibrate sample questions, reference answers and the review rubric.
+Weeks 3–4: Complete scenarios and evaluate prototype responses.
+Week 5: Adjudicate differences and retest priority issues.
+Week 6: Deliver the evidence pack and decide whether to expand, iterate or close.
+
+Deliverables
+Bilingual scenario set and reference answers, rubric, item-level review results,
+issue register, approved output manifest and handover memo.
+
+Proposed controls and measures
+Trace all approved items to a published source or documented synthetic purpose.
+Independently double-review at least 20% of scenarios. Report results separately
+by language and severity. Withhold affected scope if a critical issue remains.
+Use public and synthetic sources for the first test. Review any change that
+requires personal, restricted or unpublished data before intake.
+
+Vetella Technologies Co. Ltd | Kampala, Uganda | info@vetella.tech
+https://vetella-data-services.vercel.app/partnerships/ict

@@ -1,0 +1,63 @@
+import {auth} from './studio-cloud.js';
+import {googleButton} from './google-button.js';
+import {stopOneTap} from './google-one-tap.js';
+const emailField='<label>Email address<input name="email" type="email" maxlength="254" required autocomplete="email"></label>';
+const nameField='<label>Full name<input name="name" autocomplete="name" maxlength="80" required></label>';
+const codeField='<label>Email code<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>';
+const passwordField=fresh=>'<label>'+(fresh?'New password':'Password')+'<input name="password" type="password" '+(fresh?'minlength="8" ':'')+'maxlength="128" required autocomplete="'+(fresh?'new-password':'current-password')+'"></label>';
+const link=(mode,label)=>'<button class="alternate" type="button" data-mode="'+mode+'">'+label+'</button>';
+const fields=(mode,html,button)=>'<form data-email-form="'+mode+'">'+html+'<button class="button primary">'+button+'</button></form>';
+const checked=result=>{if(result.error)throw Object.assign(Error(result.error.message||'Unable to complete that request.'),{code:result.error.code});return result.data;};
+export function emailAuth(controls,show,status,resume,callbackURL){
+ let email='',mode='signin';
+ function render(view){
+   mode=view;
+   if(view!=='signin')stopOneTap();
+   if(view==='signin'||view==='signup'){
+     const join=view==='signup';
+     show(join?'Create your Vetella account':'Sign in to Vetella',join?'Use Google or register with your email address.':'Access your Vetella workspace.',googleButton+
+       '<div class="auth-divider">or</div>'+fields(view,(join?nameField:'')+emailField+passwordField(join),join?'Create account':'Sign in with email')+
+       '<div class="auth-links">'+(join?link('signin','Already have an account? Sign in'):link('forgot','Forgot password?')+link('signup','Create an account'))+'</div>');
+   }else if(view==='forgot'){
+     show('Reset your password','Enter your account email to request a recovery code.',fields(view,emailField,'Send recovery code')+link('signin','Back to sign in'));
+   }else if(view==='verify'){
+     show('Verify your email','Enter the six-digit code sent to '+email+'.',fields(view,codeField,'Verify email')+link('resend','Resend code')+link('signin','Back to sign in'));
+   }else{
+     show('Choose a new password','Enter the recovery code sent to '+email+' and a new password.',fields('reset',codeField+passwordField(true),'Reset password')+link('forgot','Request another code')+link('signin','Back to sign in'));
+   }
+   const input=controls.querySelector('[name=email]');if(input)input.value=email;
+ }
+ controls.addEventListener('click',async event=>{
+   const button=event.target.closest('[data-mode]');if(!button)return;
+   email=controls.querySelector('[name=email]')?.value.trim()||email;
+   const view=button.dataset.mode;
+   if(view!=='resend'){render(view);return;}
+   button.disabled=true;
+   try{checked(await auth.emailOtp.sendVerificationOtp({email,type:'email-verification'}));status.textContent='A new verification code has been requested.';}
+   catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+ });
+ controls.addEventListener('submit',async event=>{
+   const form=event.target;if(!form.dataset.emailForm)return;
+   event.preventDefault();stopOneTap();const data=Object.fromEntries(new FormData(form)),button=form.querySelector('button');
+   if(data.email)email=data.email.trim();button.disabled=true;status.textContent='';
+   try{
+     switch(form.dataset.emailForm){
+     case 'signin':
+       checked(await auth.signIn.email({email,password:data.password,callbackURL}));
+       await resume();break;
+     case 'signup':
+       checked(await auth.signUp.email({name:data.name.trim(),email,password:data.password,callbackURL}));render('verify');break;
+     case 'verify':
+       checked(await auth.emailOtp.verifyEmail({email,otp:data.otp}));render('signin');await resume();if(controls.querySelector('[data-email-form="signin"]'))status.textContent='Email verified. Sign in to continue.';break;
+     case 'forgot':
+       checked(await auth.emailOtp.sendVerificationOtp({email,type:'forget-password'}));render('reset');break;
+     case 'reset':
+       checked(await auth.emailOtp.resetPassword({email,otp:data.otp,password:data.password}));render('signin');status.textContent='Password updated. Sign in with your new password.';break;
+     }
+   }catch(e){
+     if(form.dataset.emailForm==='signin' && e.code==='EMAIL_NOT_VERIFIED'){render('verify');}
+     else status.textContent=e.message;
+   }finally{button.disabled=false;}
+ });
+ return {render,mode:()=>mode};
+}

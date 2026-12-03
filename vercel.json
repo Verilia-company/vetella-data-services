@@ -1,0 +1,34 @@
+{
+  "trailingSlash": false,
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/partnerships/ict",
+      "destination": "/africas-data",
+      "permanent": true
+    }
+  ],
+  "outputDirectory": "public",
+  "functions": {
+    "api/workspace.mjs": {
+      "includeFiles": "server/courses.json",
+      "maxDuration": 30
+    }
+  },
+  "buildCommand": "node server/build.mjs"
+}

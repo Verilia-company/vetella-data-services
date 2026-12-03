@@ -1,0 +1,20 @@
+import http from 'node:http';
+import {readFile,stat} from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+process.env.WORKSPACE_ENV='development';
+const {default:handler}=await import('../api/workspace.mjs');
+const root=fileURLToPath(new URL('../public/',import.meta.url));
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp4':'video/mp4','.vtt':'text/vtt','.pdf':'application/pdf','.csv':'text/csv'};
+http.createServer(async(req,res)=>{
+ try{
+ const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ if(pathname==='/api/workspace'){
+   let data='';for await(const b of req){data+=b;if(data.length>150000){res.writeHead(413).end();return;}}
+   req.body=data;res.status=code=>{res.statusCode=code;return res;};res.json=v=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(v));};return await handler(req,res);
+ }
+ let f=path.resolve(root,'.'+pathname);if(f!==path.resolve(root)&&!f.startsWith(root)){res.writeHead(403).end();return;}
+ if(pathname==='/')f=path.join(root,'index.html');else if(!path.extname(f))f+='.html';
+ await stat(f);res.setHeader('Content-Type',mime[path.extname(f)]??'application/octet-stream');res.end(await readFile(f));
+ }catch{res.writeHead(404).end('Not found');}
+}).listen(3000,'127.0.0.1',()=>console.log('Open http://localhost:3000/contributor-portal'));

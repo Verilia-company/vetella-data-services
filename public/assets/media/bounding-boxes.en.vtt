@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:06.000
+The manifest identifies frame F02 as 200 × 100 pixels. Two objects are visible. Give each one its own box.
+
+2
+00:00:06.000 --> 00:00:13.000
+The upper-left corner of the cup box is (20, 10). Coordinates start at the top left of the frame.
+
+3
+00:00:13.000 --> 00:00:20.000
+The lower-right corner is (80, 70). The box follows the visible outer edge, including the handle.
+
+4
+00:00:20.000 --> 00:00:28.000
+Width is 80 − 20 = 60. Height is 70 − 10 = 60. Keep the top-left origin and export width and height.
+
+5
+00:00:28.000 --> 00:00:35.000
+The bottle spans (100, 20) through (140, 90). Width is 40 and height is 70. Its class stays bottle.
+
+6
+00:00:35.000 --> 00:00:42.000
+F02 has two objects. F01 is a reviewed negative. F03 has missing geometry. Flag it for evidence before export.

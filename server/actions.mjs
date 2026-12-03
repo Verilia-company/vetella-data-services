@@ -1,0 +1,141 @@
+import {readFile} from 'node:fs/promises';
+import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
+import {catalogIndex} from '../public/assets/curriculum.js';
+import {courses,quote,owns,orders} from '../public/assets/commerce.js';
+import {entries,addDiscount,reviewWork,recordPayout,submitWork,tasks,tasksKey,profile,people,profilesKey,skillTypes,discounts} from '../public/assets/workspace-data.js';
+import {createProject,updateProject,projects} from '../public/assets/projects.js';
+import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
+import {beginTask,trainingRequirements} from '../public/assets/task-readiness.js';
+import {alignedProgress,mergeCourseEdit} from '../public/assets/course-progress.js';
+import {assessmentProgress,courseAssessments} from '../public/assets/course-assessments.mjs';
+import {snapshot} from './state.mjs';
+const courseSource = await readFile(new URL('./courses.json', import.meta.url), 'utf8').catch(error => {
+  if (error.code !== 'ENOENT' || process.env.VERCEL_ENV === 'production') throw error;
+  return readFile(new URL('./courses.example.json', import.meta.url), 'utf8');
+});
+const docs = JSON.parse(courseSource);
+const optional=(v,n=160)=>typeof v==='string'?v.trim().slice(0,n):'';
+function required(value,min,max){if(typeof value!=='string'||value.trim().length<min||value.trim().length>max)throw Error('Check the required fields and text lengths.');return value.trim();}
+function role(who){const u=getSession();if(!u||u.paused||u.role!==who)throw Error('This action requires an active '+who+' account.');return u;}
+function courseDoc(id){if(!Object.hasOwn(catalogIndex(true),id))throw Error('Course unavailable.');return readLocal('vetella-curriculum-v1',{})[id]?.live??docs[id];}
+function accessCourse(id){
+ const u=getSession(),c=courses().find(c=>c.id===id);
+ if(!c||u?.paused||!(u?.role==='admin'||owns(u?.email,id)||(c.published&&!c.draftOnly&&!c.price)))throw Error('Enrolment is required to open this course.');
+ return c;
+}
+function saveTask(input) {
+ const current=tasks(),original=current.find(t=>t.id===input.id);
+ if(input.id && !original)throw Error('This task is no longer available.');
+ if(original && input.expected!==original.updated)throw Error('This task changed. Refresh before editing.');
+ const title=required(input.title,1,100),description=required(input.description,1,300),instructions=required(input.instructions,1,4000);
+ const url=optional(input.url,1600),reward=Number(input.reward);
+ if(url && !/^https?:\/\/[^\s]+$/i.test(url) && url!=='/resources/annotation-checklist')throw Error('Enter a complete HTTP or HTTPS materials link.');
+ if(!Number.isInteger(reward)||reward<0||reward>99999999||!skillTypes.includes(input.skill))throw Error('Check the reward and specialty.');
+ if(input.assignee && profile(input.assignee)?.role!=='contributor')throw Error('Choose a registered contributor.');
+ if(input.requirement && !trainingRequirements(original).some(([v])=>v===input.requirement))throw Error('Choose an available training requirement.');
+ if(input.projectId && !projects().some(p=>p.id===input.projectId && (p.status==='In production'||original?.projectId===p.id)))throw Error('Choose a project in production.');
+ if(original && (original.projectId??'')!==(input.projectId??'') && entries().some(e=>e.task===original.id))throw Error('Submitted work stays linked to its project.');
+ const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,skill:input.skill,assignee:optional(input.assignee,254),requirement:optional(input.requirement),projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
+ writeLocal(tasksKey,original?current.map(old=>old.id===t.id?t:old):[t,...current]);return t.id;
+}
+function updateOrder(i,from,to){
+ const row=orders().find(o=>o.id===i.id);
+ if(!row||row.status!==from)throw Error('Order status changed. Refresh and review it.');
+ row.status=to;row.updated=new Date().toISOString();row.reviewedBy=getSession().email;
+ if(to==='paid')row.paymentReference=required(i.reference,2,160);
+}
+function adminAction(a,i){
+ role('admin');
+ switch(a){
+ case 'task': return saveTask(i);
+ case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
+ case 'review': return reviewWork(i.id,i.decision,required(i.feedback,1,2000));
+ case 'payout': return recordPayout(i.id);
+ case 'assign-assessment':return assignAssessment(i.id,i.brief,i.reference);
+ case 'grade-assessment':return gradeAssessment(i.id,rubric.map((_,n)=>i['points'+n]?.trim()?Number(i['points'+n]):NaN),gates.map((_,n)=>({yes:true,no:false})[i['gate'+n]]),i.feedback);
+ case 'course':{
+   const price=Number(i.price),position=Number(i.position);
+   if(!courses(true).some(c=>c.id===i.id)||!Number.isInteger(price)||price<0||price>99999999||!Number.isInteger(position)||position<1||position>999||!['yes','no'].includes(i.published))throw Error('Invalid course settings.');
+   readLocal('vetella-course-settings',{})[i.id]={price,position,published:i.published==='yes'};break;
+ }
+ case 'user':{
+   if(!profile(i.email)||i.email===getSession().email||!['pause','activate'].includes(i.intent))throw Error('Choose an eligible account.');
+   const list=readLocal('vetella-paused-users',[]).filter(e=>e!==i.email);
+   if(i.intent==='pause')list.push(i.email);writeLocal('vetella-paused-users',list);break;
+ }
+ case 'promo':return addDiscount(i,courses().map(c=>c.id));
+ case 'promo-status':{const d=discounts().find(v=>v.code===i.code);if(!d)throw Error('Unknown code.');d.active=i.active==='true';break;}
+ case 'confirm-payment':return updateOrder(i,'pending','paid');
+ case 'refund':return updateOrder(i,'paid','refunded');
+ case 'resolve-enquiry':{const row=readLocal('enquiries',[]).find(v=>v.id===i.id);if(!row)throw Error('Unknown enquiry.');row.status='Handled';break;}
+ default:throw Error('Unknown workspace action.');
+ }
+}
+function courseProgress(i,quiz){
+ const c=accessCourse(i.id),u=getSession(),doc=courseDoc(i.id);
+ const records=readLocal(progressKey(),{}),previous=alignedProgress(records[i.id],c);
+ if(quiz){
+   const group=courseAssessments(doc).find(g=>g.id===i.group);
+   if(!group||!Array.isArray(i.answers)||i.answers.length!==group.questions.length||i.answers.some((n,k)=>!Number.isInteger(n)||n<0||n>=group.questions[k].options.length))throw Error('Answer every question.');
+   const matches=group.questions.map((q,n)=>q.answer===i.answers[n]);
+   const score=matches.filter(Boolean).length;
+   previous.quizResults[group.id]={score:Math.max(previous.quizResults[group.id]?.score??0,score),version:group.version??0};
+   Object.assign(previous,assessmentProgress(previous,c));
+   if(u?.role==='contributor'){records[i.id]=previous;writeLocal(progressKey(),records);}
+   return {record:previous,score,matches,explanations:group.questions.map(q=>q.why)};
+ }
+ role('contributor');
+ const edit=alignedProgress(i.edit,c),base=alignedProgress(i.base,c);
+ const merged=mergeCourseEdit(base,edit,previous,c);
+ Object.assign(merged,assessmentProgress(previous,c)); // Only graded answers establish quiz credit.
+ records[i.id]=merged;writeLocal(progressKey(),records);return merged;
+}
+export function perform(state,a,i){
+ const u=state.user;
+ if(a==='snapshot')return snapshot(state);
+ if(a==='enquiry'){
+   const email=required(i.email,3,254).toLowerCase();
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Enter a valid email.');
+   const row={id:crypto.randomUUID(),date:new Date().toISOString(),status:'New',email,organisation:required(i.organisation,2,160),scope:required(i.scope,10,5000),timeline:optional(i.timeline),service:optional(i.service)};
+   readLocal('enquiries',[]).push(row);return {id:row.id};
+ }
+ if(u?.paused)throw Error('Your account is paused. Contact Vetella for assistance.');
+ if(a==='document'||a==='editor-document'){
+   if(a==='editor-document'){role('admin');return courseDoc(i.id);}
+   accessCourse(i.id);const doc=structuredClone(courseDoc(i.id));
+   for(const group of courseAssessments(doc))for(const q of group.questions){delete q.answer;delete q.why;}
+   delete doc.originalQuestions;delete doc.originalCheckpoints;return doc;
+ }
+ if(a==='quiz')return courseProgress(i,true);
+ if(!u)throw Error('Sign in to continue.');
+ if(a==='onboard'){
+   if(u.role!=='new')return;
+   if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
+   people().push({name:required(i.name,1,80),email:u.email,role:i.role});return;
+ }
+ if(a==='project-update')return updateProject(i.id,Number(i.revision),i.next,i.note,i.deliverable);
+ if(a==='client-project'){role('client');return createProject(i);}
+ if(u.role==='admin')return adminAction(a,i);
+ role('contributor');
+ switch(a){
+ case 'profile':Object.assign(profile(u.email),{name:required(i.name,1,80),skill:optional(i.skill),languages:optional(i.languages),availability:optional(i.availability)});break;
+ case 'start':return beginTask(i.id);
+ case 'deliver':return submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000));
+ case 'request-assessment':return requestAssessment(i.id,i.evidence);
+ case 'send-assessment':return sendAssessment(i.id,i.work);
+ case 'lab':{
+   accessCourse('image-detection');const boxes={};
+   for(const k of ['cup','bottle']){const v=i[k];if(!Array.isArray(v)||v.length!==4||v.some(n=>n!==null&&(!Number.isInteger(n)||n<0||n>200)))throw Error('Invalid practice coordinates.');boxes[k]=v;}
+   for(const k of ['f01','f03']){if(!['','negative','escalate','export'].includes(i[k]))throw Error('Invalid manifest decision.');boxes[k]=i[k];}
+   writeLocal('lab:'+u.email,boxes);break;
+ }
+ case 'progress':return courseProgress(i,false);
+ case 'quote':return quote(i.id,optional(i.code,24));
+ case 'order':{
+   const existing=orders().find(o=>o.email===u.email&&o.course===i.id&&['pending','paid'].includes(o.status));if(existing)return existing;
+   const q=quote(i.id,optional(i.code,24));if(q.amount!==i.amount)throw Error('The price changed. Review the current total.');
+   const o={...q,id:crypto.randomUUID(),email:u.email,course:i.id,date:new Date().toISOString(),currency:'UGX',status:q.amount?'pending':'paid'};orders().unshift(o);return o;
+ }
+ default:throw Error('This action is unavailable for your account.');
+ }
+}

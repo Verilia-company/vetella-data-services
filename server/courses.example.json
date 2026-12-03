@@ -1,0 +1,737 @@
+{
+  "preference-labeling": {
+    "id": "preference-labeling",
+    "title": "LLM Preference, Ranking & Safety Labels",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "video-capture": {
+    "id": "video-capture",
+    "title": "Video & Egocentric Data Collection",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "segmentation": {
+    "id": "segmentation",
+    "title": "Polygons, Masks & Segmentation",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "audio-annotation": {
+    "id": "audio-annotation",
+    "title": "Audio Events, Diarization & Alignment",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "text-annotation": {
+    "id": "text-annotation",
+    "title": "Text Classification, Entities & Relations",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "human-evaluation": {
+    "id": "human-evaluation",
+    "title": "Human Evaluation of AI Outputs",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "tracking-pose": {
+    "id": "tracking-pose",
+    "title": "Video Tracking, Events & Keypoints",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "annotation": {
+    "id": "annotation",
+    "title": "Multimodal Data Annotation",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "quality-governance": {
+    "id": "quality-governance",
+    "title": "Dataset QA, Privacy & Delivery",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "time-series": {
+    "id": "time-series",
+    "title": "Time-Series, Events & Sensor Signals",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "image-detection": {
+    "id": "image-detection",
+    "title": "Image Classification & Bounding Boxes",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "ocr-documents": {
+    "id": "ocr-documents",
+    "title": "Document, OCR & Table Annotation",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "speech-transcription": {
+    "id": "speech-transcription",
+    "title": "Speech Collection & Transcription",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "lidar-annotation": {
+    "id": "lidar-annotation",
+    "title": "3D Point Cloud & LiDAR Annotation",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  },
+  "foundations": {
+    "id": "foundations",
+    "title": "AI Data Services Foundations",
+    "summary": "Example course content for local development.",
+    "lessons": [
+      {
+        "id": "sample",
+        "title": "Practice a quality check",
+        "key": "sample",
+        "outcomes": [
+          "Check a label against written instructions."
+        ],
+        "sections": [
+          [
+            "Quality check",
+            "Compare the submitted label with the project instructions."
+          ]
+        ],
+        "chapter": {},
+        "lab": "Write down one reason to flag an ambiguous label."
+      }
+    ],
+    "questions": [
+      {
+        "prompt": "What should you consult before assigning a label?",
+        "options": [
+          "The project instructions",
+          "An unrelated dataset"
+        ],
+        "answer": 0,
+        "why": "Project instructions define the acceptance criteria."
+      }
+    ],
+    "category": "Example",
+    "minutes": 5,
+    "media": {
+      "videos": [],
+      "readings": []
+    },
+    "sources": [],
+    "capstone": [
+      "Review a label",
+      "A fictional dataset needs review.",
+      [
+        "Describe how you would check the label."
+      ],
+      "Compare your decision with the project instructions."
+    ]
+  }
+}

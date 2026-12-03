@@ -1,0 +1,64 @@
+import {AsyncLocalStorage} from 'node:async_hooks';
+import {configureContext} from '../public/assets/contributor-state.js';
+import {metaFor} from '../public/assets/curriculum.js';
+const contexts=new AsyncLocalStorage();
+configureContext(()=>contexts.getStore());
+export const withState=(state,fn)=>contexts.run(state,fn);
+const lists={
+ profile:['vetella-test-profiles','email','email'],task:['vetella-test-tasks','id'],
+ submission:['vetella-task-submissions','id','email'],order:['vetella-course-orders','id','email'],
+ project:['vetella-projects-v1','id','owner'],assessment:['vetella-competency-reviews-v1','id','email'],
+ coupon:['vetella-discounts','code'],enquiry:['enquiries','id']
+};
+export function stateFor(load) {
+ const data=Object.fromEntries(Object.values(lists).map(([key])=>[key,[]]));
+ data['vetella-course-settings']={};data['vetella-paused-users']=[];
+ for(const [kind,id,owner,value] of load.rows){
+   if(lists[kind]) data[lists[kind][0]].push(value);
+   else if(kind==='lab')data['lab:'+owner]=value;
+   else if(kind==='settings') data['vetella-course-settings'][id]=value;
+   else if(kind==='paused') data['vetella-paused-users'].push(id);
+   else if(kind==='progress') (data['vetella-academy-progress-v1:'+owner]??={})[id.slice(owner.length+1)]=value;
+   else if(kind==='started') (data['vetella-test-started:'+owner]??=[]).push(value);
+ }
+ for(const [key] of Object.values(lists))data[key].sort((a,b)=>(b.updated??b.date??b.requested??'').localeCompare(a.updated??a.date??a.requested??''));
+ data.projectStats=load.projectStats??{};
+ data['vetella-curriculum-v1']=load.editions;
+ const identity=load.identity,p=identity && data['vetella-test-profiles'].find(v=>v.email===identity.email);
+ const user=identity?{name:p?.name || identity.name,email:identity.email,role:identity.admin?'admin':p?.role??'new',paused:load.paused}:null;
+ return {data,user};
+}
+export function flatten(data){
+ const rows=new Map();
+ const add=(kind,id,owner,value)=>rows.set(kind+'\n'+id,[kind,id,owner??'',value]);
+ for(const [kind,[key,id,owner]] of Object.entries(lists)) for(const item of data[key]) add(kind,item[id],item[owner],item);
+ for(const [id,s] of Object.entries(data['vetella-course-settings']))add('settings',id,'',s);
+ for(const email of data['vetella-paused-users'])add('paused',email,email,true);
+ for(const [key,value] of Object.entries(data)){
+   if(key.startsWith('lab:'))add('lab',key.slice(4),key.slice(4),value);
+   if(key.startsWith('vetella-academy-progress-v1:')){const email=key.slice('vetella-academy-progress-v1:'.length);for(const [id,v] of Object.entries(value))add('progress',email+'/'+id,email,v);}
+   if(key.startsWith('vetella-test-started:')){const email=key.slice('vetella-test-started:'.length);for(const id of value)add('started',email+'/'+id,email,id);}
+ }
+ return rows;
+}
+export function changes(before,after){
+ const result=[];
+ for(const [k,v] of after)if(JSON.stringify(before.get(k))!==JSON.stringify(v))result.push(v);
+ for(const [k,v] of before)if(!after.has(k))result.push([...v.slice(0,3),null]);
+ return result;
+}
+export function snapshot(state){
+ const {user}=state,admin=user?.role==='admin' && !user.paused;
+ const data=structuredClone(state.data),docs=data['vetella-curriculum-v1'];
+ delete data['vetella-curriculum-v1'];
+ data.catalog={};
+ for(const [id,edition] of Object.entries(docs)){
+   const doc=edition.live??(admin?edition.draft:null);
+   if(doc)data.catalog[id]={...metaFor(doc),draftOnly:!edition.live};
+ }
+ if(!admin){
+   delete data['vetella-discounts'];delete data.enquiries;
+   for(const item of data['vetella-competency-reviews-v1'])for(const r of item.rounds)delete r.reference;
+ }
+ return {user,data};
+}
