@@ -27,3 +27,7 @@ Generate a separate high-entropy secret for each database branch. Store its SHA-
 Client briefs, tasks, review history, specialist credentials, contributor progress, orders, discounts and enquiries use the database. A paid order opens access after an administrator records a verified payment reference. Refund and payout actions record transfers completed through the team's payment channel. Course content and quizzes are served through the API. Course Studio uses the existing versioned publishing and invitation functions.
 
 Local demonstration accounts have no standing in the connected workspace. A learner may import lesson tracking and practical text through the Academy backup control. Quiz credit is awarded by the server. Unsigned free-course practice and unfinished form drafts can be stored on a device.
+
+## Deployment
+
+Vercel builds pushes to `main` for the production site at https://vetella-data-services.vercel.app. The full curriculum and workspace credentials are managed in the Vercel project environment.
