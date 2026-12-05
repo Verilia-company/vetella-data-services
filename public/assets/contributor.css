@@ -364,3 +364,15 @@ body:has(.workspace-shell) .portal-utilities { display:none; }
   .workspace-sheet[open],.workspace-install[open] { animation:workspace-sheet-in 180ms ease-out; }
   @keyframes workspace-sheet-in { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
 }
+
+.workspace-page { background:#0d1c3c; }
+.workspace-launch {
+  max-width:670px;
+  margin-inline:auto;
+  padding:calc(clamp(20px,6vw,60px) + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px));
+}
+.workspace-launch img { display:block; width:104px; height:auto; margin-bottom:26px; }
+.workspace-launch h1 { margin:0 0 22px; font-size:clamp(1.65rem,6vw,2.55rem); letter-spacing:-.04em; }
+.workspace-placeholder { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.workspace-placeholder span { min-height:76px; border:1px solid #344d78; border-radius:16px; background:#192e55; }
+.workspace-placeholder span:first-child { grid-column:1/-1; min-height:130px; background:linear-gradient(125deg,#203c6b,#183752); }

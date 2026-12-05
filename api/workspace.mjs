@@ -1,5 +1,5 @@
 import {createHmac} from 'node:crypto';
-import {stateFor,withState,flatten,changes} from '../server/state.mjs';
+import {stateFor,withState,flatten,changes,snapshot} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
 const development=process.env.WORKSPACE_ENV==='development';
 const branch=development?'ep-little-rain-bh47xjwo':'ep-damp-morning-bh9j0g3u';
@@ -23,6 +23,10 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>150000||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='snapshot'){
+   const load=await database('workspace_load',token,{});
+   return res.status(200).json(snapshot(stateFor(load)));
+ }
  if(body.action==='discussion' || body.action==='discussion-post'){
    if(process.env.WORKSPACE_DISCUSSIONS!=='enabled')return res.status(503).json({error:'Task discussions are unavailable.'});
    const {task,before,parent,text,visibility}=body.input;

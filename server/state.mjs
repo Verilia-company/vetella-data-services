@@ -54,8 +54,8 @@ export function changes(before,after){
 }
 export function snapshot(state){
  const {user}=state,admin=user?.role==='admin' && !user.paused;
- const data=structuredClone(state.data),docs=data['vetella-curriculum-v1'];
- delete data['vetella-curriculum-v1'];
+ const {'vetella-curriculum-v1':docs,...workspaceData}=state.data;
+ const data=structuredClone(workspaceData);
  data.staffProfiles=admin?data.staffProfiles.filter(record=>record.email===user.email):[];
  data.taskDiscussionsEnabled=process.env.WORKSPACE_DISCUSSIONS==='enabled';
  data.catalog={};

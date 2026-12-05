@@ -5,17 +5,17 @@ import {authPath,currentPage} from './auth-route.js';
 import {offerWorkspaceInstall} from './workspace-install.js';
 
 const app=document.querySelector('#contributor-app');
+// Start loading the dashboard while Neon checks the session.
+const dashboard=import('./contributor.js').then(module=>({module}),error=>({error}));
 try {
   const session=await auth.getSession();
   if(session.error && session.error.status!==401)throw Error(session.error.message || 'Could not check your session.');
   if(!session.data?.user || session.error){
     location.replace(authPath(currentPage()));
   }else{
-    const [{openDashboard},view]=await Promise.all([
-      import('./contributor.js'),
-      refreshWorkspace(session)
-    ]);
-    openDashboard();
+    const [{module,error},view]=await Promise.all([dashboard,refreshWorkspace(session)]);
+    if(error)throw error;
+    module.openDashboard();
     if(view.user && !view.user.paused && view.user.role!=='new')offerWorkspaceInstall(session.data.session?.id);
   }
 }catch(error){
