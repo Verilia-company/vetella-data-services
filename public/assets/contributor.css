@@ -376,3 +376,6 @@ body:has(.workspace-shell) .portal-utilities { display:none; }
 .workspace-placeholder { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .workspace-placeholder span { min-height:76px; border:1px solid #344d78; border-radius:16px; background:#192e55; }
 .workspace-placeholder span:first-child { grid-column:1/-1; min-height:130px; background:linear-gradient(125deg,#203c6b,#183752); }
+
+.workspace-icon-preview { display:block; border-radius:17px; margin-block:4px 12px; }
+.workspace-icon-preview[hidden] { display:none; }

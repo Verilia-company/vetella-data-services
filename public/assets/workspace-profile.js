@@ -25,5 +25,5 @@ export function profileView(user) {
       field('jobTitle','Job title',jobTitle,'maxlength="100" autocomplete="organization-title"'))+
     submit('Save profile')+'</form></section>'+
     '<section class="work-row profile-fields"><h2>Account</h2><dl class="profile-identity"><dt>Sign-in email</dt><dd>'+esc(user.email)+'</dd></dl>'+
-    action('logout','Sign out')+'</section></section>';
+    '<div class="work-row-actions">'+action('app-icon','App icon')+action('logout','Sign out')+'</div></section></section>';
 }

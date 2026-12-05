@@ -62,3 +62,41 @@ export function offerWorkspaceInstall(sessionId){
   showInstallAction();
   dialog.showModal();
 }
+
+export async function showWorkspaceIcon() {
+  const panel=document.createElement('dialog');
+  panel.className='workspace-install';
+  panel.setAttribute('aria-labelledby','workspace-icon-title');
+  panel.innerHTML='<h2 id="workspace-icon-title">Vetella app icon</h2>'+
+    '<img class="workspace-icon-preview" width="72" height="72" alt="Latest Vetella app icon" hidden>'+
+    '<p role="status">Checking for the latest icon…</p>'+
+    '<p>Your device controls when the installed icon refreshes. To get the new icon now, remove the existing Vetella shortcut or app and add it again from your browser.</p>'+
+    '<p class="workspace-icon-steps"></p>'+
+    '<button type="button" class="button outline">Done</button>';
+  const apple=/iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.platform==='MacIntel' && navigator.maxTouchPoints>1;
+  panel.querySelector('.workspace-icon-steps').textContent=apple?
+    'In Safari, open the workspace, then choose Share → Add to Home Screen.':
+    'In Chrome or Edge, open the workspace, then choose Install app or Add to Home screen from the browser menu.';
+  panel.querySelector('button').onclick=()=>panel.close();
+  panel.addEventListener('close',()=>panel.remove(),{once:true});
+  document.body.append(panel);
+  panel.showModal();
+
+  const status=panel.querySelector('[role=status]');
+  try{
+    const response=await fetch('/workspace-manifest.json',{cache:'no-store',credentials:'omit'});
+    if(!response.ok)throw Error();
+    const {icons}=await response.json();
+    const source=icons.find(icon=>icon.sizes==='192x192');
+    const url=new URL(source.src,location.origin);
+    if(url.origin!==location.origin || url.pathname!=='/assets/workspace-192.png')throw Error();
+    if(!panel.open)return;
+    const preview=panel.querySelector('img');
+    preview.src=url.href;
+    await preview.decode();
+    preview.hidden=false;
+    status.textContent='Latest icon available.';
+  }catch{
+    status.textContent='Could not load the latest icon preview.';
+  }
+}

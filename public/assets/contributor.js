@@ -1,3 +1,4 @@
+import {showWorkspaceIcon} from './workspace-install.js';
 import {workspaceShell} from './workspace-shell.js';
 import {profileView} from './workspace-profile.js';
 import {change,signOut} from './workspace-cloud.js';
@@ -196,6 +197,7 @@ app.addEventListener('click',async event=>{
   try {
     message='';
     if(a==='logout'){await signOut();return;}
+    if(a==='app-icon'){await showWorkspaceIcon();return;}
     if(a==='open-menu'){app.querySelector('#workspace-more')?.showModal();return;}
     if(a==='close-menu'){app.querySelector('#workspace-more')?.close();return;}
     if(user?.role==='admin') {
