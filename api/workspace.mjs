@@ -1,3 +1,4 @@
+import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
 import {createHmac} from 'node:crypto';
 import {stateFor,withState,flatten,changes,snapshot} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
@@ -23,6 +24,10 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>150000||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='notifications'){
+   const state=stateFor(await database('workspace_load',token,{}));
+   return res.status(200).json(withState(state,()=>notificationInbox(state)));
+ }
  if(body.action==='snapshot'){
    const load=await database('workspace_load',token,{});
    return res.status(200).json(snapshot(stateFor(load)));
@@ -43,8 +48,13 @@ export default async function handler(req,res){
  }
  for(let attempt=0;attempt<3;attempt++){
  const load=await database('workspace_load',token,{}),state=stateFor(load),before=flatten(structuredClone(state.data));
- const result=withState(state,()=>perform(state,body.action,body.input));
- const diff=changes(before,flatten(state.data));
+ const result=withState(state,()=>body.action==='notification-read'?
+   markNotifications(state,body.input.id):perform(state,body.action,body.input));
+ let diff=changes(before,flatten(state.data));
+ if(diff.length && body.action!=='notification-read'){
+   withState(state,()=>recordNotifications(state,diff,before,body.action));
+   diff=changes(before,flatten(state.data));
+ }
  if(diff.length){
  const ip=String(req.headers['x-vercel-forwarded-for']??req.socket?.remoteAddress??'unknown').split(',')[0];
  const fingerprint=body.action==='enquiry'?createHmac('sha256',process.env.WORKSPACE_SERVICE_KEY).update(ip).digest('hex'):null;

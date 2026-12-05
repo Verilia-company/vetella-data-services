@@ -28,7 +28,7 @@ export function competencyView(user){
   const available=admin?[]:specialtyEligibility().filter(m=>m.ready && !rows.some(r=>r.course===m.course.id));
   const forms=available.map(({course})=>'<details class="work-create"><summary>Request review · '+esc(course.title)+'</summary>'+
     wrapForm('request-assessment',course.id,area('evidence','Portfolio evidence, sample identifiers and export checks','',8000),'Submit evidence')+'</details>').join('');
-  const caseList=listing(rows.map(r=>({state:r.status,search:[r.title,r.name,r.email,r.credential?.id].join(' '),
+  const caseList=listing(rows.map(r=>({id:r.id,state:r.status,search:[r.title,r.name,r.email,r.credential?.id].join(' '),
     html:'<div class="row-top"><div><p class="row-meta">'+esc(admin?r.email:dateLabel(r.requested))+'</p><h3>'+esc(r.title)+'</h3></div>'+status(r.status)+'</div>'+
       '<details><summary>Original evidence and course result</summary><p>Course quiz · '+r.quiz+'/'+r.questions+'</p><h4>Portfolio evidence</h4><p class="work-text">'+esc(r.portfolio)+'</p><h4>Saved practical</h4><p class="work-text">'+esc(r.practical)+'</p></details>'+
       roundsView(r,admin)+controls(r,admin)})),{title:'assessments',filters:reviewStates,emptyTitle:admin?'No assessment requests yet':'No assessments in progress',

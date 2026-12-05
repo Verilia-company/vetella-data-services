@@ -1,0 +1,155 @@
+import {canStart,hasWorkSlot,startedTasks} from '../public/assets/workspace-data.js';
+import {readiness} from '../public/assets/task-readiness.js';
+import {taskCurrency,taskMoney,submissionWindow} from '../public/assets/task-terms.js';
+
+const link=(tab,id)=>'/workspace/'+tab+(id?'?item='+encodeURIComponent(id):'');
+const limit=80;
+const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kampala',year:'numeric',month:'2-digit',day:'2-digit'});
+
+export function recordNotifications(state,updates,before,action) {
+  const {data,user}=state;
+  const pending=data.notifications;
+  const date=new Date().toISOString();
+  const add=(email,tab,title,detail,id,actionable=false,recordKind='',recordId='',recordVersion)=>{
+    if(email===user?.email)return;
+    pending.push({id:crypto.randomUUID(),email,tab,title,detail,link:link(tab,id),date,actionable,recordKind,recordId,recordVersion});
+  };
+  for(const [kind,id,,row] of updates){
+    if(!row)continue;
+    const old=before.get(kind+'\n'+id)?.[3];
+    switch(kind){
+    case 'task':
+      if(row.status==='published' && row.assignee && (old?.assignee!==row.assignee || old?.status!=='published'))
+        add(row.assignee,'tasks','Task assigned',row.title,id,true,'task',id);
+      if(row.status==='published' && old?.status==='published' && (old.submissionsClose!==row.submissionsClose || old.due!==row.due)){
+        const recipients=new Set([row.assignee,...data['vetella-test-profiles'].map(p=>p.email)
+          .filter(email=>canStart(row,email)&&startedTasks(email).includes(id))].filter(Boolean));
+        for(const email of recipients)add(email,'tasks','Task deadline changed',row.title,id,true,'task-deadline',id);
+      }
+      break;
+    case 'eligibility':
+      if(row.status==='Pending')add('','tasks','Eligibility application to review','A contributor applied to join a task.',row.task,true,'eligibility',id);
+      if(row.status==='Approved'||row.status==='Declined')
+        add(row.email,'tasks',row.status==='Approved'?'You’re eligible to start':'Eligibility application declined',
+          data['vetella-test-tasks'].find(task=>task.id===row.task)?.title??'Open Tasks for your screening decision.',row.task,row.status==='Approved','eligibility-approved',id);
+      break;
+    case 'taskUpdate':
+      if(row.status==='Blocked' && old?.status!=='Blocked'){
+        const task=data['vetella-test-tasks'].find(t=>t.id===row.task);
+        add('','tasks','Contributor reported a blocker',task?.title??'Open the task to review the blocker.',row.task,true,'taskUpdate',id);
+      }
+      break;
+    case 'submission': {
+      if(row.status==='Submitted' && old?.status!=='Submitted')add('','reviews','Submission ready for review',row.title,id,true,'submission',id);
+      if(row.status==='Revision requested' && old?.status!=='Revision requested')
+        add(row.email,'submissions','Revision requested',row.title,id,true,'submission-revision',id);
+      if(row.status==='Approved' && old?.status!=='Approved')
+        add(row.email,'submissions','Submission approved',row.reward>0?
+          taskMoney(row.reward,taskCurrency(row))+' added to your balance · '+row.title:row.title,id);
+      if(row.paidAt && !old?.paidAt)
+        add(row.email,'earnings','Payout recorded',taskMoney(row.reward,taskCurrency(row))+' · '+row.title,id);
+      break;
+    }
+    case 'project': {
+      const heading=row.history?.at(-1)?.label??'Project updated';
+      if(!old)add('','projects','New client brief',row.title,id,true,'project',id,row.revision);
+      else if(user?.role==='admin')
+        add(row.owner,'projects',heading,row.title,id,['Scope for approval','Delivery for review'].includes(row.status),'project',id,row.revision);
+      else add('','projects',heading,row.title,id,true,'project',id,row.revision);
+      break;
+    }
+    case 'assessment':
+      if(row.status===old?.status)break;
+      if(['Awaiting assignment','Awaiting assessment'].includes(row.status))
+        add('','assessments',row.status==='Awaiting assignment'?'Specialty assessment requested':'Assessment ready for review',row.title,id,true,'assessment',id,row.status);
+      else add(row.email,'assessments',row.status==='Awarded'?'Specialty credential awarded':row.status,row.title,id,['Task assigned','Fresh task required'].includes(row.status),'assessment',id,row.status);
+      break;
+    case 'order':
+      if(row.status==='pending' && !old)add('','orders','Course order awaiting payment',row.title??'Open the order to check payment.',id,true,'order',id);
+      if(row.status==='paid' && old?.status!=='paid')add(row.email,'purchases','Course access is ready',row.title??'Open Purchases to view your course.',id);
+      if(row.status==='refunded' && old?.status!=='refunded')add(row.email,'purchases','Course order refunded',row.title??'Open Purchases to view the refund.',id);
+      break;
+    case 'paused':
+      if(!old)add(id,'profile','Workspace access paused','Vetella paused your workspace access.');
+      break;
+    }
+  }
+  if(action==='user' && user?.role==='admin'){
+    for(const [kind,email,,row] of updates)if(kind==='paused' && row===null)
+      add(email,'profile','Workspace access restored','You can use your workspace again.');
+  }
+}
+
+function contributorReminders(user,data,now) {
+  const today=dayFormat.format(now),soon=dayFormat.format(new Date(now.getTime()+2*86400000));
+  const oldest=now.getTime()-7*86400000;
+  const results=[];
+  const started=startedTasks(user.email);
+  const add=(task,id,title,detail,date,actionable)=>{
+    results.push({id,tab:'tasks',title,detail,link:link('tasks',task.id),date,actionable});
+  };
+  const specialty=data['vetella-test-profiles'].find(p=>p.email===user.email)?.skill?.toLowerCase().trim();
+  for(const task of data['vetella-test-tasks']){
+    if(!canStart(task,user.email))continue;
+    const due=task.submissionsClose||task.due;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(due??'') && due>=today && due<=soon && hasWorkSlot(task,user.email))
+      add(task,'deadline:'+task.id+':'+due,'Task deadline approaching',task.title+' · '+due,new Date(Date.parse(due+'T00:00:00+03:00')-2*86400000).toISOString(),true);
+    if(specialty && !task.assignee && !started.includes(task.id) &&
+      (!due || due>=today) && Date.parse(task.updated)>=oldest && task.skill?.toLowerCase().trim()===specialty && readiness(task,user.email).met){
+      add(task,'opportunity:'+task.id,'Opportunity in your specialty',task.title,task.updated,false);
+    }
+  }
+  return results;
+}
+
+function requiresAttention(item,data,user) {
+  if(!item.actionable)return false;
+  const id=item.recordId;
+  switch(item.recordKind){
+  case 'eligibility':return data.taskEligibility.some(row=>row.id===id && row.status==='Pending');
+  case 'eligibility-approved':{
+    const application=data.taskEligibility.find(row=>row.id===id);
+    return application?.status==='Approved' && !startedTasks(user.email).includes(application.task);
+  }
+  case 'task':{
+    const task=data['vetella-test-tasks'].find(row=>row.id===id);
+    return canStart(task,user.email) && !startedTasks(user.email).includes(id);
+  }
+  case 'task-deadline':{
+    const task=data['vetella-test-tasks'].find(row=>row.id===id);
+    return hasWorkSlot(task,user.email) && !submissionWindow(task);
+  }
+  case 'taskUpdate':return data.taskUpdates.some(row=>row.id===id && row.status==='Blocked');
+  case 'submission':return data['vetella-task-submissions'].some(row=>row.id===id && row.status==='Submitted');
+  case 'submission-revision':return data['vetella-task-submissions'].some(row=>row.id===id && row.status==='Revision requested');
+  case 'order':return data['vetella-course-orders'].some(row=>row.id===id && row.status==='pending');
+  case 'project':return data['vetella-projects-v1'].some(row=>row.id===id && row.revision===item.recordVersion && row.status!=='Completed');
+  case 'assessment':return data['vetella-competency-reviews-v1'].some(row=>row.id===id && row.status===item.recordVersion);
+  default:return true;
+  }
+}
+
+export function notificationInbox(state,now=new Date()) {
+  const {data,user}=state;
+  if(!user || user.paused || user.role==='new')return {items:[],unread:0};
+  const seen=new Set(data.notificationReads.filter(row=>row.email===user.email).map(row=>row.notice));
+  const accessible=data.notifications.filter(row=>row.email===user.email || (!row.email && user.role==='admin' && row.email===''));
+  if(user.role==='contributor')accessible.push(...contributorReminders(user,data,now));
+  const items=accessible.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(row=>({
+    id:row.id,title:row.title,detail:row.detail,link:row.link,date:row.date,
+    actionable:requiresAttention(row,data,user),read:seen.has(row.id)
+  }));
+  return {items,unread:items.filter(row=>!row.read).length};
+}
+
+export function markNotifications(state,id) {
+  const {data,user}=state;
+  if(!user || user.paused || user.role==='new')throw Object.assign(Error('An active workspace account is required.'),{status:403});
+  const {items}=notificationInbox(state);
+  if(id!=='all' && !items.some(row=>row.id===id))throw Error('This notification is unavailable.');
+  const selected=items.filter(row=>!row.read && (id==='all'||row.id===id));
+  for(const row of selected)data.notificationReads.push({
+    id:user.email+'/'+row.id,email:user.email,notice:row.id,date:new Date().toISOString()
+  });
+  return notificationInbox(state);
+}

@@ -1,3 +1,4 @@
+import {notificationInbox} from './notifications.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {configureContext} from '../public/assets/contributor-state.js';
 import {metaFor} from '../public/assets/curriculum.js';
@@ -5,6 +6,7 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 const lists={
+ notification:['notifications','id','email'],notificationRead:['notificationReads','id','email'],
  staffProfile:['staffProfiles','email','email'],
  eligibility:['taskEligibility','id','email'],
  profile:['vetella-test-profiles','email','email'],task:['vetella-test-tasks','id'],
@@ -54,9 +56,10 @@ export function changes(before,after){
 }
 export function snapshot(state){
  const {user}=state,admin=user?.role==='admin' && !user.paused;
- const {'vetella-curriculum-v1':docs,...workspaceData}=state.data;
+ const {'vetella-curriculum-v1':docs,notifications,notificationReads,...workspaceData}=state.data;
  const data=structuredClone(workspaceData);
  data.staffProfiles=admin?data.staffProfiles.filter(record=>record.email===user.email):[];
+ data.notificationUnread=withState(state,()=>notificationInbox(state).unread);
  data.taskDiscussionsEnabled=process.env.WORKSPACE_DISCUSSIONS==='enabled';
  data.catalog={};
  for(const [id,edition] of Object.entries(docs)){

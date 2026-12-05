@@ -27,7 +27,7 @@ function projectRow(p,admin) {
     select('next','Action',[['','Add a comment'],...options])+
     area('note','Comments, scope or delivery notes','',5000)+(release?field('deliverable','Delivery link (optional)','','type="url" maxlength="1600" placeholder="https://"'):'')+
     submit('Save project update')+'</form></details>';
-  return {state:p.status,search:[p.title,p.organisation,p.owner,p.workstream,p.id].join(' '),html:'<div class="row-top"><div><p class="row-meta">'+esc(p.workstream)+' · '+esc(p.organisation)+'</p><h3>'+esc(p.title)+'</h3></div>'+status(p.status)+'</div>'+
+  return {id:p.id,state:p.status,search:[p.title,p.organisation,p.owner,p.workstream,p.id].join(' '),html:'<div class="row-top"><div><p class="row-meta">'+esc(p.workstream)+' · '+esc(p.organisation)+'</p><h3>'+esc(p.title)+'</h3></div>'+status(p.status)+'</div>'+
     '<p>Opened '+dateLabel(p.date)+(p.timeline?' · Target '+esc(p.timeline):'')+'</p>'+readiness+
     (admin && p.status==='In production'?'<a href="'+tabPath('tasks')+'">Manage contributor tasks</a>':'')+
     '<details><summary>Project brief</summary><p class="work-text">'+esc(p.scope)+'</p>'+ (admin?'<p>Client · '+esc(p.owner)+'</p>':'')+'</details>'+

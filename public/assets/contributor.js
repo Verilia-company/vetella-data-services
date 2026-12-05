@@ -1,4 +1,5 @@
 import {showWorkspaceIcon} from './workspace-install.js';
+import {inboxMarkup,openInbox} from './workspace-inbox.js';
 import {workspaceShell} from './workspace-shell.js';
 import {profileView} from './workspace-profile.js';
 import {change,signOut} from './workspace-cloud.js';
@@ -20,10 +21,10 @@ import {tasks,entries,profile,canStart,canDeliver,hasWorkSlot,submissionsFor,sta
 import {tabPath,esc,action,link,submit,hidden,select,status,empty,listing,dateLabel,metric,filterList} from './workspace-ui.js';
 
 const app=document.querySelector('#contributor-app');
-const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',profile:'My profile'};
-const clientTabs={overview:'Overview',projects:'Projects',profile:'My profile'};
-const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',profile:'My profile'};
-let editingTask=null, message='', openTask=null;
+const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',notifications:'Notifications',profile:'My profile'};
+const clientTabs={overview:'Overview',projects:'Projects',notifications:'Notifications',profile:'My profile'};
+const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',notifications:'Notifications',profile:'My profile'};
+let editingTask=null, message='', openTask=null, openedRecord='';
 const openDiscussions=new Set();
 enableDiscussions(app,(id,closed)=>id?openDiscussions.add(id):openDiscussions.delete(closed));
 const draftKey=(email,id,submission='')=>'vetella-work-draft:'+email+':'+id+(submission?':'+submission:'');
@@ -153,11 +154,27 @@ function render() {
   const tab=Object.hasOwn(tabs,requested)?requested:'overview';
   const path=tabPath(tab);
   if(location.pathname!==path || location.hash)history.replaceState(history.state,'',path+location.search);
+  const record=new URLSearchParams(location.search).get('item');
+  const focusRecord=record && openedRecord!==tab+'/'+record;
+  if(focusRecord && tab==='tasks'){
+    openTask=record;
+    if(new URLSearchParams(location.search).has('discussion'))openDiscussions.add(record);
+  }
   const title=tab==='overview'?(admin?'Operations overview':'Welcome, '+(user.name||'there')):tabs[tab];
-  const content=tab==='profile'?profileView(user):tab==='projects'?projectView(user):
+  const content=tab==='notifications'?inboxMarkup():tab==='profile'?profileView(user):tab==='projects'?projectView(user):
     user.role==='client'?clientOverview():tab==='assessments'?competencyView(user):
     admin?(tab==='tasks'?tasksView(user,true):operations(tabs[tab],tasks())):contributorView(tab,user);
-  app.innerHTML=workspaceShell({user,tabs,tab,title,message,content});
+  app.innerHTML=workspaceShell({user,tabs,tab,title,message,content,unread:readLocal('notificationUnread',0)});
+  if(tab==='notifications')openInbox(app);
+  if(focusRecord){
+    openedRecord=tab+'/'+record;
+    const id=CSS.escape(record);
+    const target=app.querySelector('[data-task-detail="'+id+'"], [data-record-id="'+id+'"]');
+    if(target){
+      if(target.matches('details'))target.open=true;
+      requestAnimationFrame(()=>{if(target.isConnected)target.scrollIntoView({block:'center'});});
+    }
+  } else if(!record)openedRecord='';
 }
 function notify(text) {
   const target=app.querySelector('[role=status]');
@@ -252,7 +269,7 @@ app.addEventListener('input',event=>{
   }
 });
 function navigate(path){
-  if(location.pathname!==path)history.pushState(null,'',path+location.search);
+  if(location.pathname!==path)history.pushState(null,'',path);
   onTabChange();
 }
 app.addEventListener('click',event=>{

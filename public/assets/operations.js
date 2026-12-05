@@ -16,7 +16,7 @@ export function receipts(rows,admin=false) {
     const title=o.title??catalog.find(c=>c.id===o.course)?.title??'Course';
     const state=o.status==='paid'?'Paid':o.status==='pending'?'Awaiting payment':'Refunded';
     const ref=o.id.slice(0,8).toUpperCase();
-    return {search:[title,o.email,o.id,o.code].join(' '),state,html:'<div class="row-top"><div><p class="row-meta">Receipt '+esc(ref)+' · '+dateLabel(o.date)+'</p><h3>'+esc(title)+'</h3></div>'+status(state)+'</div>'+
+    return {id:o.id,search:[title,o.email,o.id,o.code].join(' '),state,html:'<div class="row-top"><div><p class="row-meta">Receipt '+esc(ref)+' · '+dateLabel(o.date)+'</p><h3>'+esc(title)+'</h3></div>'+status(state)+'</div>'+
       '<p>'+money(o.amount)+(o.saving?' · Saved '+money(o.saving)+' with '+esc(o.code):'')+'</p>'+
       (admin?'<p>'+esc(o.email)+'</p>':'')+
       (admin && o.status==='pending'?'<form data-form="confirm-payment">'+hidden('id',o.id)+field('reference','Payment reference','','required minlength="2" maxlength="160"')+submit('Confirm received payment')+'</form>':admin && o.status==='paid'?'<details><summary>Refund order</summary><form data-form="refund">'+hidden('id',o.id)+'<p>Record a completed refund of '+money(o.amount)+' and revoke this purchase.</p>'+submit('Record refund')+'</form></details>':
@@ -26,7 +26,7 @@ export function receipts(rows,admin=false) {
 export function reviewCards(rows,admin=false) {
   return listing(rows.map(s=>{
     const history=s.history??[];
-    return {search:s.title+' '+s.email,state:s.status,html:'<div class="row-top"><div><p class="row-meta">'+esc(admin?s.email:dateLabel(s.date))+'</p><h3>'+esc(s.title)+(s.number?' · Submission '+s.number:'')+'</h3></div>'+status(s.status)+'</div>'+
+    return {id:s.id,search:s.title+' '+s.email,state:s.status,html:'<div class="row-top"><div><p class="row-meta">'+esc(admin?s.email:dateLabel(s.date))+'</p><h3>'+esc(s.title)+(s.number?' · Submission '+s.number:'')+'</h3></div>'+status(s.status)+'</div>'+
       (s.feedback?'<p class="work-feedback"><strong>Reviewer feedback</strong><br>'+esc(s.feedback)+'</p>':'')+
       '<details><summary>Submission details</summary><p class="work-text">'+esc(s.work)+'</p>'+
       (history.length?'<h4>Previous submissions</h4>'+history.map(h=>'<p>'+esc(h.status)+' · '+esc(dateLabel(h.date))+'</p><p class="work-text">'+esc(h.work)+'</p><p>'+esc(h.feedback??'')+'</p>').join(''):'')+'</details>'+
@@ -80,7 +80,7 @@ export function earnings(rows,admin=false) {
     return '<div class="summary-strip"><div><span>Awaiting payout · '+currency+'</span><strong>'+taskMoney(due,currency)+'</strong></div>'+
       '<div><span>Recorded as paid · '+currency+'</span><strong>'+taskMoney(paid,currency)+'</strong></div></div>';
   }).join('')+
-    listing(approved.map(s=>({search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+taskMoney(s.reward,taskCurrency(s))+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
+    listing(approved.map(s=>({id:s.id,search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+taskMoney(s.reward,taskCurrency(s))+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
       (s.paidAt?'<p>Recorded '+dateLabel(s.paidAt)+'</p>':admin?'<details><summary>Record payout</summary><p>Confirm the contributor has received '+taskMoney(s.reward,taskCurrency(s))+'.</p><form data-form="payout">'+hidden('id',s.id)+submit('Record completed payout')+'</form></details>':'')})),
     {title:'payouts',filters:['Paid','Due'],emptyTitle:'No approved rewards yet',emptyText:'Rewards appear after a reviewer approves a task with a stated reward.'});
 }

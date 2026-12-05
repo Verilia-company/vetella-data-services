@@ -1,4 +1,5 @@
 import {esc,tabPath} from './workspace-ui.js';
+import {bell} from './workspace-inbox.js';
 import {initials,roleLabels} from './workspace-profile.js';
 
 const primaryTabs={
@@ -20,7 +21,7 @@ function workspaceLinks(role) {
     (role==='admin'?'<a href="/course-studio">Course Studio</a>':'')+'<a href="/">Vetella website</a>';
 }
 
-export function workspaceShell({user,tabs,tab,title,message,content}) {
+export function workspaceShell({user,tabs,tab,title,message,content,unread}) {
   const mainTabs=primaryTabs[user.role];
   const main=mainTabs.map(([key,label,symbol])=>'<a href="'+tabPath(key)+'"'+current(key,tab)+'>'+
     icon(symbol)+'<span>'+label+'</span></a>').join('');
@@ -28,7 +29,8 @@ export function workspaceShell({user,tabs,tab,title,message,content}) {
   return '<div class="workspace-shell"><aside class="workspace-side">'+brand+
     navigation(tabs,tab,'Workspace sections')+'<div class="side-foot">'+workspaceLinks(user.role)+'</div></aside>'+
     '<header class="workspace-topbar"><div class="workspace-topbar-brand">'+brand+'</div>'+
-    '<a class="profile-avatar workspace-avatar" href="'+tabPath('profile')+'" aria-label="My profile"'+current('profile',tab)+'>'+esc(initials(user.name))+'</a></header>'+
+    '<div class="workspace-header-actions">'+bell(unread,tab==='notifications')+
+    '<a class="profile-avatar workspace-avatar" href="'+tabPath('profile')+'" aria-label="My profile"'+current('profile',tab)+'>'+esc(initials(user.name))+'</a></div></header>'+
     '<div class="workspace-main"><div class="workspace-head"><p class="eyebrow">'+esc(roleLabels[user.role])+'</p>'+
     '<h1 tabindex="-1">'+esc(title)+'</h1></div><p role="status" class="workspace-status" tabindex="-1">'+esc(message)+'</p>'+
     content+'</div>'+

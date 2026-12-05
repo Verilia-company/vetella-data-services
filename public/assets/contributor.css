@@ -379,3 +379,40 @@ body:has(.workspace-shell) .portal-utilities { display:none; }
 
 .workspace-icon-preview { display:block; border-radius:17px; margin-block:4px 12px; }
 .workspace-icon-preview[hidden] { display:none; }
+
+.workspace-header-actions { display:flex; align-items:center; gap:12px; }
+.inbox-bell {
+  position:relative; display:grid; place-items:center; width:44px; height:44px;
+  border:1px solid var(--app-rule); border-radius:15px; background:var(--app-card);
+  color:var(--ink); text-decoration:none;
+}
+.inbox-bell:hover,.inbox-bell[aria-current] { border-color:var(--accent); color:var(--accent); }
+.inbox-bell-icon { width:15px; height:16px; border:2px solid currentColor; border-radius:8px 8px 3px 3px; position:relative; }
+.inbox-bell-icon::after { content:""; position:absolute; bottom:-5px; left:3px; width:5px; height:2px; border-radius:2px; background:currentColor; }
+.inbox-badge {
+  position:absolute; top:-5px; right:-6px; min-width:20px; padding:1px 4px; text-align:center;
+  border:2px solid var(--app-chrome); border-radius:12px; color:#162641; background:var(--accent); font-size:.7rem; font-weight:800;
+}
+.workspace-inbox { max-width:780px; }
+.inbox-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:15px; }
+.inbox-filters { display:flex; gap:6px; padding:4px; border:1px solid var(--app-rule); border-radius:15px; background:var(--app-chrome); }
+.inbox-tools button {
+  min-height:42px; padding:0 12px; border:0; border-radius:11px; font:inherit;
+  color:var(--ink); background:transparent; cursor:pointer;
+}
+.inbox-tools button[aria-pressed=true] { color:#162641; background:var(--accent); font-weight:700; }
+.inbox-tools button:disabled { opacity:.54; cursor:default; }
+.inbox-mark:not(:disabled) { color:var(--accent); text-decoration:underline; text-underline-offset:.15em; }
+.inbox-status:empty { display:none; }
+.inbox-item,.inbox-empty {
+  display:block; padding:15px 16px; margin-bottom:8px; border:1px solid var(--app-rule);
+  border-radius:15px; background:var(--app-card); color:var(--ink); text-decoration:none; overflow-wrap:anywhere;
+}
+.inbox-item:visited { color:var(--ink); }
+.inbox-item:hover,.inbox-item:focus-visible { border-color:var(--accent); }
+.inbox-title,.inbox-detail,.inbox-meta { display:block; }
+.inbox-title { font-weight:750; }
+.inbox-dot { display:inline-block; width:8px; height:8px; margin-right:8px; vertical-align:.1em; border-radius:50%; background:var(--accent); }
+.inbox-detail { margin-top:3px; }
+.inbox-meta { margin-top:8px; font-size:.82rem; }
+.inbox-action-label { margin-left:8px; color:var(--accent); font-weight:650; }

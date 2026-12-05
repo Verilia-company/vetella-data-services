@@ -19,7 +19,7 @@ export function listing(items,{title,filters=[],placeholder='Search records',emp
   return '<div class="work-list" data-list><div class="list-tools"><label>Search '+esc(title)+'<input type="search" data-search placeholder="'+esc(placeholder)+'"></label>'+
     (filters.length?'<label>Status<select data-status><option value="">All statuses</option>'+filters.map(v=>option(v,v,'')).join('')+'</select></label>':'')+
     '</div><p class="list-count" data-count aria-live="polite">'+items.length+' shown</p><div class="work-rows">'+items.map(item=>
-    '<article class="work-row" data-record data-match="'+esc(item.search.toLowerCase())+'" data-state="'+esc(item.state??'')+'">'+item.html+'</article>').join('')+
+    '<article class="work-row" data-record'+(item.id?' data-record-id="'+esc(item.id)+'"':'')+' data-match="'+esc(item.search.toLowerCase())+'" data-state="'+esc(item.state??'')+'">'+item.html+'</article>').join('')+
     '</div><p hidden data-no-match>No matching records. Try another search or status.</p></div>';
 }
 export function filterList(element) {
