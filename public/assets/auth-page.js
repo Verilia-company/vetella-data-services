@@ -1,5 +1,5 @@
 import {auth,rpc} from './studio-cloud.js';
-import {api,signIn} from './workspace-cloud.js';
+import {api,signIn,workspaceSnapshot} from './workspace-cloud.js';
 import {emailAuth} from './email-auth.js';
 import {startOneTap,stopOneTap} from './google-one-tap.js';
 import {authPath,destination} from './auth-route.js';
@@ -26,9 +26,15 @@ async function resume(){
  if(current!==generation)return;
  if(session.error)throw Error(session.error.message||'Sign-in service unavailable.');
  if(!session.data?.user){login();if(params.has('error'))status.textContent='Sign-in was interrupted. You can try again.';return;}
- const {user}=await api('snapshot',{},session);
+ let user;
+ try {({user}=await workspaceSnapshot(session));}
+ catch(error){
+   if(current!==generation)return;
+   show('Could not open your workspace',error.message,'<button class="button primary" type="button" data-retry>Try again</button>'+alternate);
+   return;
+ }
  if(current!==generation)return;
- if(!user){show('Account verification required','Verify your account email and sign in again.',alternate);return;}
+ if(!user){show('Verify your email','Verify your email address before opening the workspace.',alternate);return;}
  if(user.paused){show('Account paused','Contact Vetella to review access to '+user.email+'.','<a href="/contact">Contact Vetella</a>'+alternate);return;}
  if(target.pathname==='/course-studio'){
    const access=await rpc('studio_access');

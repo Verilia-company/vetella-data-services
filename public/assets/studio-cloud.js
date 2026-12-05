@@ -1,3 +1,4 @@
+import {dataApiToken} from './data-api-session.js';
 import {createAuthClient} from './neon-sdk.js';
 import {developmentBranch} from './neon-environment.js';
 const development=developmentBranch || ['localhost','127.0.0.1','[::1]'].includes(location.hostname);
@@ -6,8 +7,7 @@ const service = type => 'https://'+endpoint+'.'+type+'.c-10.eu-central-1.aws.neo
 export const auth = createAuthClient(service('neonauth')+'/auth');
 export async function rpc(name, args={}, anonymous=false) {
   const credentials = anonymous ? await auth.getAnonymousToken() : await auth.getSession();
-  let token = anonymous ? credentials.data?.token : credentials.data?.session?.token;
-  if (!anonymous && token && token.split('.').length!==3) token=(await auth.token()).data?.token;
+  const token=anonymous?credentials.data?.token:await dataApiToken(auth,credentials);
   if (!token) throw Error(credentials.error?.message || 'Sign in with Google to continue.');
   const response = await fetch(service('apirest')+'/rest/v1/rpc/'+name,{
     method:'POST',cache:'no-store',
