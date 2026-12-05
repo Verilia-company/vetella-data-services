@@ -8,8 +8,10 @@ async function database(name,token,params){
  const response=await fetch(endpoint+name,{method:'POST',headers:{Authorization:token,'Content-Type':'application/json'},body:JSON.stringify({...params,service_key:process.env.WORKSPACE_SERVICE_KEY}),signal:AbortSignal.timeout(15000)});
  const body=await response.json();
  if(!response.ok){const conflict=body.code==='40001',rate=body.message?.startsWith('Too many enquiries');
- const error=Error(conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
- error.status=conflict?409:rate?429:response.status===401?401:503;throw error;}
+ const discussionAccess=name==='workspace_discussion' && body.message==='Discussion access required';
+ const discussionInput=name==='workspace_discussion' && body.code==='P0001';
+ const error=Error(discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
+ error.status=discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
  return body;
 }
 export default async function handler(req,res){
@@ -21,6 +23,19 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>150000||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='discussion' || body.action==='discussion-post'){
+   const {task,before,parent,text,visibility}=body.input;
+   const post=body.action==='discussion-post';
+   const validId=value=>value==null || typeof value==='string' && /^[1-9][0-9]{0,17}$/.test(value);
+   if(typeof task!=='string' || !task || task.length>160 || !validId(before) || !validId(parent) ||
+      (post && (typeof text!=='string' || !text.trim() || [...text.trim()].length>2000 || !['shared','private'].includes(visibility))))
+     return res.status(400).json({error:'Check the message and discussion details.'});
+   const result=await database('workspace_discussion',token,{
+     task_id:task,before_id:post?null:before??null,post_body:post?text.trim():null,
+     reply_to:post?parent??null:null,private_thread:post && visibility==='private'
+   });
+   return res.status(200).json(result);
+ }
  for(let attempt=0;attempt<3;attempt++){
  const load=await database('workspace_load',token,{}),state=stateFor(load),before=flatten(structuredClone(state.data));
  const result=withState(state,()=>perform(state,body.action,body.input));

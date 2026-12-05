@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stateFor,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
+import {payoutTotals} from '../public/assets/workspace-data.js';
 const m='member@example.test',c='client@example.test',a='ops@example.test';
 function fixture(email,role,rows=[],extra={}) {
  const identity=email?{email,name:'Member',admin:role==='admin'}:null;
@@ -104,4 +105,32 @@ test('task starts enforce every prerequisite and store replies to the current qu
  assert.deepEqual(run(fixture(a,'admin',[row]),'snapshot').data.taskEligibility[0].answers,answers);
  assert.deepEqual(run(fixture(c,'client',[row]),'snapshot').data.taskEligibility,[]);
  assert.equal(withState(admin,()=>readiness({requirement:requirements[0]},m)).met,false);
+});
+
+test('contributors update only their own active task and reviews control their unpaid balance',()=>{
+ const admin=fixture(a,'admin');
+ const id=run(admin,'task',{title:'Review labels',description:'Check images',instructions:'Review exceptions',reward:'25000',skill:'Image annotation'});
+ run(admin,'visibility',{id,previous:'draft'});
+ const task=admin.data['vetella-test-tasks'][0];
+ const member=fixture(m,'contributor',[['task',id,'',task]]);
+ assert.throws(()=>run(member,'task-status',{task:id,status:'Blocked',note:''}));
+ run(member,'start',{id});
+ assert.throws(()=>run(member,'task-status',{task:id,status:'Approved',note:''}));
+ run(member,'task-status',{task:id,status:'Blocked',note:'Missing source file.'});
+ run(member,'task-status',{task:id,status:'Ready to submit',note:''});
+ const saved=run(member,'snapshot').data.taskUpdates;
+ assert.equal(saved.length,1);
+ assert.equal(saved[0].status,'Ready to submit');
+ assert.equal(flatten(member.data).get('taskUpdate\n'+m+'/'+id)[2],m);
+ const other=fixture('other@example.test','contributor',[['taskUpdate',saved[0].id,m,saved[0]]]);
+ assert.deepEqual(run(other,'snapshot').data.taskUpdates,[]);
+ run(member,'deliver',{task:id,work:'Checked the source labels.'});
+ assert.deepEqual(member.data.taskUpdates,[]);
+ const submission=member.data['vetella-task-submissions'][0];
+ admin.data['vetella-task-submissions']=[submission];
+ assert.deepEqual(payoutTotals([submission]),{due:0,paid:0});
+ run(admin,'review',{id:submission.id,decision:'Approved',feedback:'Work accepted.'});
+ assert.deepEqual(payoutTotals(admin.data['vetella-task-submissions']),{due:25000,paid:0});
+ run(admin,'payout',{id:submission.id});
+ assert.deepEqual(payoutTotals(admin.data['vetella-task-submissions']),{due:0,paid:25000});
 });

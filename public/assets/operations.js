@@ -5,7 +5,7 @@ import {courses,orders,money,suspended} from './commerce.js';
 import {coursePath} from './course-view.mjs';
 import {readLocal} from './contributor-state.js';
 import {revisions} from './curriculum.js';
-import {people,entries,tasks,discounts,skillTypes,profile} from './workspace-data.js';
+import {people,entries,tasks,discounts,skillTypes,profile,payoutTotals} from './workspace-data.js';
 import {tabPath,esc,hidden,submit,action,link,field,area,select,status,empty,dateLabel,metric,listing} from './workspace-ui.js';
 
 export function receipts(rows,admin=false) {
@@ -71,8 +71,8 @@ function promotions() {
 }
 export function earnings(rows,admin=false) {
   const approved=rows.filter(s=>s.status==='Approved' && s.reward>0);
-  const sum=list=>list.reduce((a,s)=>a+s.reward,0);
-  return '<div class="summary-strip"><div><span>Awaiting payout</span><strong>'+money(sum(approved.filter(s=>!s.paidAt)))+'</strong></div><div><span>Recorded as paid</span><strong>'+money(sum(approved.filter(s=>s.paidAt)))+'</strong></div></div>'+
+  const {due,paid}=payoutTotals(approved);
+  return '<div class="summary-strip"><div><span>Awaiting payout</span><strong>'+money(due)+'</strong></div><div><span>Recorded as paid</span><strong>'+money(paid)+'</strong></div></div>'+
     listing(approved.map(s=>({search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+money(s.reward)+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
       (s.paidAt?'<p>Recorded '+dateLabel(s.paidAt)+'</p>':admin?'<details><summary>Record payout</summary><p>Confirm the contributor has received '+money(s.reward)+'.</p><form data-form="payout">'+hidden('id',s.id)+submit('Record completed payout')+'</form></details>':'')})),
     {title:'payouts',filters:['Paid','Due'],emptyTitle:'No approved rewards yet',emptyText:'Rewards appear after a reviewer approves a task with a stated reward.'});

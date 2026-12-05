@@ -1,5 +1,6 @@
 import {change,signOut} from './workspace-cloud.js';
 import {authPath,currentPage} from './auth-route.js';
+import {discussionMarkup,enableDiscussions} from './task-discussion.js';
 import {readiness} from './task-readiness.js';
 import {projects} from './projects.js';
 import {clientOverview,projectView,briefDraftKey} from './projects-view.js';
@@ -10,7 +11,7 @@ import {courses,orders,money,owns,suspended} from './commerce.js';
 import {coursePath} from './course-view.mjs';
 import {alignedProgress,learningPath} from './course-progress.js';
 import {operations,receipts,reviewCards,earnings,taskForm,groupButtons} from './operations.js';
-import {tasks,entries,profile,skillTypes,canStart,canDeliver,startedTasks,taskStatus,downloadCSV} from './workspace-data.js';
+import {tasks,entries,profile,skillTypes,canStart,canDeliver,startedTasks,taskStatus,progressStatuses,taskUpdates,taskUpdate,payoutTotals,downloadCSV} from './workspace-data.js';
 import {tabPath,esc,action,link,submit,hidden,field,select,status,empty,listing,dateLabel,metric,filterList} from './workspace-ui.js';
 
 const app=document.querySelector('#contributor-app');
@@ -18,6 +19,8 @@ const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'
 const clientTabs={overview:'Overview',projects:'Projects'};
 const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',profile:'My profile'};
 let editingTask=null, message='', openTask=null;
+const openDiscussions=new Set();
+enableDiscussions(app,(id,closed)=>id?openDiscussions.add(id):openDiscussions.delete(closed));
 const draftKey=(email,id)=>'vetella-work-draft:'+email+':'+id;
 
 function nav(tabs,active) {
@@ -43,7 +46,10 @@ function tasksView(user,admin=false) {
     if(admin) {
       const responses=readLocal('taskEligibility',[]).filter(item=>item.task===task.id);
       const replies=responses.map(item=>'<details><summary>'+esc(item.email)+'</summary><dl>'+item.answers.map(reply=>'<dt>'+esc(reply.question)+'</dt><dd>'+esc(reply.answer)+'</dd>').join('')+'</dl></details>').join('');
-      controls=details+(replies?'<h4>Eligibility responses</h4>'+replies:'')+groupButtons(action('edit:'+task.id,'Edit task')+action('toggle:'+task.id,state==='Draft'?'Publish task':'Unpublish task'));
+      const updates=taskUpdates().filter(item=>item.task===task.id).map(item=>
+        '<li><strong>'+esc(profile(item.email)?.name??item.email)+'</strong> · '+esc(item.status)+' · '+esc(dateLabel(item.date))+
+        (item.note?'<p class="work-text">'+esc(item.note)+'</p>':'')+'</li>').join('');
+      controls=details+(updates?'<h4>Contributor updates</h4><ul>'+updates+'</ul>':'')+(replies?'<h4>Eligibility responses</h4>'+replies:'')+groupButtons(action('edit:'+task.id,'Edit task')+action('toggle:'+task.id,state==='Draft'?'Publish task':'Unpublish task'));
     } else if(!active && !qualification.met){
       controls=details+qualification.remaining.map(item=>'<p>Required · '+esc(item.title)+'</p>'+link(item.url,item.label)).join('');
     } else if(!active && task.questions?.length){
@@ -53,19 +59,25 @@ function tasksView(user,admin=false) {
     } else if(!active) {
       controls=details+action('start:'+task.id,'Start task','primary');
     } else if(canDeliver(task,user.email,entry)) {
+      const update=taskUpdate(task.id,user.email);
+      const statusForm='<form data-form="task-status">'+hidden('task',task.id)+
+        select('status','Progress status',progressStatuses.map(value=>[value,value]),update?.status??'In progress')+
+        '<label>Note for admins (optional)<textarea name="note" rows="2" maxlength="1000">'+esc(update?.note??'')+'</textarea></label>'+
+        submit('Save status','outline')+'</form>';
       const work=sessionStorage.getItem(draftKey(user.email,task.id))??entry?.work??'';
-      controls=details+(entry?.feedback?'<p class="work-feedback"><strong>Changes requested</strong><br>'+esc(entry.feedback)+'</p>':'')+
+      controls=details+statusForm+(entry?.feedback?'<p class="work-feedback"><strong>Changes requested</strong><br>'+esc(entry.feedback)+'</p>':'')+
         '<form data-form="deliver">'+hidden('task',task.id)+'<label>Work or delivery notes<textarea name="work" rows="4" required maxlength="6000" data-task-draft="'+esc(task.id)+'">'+esc(work)+'</textarea></label>'+
         submit(entry?'Resubmit for review':'Submit for review')+'<small data-draft-status>Draft saved on this device as you type.</small></form>';
     } else controls=details+link(tabPath('submissions'),'View submission');
+    const discussion=admin||active?discussionMarkup(task,admin,openDiscussions.has(task.id)):'';
     const projectTitle=projectTitles.get(task.projectId);
     const assignee=task.assignee?(profile(task.assignee)?.name??task.assignee):'All contributors';
     return {state,search:[task.title,task.skill,task.description,assignee,projectTitle].join(' '),html:'<div class="row-top"><div><p class="row-meta">'+esc(task.skill??'Annotation')+'</p><h3>'+esc(task.title)+'</h3></div>'+status(state)+'</div><p>'+esc(task.description)+'</p>'+
       '<p class="task-terms">'+(task.reward?money(task.reward)+' on approval':'Practice task')+(task.due?' · Target '+esc(task.due):'')+(admin?' · '+esc(assignee):'')+(projectTitle?' · '+esc(projectTitle):'')+'</p>'+
-      '<details data-task-detail="'+esc(task.id)+'" '+(openTask===task.id?'open':'')+'><summary>'+(admin?'Manage task':active?'Open work':'View task')+'</summary>'+controls+'</details>'};
+      '<details data-task-detail="'+esc(task.id)+'" '+(openTask===task.id?'open':'')+'><summary>'+(admin?'Manage task':active?'Open work':'View task')+'</summary>'+discussion+controls+'</details>'};
   });
   return (admin?'<div class="work-toolbar">'+action('create-task','Create task','primary')+'</div>':'')+listing(rows,{title:'tasks',placeholder:'Task or specialty',
-    filters:admin?['Published','Draft']:['Available','Training required','In progress','Submitted','Revision requested','Approved'],emptyTitle:'No tasks available',emptyText:admin?'Create a task draft to prepare your next assignment.':'New assignments appear here when the team publishes them.'});
+    filters:admin?['Published','Draft']:['Available','Training required',...progressStatuses,'Submitted','Revision requested','Approved'],emptyTitle:'No tasks available',emptyText:admin?'Create a task draft to prepare your next assignment.':'New assignments appear here when the team publishes them.'});
 }
 function learningRows(user) {
   const records=readLocal(progressKey(),{});
@@ -103,13 +115,18 @@ function contributorView(tab,user) {
   const ready=assessments().find(r=>r.email===user.email && r.status==='Task assigned');
   const available=tasks().filter(t=>canStart(t,user.email) && readiness(t,user.email).met && taskStatus(t,user.email)==='Available').sort((a,b)=>Number(b.skill===p.skill)-Number(a.skill===p.skill));
   const opportunity=available[0];
+  const active=tasks().filter(t=>canStart(t,user.email) && startedTasks(user.email).includes(t.id) &&
+    !mine.some(s=>s.task===t.id && ['Approved','Submitted'].includes(s.status)));
   const title=revision?revision.title:next?.name??'Choose your first course';
   const cta=revision?action('open-task:'+revision.task,'Revise submission','primary'):link(next?.url??'/academy',next?.next??'Browse courses','primary');
   return '<div class="work-focus"><div><p class="eyebrow">'+(revision?'Changes requested':next?'Continue learning':'Vetella Academy')+'</p><h2>'+esc(title)+'</h2>'+
     (revision?'<p>'+esc(revision.feedback)+'</p>':next?'<div class="focus-progress"><progress max="'+next.max+'" value="'+next.done+'" aria-label="Current course progress"></progress><span>'+next.done+' of '+next.max+' steps complete</span></div>':'')+cta+'</div></div>'+
     '<div class="work-metrics">'+metric('Available tasks',available.length,'tasks')+
     metric('Courses in progress',learning.filter(c=>c.state!=='Completed').length,'learning')+metric('Awaiting review',awaiting.length,'submissions')+
-    metric('Approved tasks',mine.filter(s=>s.status==='Approved').length,'earnings')+'</div>'+
+    metric('Vetella owes you',money(payoutTotals(mine).due),'earnings')+'</div>'+
+    (active.length?'<div class="row-top"><h2>Current tasks</h2></div><div class="work-rows">'+active.map(task=>
+      '<article class="work-row row-top"><h3>'+esc(task.title)+'</h3>'+status(taskStatus(task,user.email))+
+      action('open-task:'+task.id,'Open task')+'</article>').join('')+'</div>':'')+
     (ready?'<article class="work-row"><p class="row-meta">Reviewer-assigned specialty task</p><h3>'+esc(ready.title)+'</h3>'+link(tabPath('assessments'),'Open assessment')+'</article>':'')+
     (opportunity?'<div class="row-top"><h2>Available work</h2><a href="'+tabPath('tasks')+'">All tasks</a></div><article class="work-row"><p class="row-meta">'+esc(opportunity.skill??'Annotation')+'</p><h3>'+esc(opportunity.title)+'</h3><p>'+esc(opportunity.description)+'</p><div class="work-row-actions">'+action('open-task:'+opportunity.id,'View task')+'<span>'+esc(opportunity.reward?money(opportunity.reward)+' on approval':'Practice task')+'</span></div></article>':'')+
     '<div class="row-top"><h2>Recent submissions</h2><a href="'+tabPath('submissions')+'">View all</a></div>'+
@@ -140,8 +157,9 @@ function notify(text) {
   target.textContent=text;target.focus();
 }
 app.addEventListener('submit',async event=>{
-  event.preventDefault();
   const form=event.target,kind=form.dataset.form;
+  if(!kind)return;
+  event.preventDefault();
   const fields=new FormData(form);
   const input=Object.fromEntries([...fields].map(([k,v])=>[k,v.trim()]));
   if(kind==='task'){
@@ -156,6 +174,7 @@ app.addEventListener('submit',async event=>{
     if(kind==='deliver'){sessionStorage.removeItem(draftKey(getSession().email,input.task));openTask=null;}
     if(kind==='client-project')sessionStorage.removeItem(briefDraftKey);
     if(kind==='task'){editingTask=null;openTask=result;}
+    if(kind==='task-status')openTask=input.task;
     message=({'start':'Answers saved. Task started.','deliver':'Work submitted for review.','onboard':'Workspace created.','client-project':'Project brief submitted.','confirm-payment':'Payment recorded. Course access is active.','review':'Review saved.','payout':'Payout recorded.'})[kind]??'Changes saved.';
     if(kind==='onboard' && redirectToCourse())return;
     render();notify(message);

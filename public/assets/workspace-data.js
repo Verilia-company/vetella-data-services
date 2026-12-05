@@ -5,6 +5,15 @@ export const profilesKey='vetella-test-profiles';
 export const skillTypes=['Image annotation','Video collection','Speech and transcription','Text annotation','Model evaluation','Dataset QA'];
 export const tasks=()=>readLocal(tasksKey,[]);
 export const entries=()=>readLocal(submissionsKey,[]);
+export const progressStatuses=['In progress','Blocked','Ready to submit'];
+export const taskUpdates=()=>readLocal('taskUpdates',[]);
+export const taskUpdate=(task,email)=>taskUpdates().find(item=>item.task===task && item.email===email);
+export function payoutTotals(rows) {
+  return rows.reduce((totals,item)=>{
+    if(item.status==='Approved' && item.reward>0)totals[item.paidAt?'paid':'due']+=item.reward;
+    return totals;
+  },{due:0,paid:0});
+}
 export const discounts=()=>readLocal('vetella-discounts',[]);
 export const people=()=>readLocal(profilesKey,[]);
 export const profile=email=>people().find(p=>p.email===email);
@@ -14,7 +23,8 @@ export function canStart(task,email) {
 }
 export function taskStatus(task,email,all=entries()) {
   const entry=all.find(s=>s.email===email && s.task===task.id);
-  return entry?.status ?? (startedTasks(email).includes(task.id)?'In progress':'Available');
+  if(entry && entry.status!=='Revision requested')return entry.status;
+  return taskUpdate(task.id,email)?.status ?? entry?.status ?? (startedTasks(email).includes(task.id)?'In progress':'Available');
 }
 export function canDeliver(task,email,prior) {
   return canStart(task,email) && startedTasks(email).includes(task.id) && (!prior || prior.status==='Revision requested');
@@ -28,6 +38,7 @@ export function submitWork(task,user,work) {
   const entry={id:prior?.id??crypto.randomUUID(),task:task.id,title:task.title,email:user.email,work,status:'Submitted',date,history,
     reward:prior?.reward??task.reward??0};
   writeLocal(submissionsKey,[entry,...rows.filter(s=>s.id!==entry.id)]);
+  writeLocal('taskUpdates',taskUpdates().filter(item=>item.task!==task.id || item.email!==user.email));
 }
 export function reviewWork(id,decision,feedback) {
   const all=entries(),item=all.find(s=>s.id===id);

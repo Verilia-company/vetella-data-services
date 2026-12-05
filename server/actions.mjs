@@ -3,7 +3,7 @@ import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
 import {catalogIndex} from '../public/assets/curriculum.js';
 import {courses,quote,owns,orders} from '../public/assets/commerce.js';
-import {entries,addDiscount,reviewWork,recordPayout,submitWork,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
+import {entries,addDiscount,reviewWork,recordPayout,submitWork,canDeliver,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
 import {createProject,updateProject,projects} from '../public/assets/projects.js';
 import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
 import {beginTask,trainingRequirements} from '../public/assets/task-readiness.js';
@@ -138,6 +138,16 @@ export function perform(state,a,i){
  switch(a){
  case 'profile':Object.assign(profile(u.email),{name:required(i.name,1,80),skill:optional(i.skill),languages:optional(i.languages),availability:optional(i.availability)});break;
  case 'start':return beginTask(i.id,i.answers);
+ case 'task-status':{
+   const task=tasks().find(t=>t.id===i.task);
+   const prior=entries().find(s=>s.task===i.task && s.email===u.email);
+   if(!canDeliver(task,u.email,prior))throw Error('Start a task you can still work on to update its status.');
+   if(!progressStatuses.includes(i.status) || typeof i.note!=='string' || i.note.trim().length>1000)throw Error('Choose a status and use up to 1,000 characters for the note.');
+   const id=u.email+'/'+task.id;
+   writeLocal('taskUpdates',[{id,task:task.id,email:u.email,status:i.status,note:i.note.trim(),date:new Date().toISOString()},
+     ...taskUpdates().filter(item=>item.id!==id)]);
+   break;
+ }
  case 'deliver':return submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000));
  case 'request-assessment':return requestAssessment(i.id,i.evidence);
  case 'send-assessment':return sendAssessment(i.id,i.work);
