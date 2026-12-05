@@ -1,22 +1,26 @@
-import {money,suspended} from './commerce.js';
+import {suspended} from './commerce.js';
 import {entries,people,startedTasks,taskStatus,taskUpdate} from './workspace-data.js';
 import {taskApplication} from './task-readiness.js';
-import {billingOptions,submissionLimit,taskFinancials} from './task-terms.js';
+import {billingOptions,byTaskCurrency,submissionLimit,taskCurrency,taskFinancials,taskMoney} from './task-terms.js';
 import {area,dateLabel,esc,hidden,select,status,submit} from './workspace-ui.js';
 import {readLocal} from './contributor-state.js';
 
-export function financialSummary(rows) {
-  const totals=taskFinancials(rows);
-  return '<dl class="task-finance"><div><dt>Billable on approval</dt><dd>'+money(totals.billing)+'</dd></div>'+
-    '<div><dt>Contributor shares</dt><dd>'+money(totals.shares)+'</dd></div>'+
-    '<div><dt>Vetella share before other costs</dt><dd>'+money(totals.retained)+'</dd></div>'+
-    '<div><dt>Contributor payouts due</dt><dd>'+money(totals.due)+'</dd></div></dl>'+
-    '<p>Use approved work amounts to reconcile client invoices and receipts.'+
-    (totals.unpriced?' '+totals.unpriced+' approved submissions lack billing terms and are excluded from Vetella’s share.':'')+'</p>';
+export function financialSummary(rows,fallback) {
+  return byTaskCurrency(rows.filter(row=>row.status==='Approved'),fallback).map(([currency,group])=>{
+    const totals=taskFinancials(group);
+    const amount=value=>taskMoney(value,currency);
+    return '<dl class="task-finance" aria-label="Task finances in '+currency+'"><div><dt>Billable on approval · '+currency+'</dt><dd>'+amount(totals.billing)+'</dd></div>'+
+      '<div><dt>Contributor shares</dt><dd>'+amount(totals.shares)+'</dd></div>'+
+      '<div><dt>Vetella share before other costs</dt><dd>'+amount(totals.retained)+'</dd></div>'+
+      '<div><dt>Contributor payouts due</dt><dd>'+amount(totals.due)+'</dd></div></dl>'+
+      (totals.unpriced?'<p>'+totals.unpriced+' approved submissions lack billing terms and are excluded from Vetella’s share.</p>':'');
+  }).join('')+'<p>Use approved work amounts to reconcile client invoices and receipts.</p>';
 }
 
 export function taskAdministration(task) {
   const rows=entries().filter(row=>row.task===task.id);
+  const currency=taskCurrency(task);
+  const money=value=>taskMoney(value,currency);
   const participants=people().filter(person=>startedTasks(person.email).includes(task.id) || rows.some(row=>row.email===person.email));
   const roster=participants.map(person=>{
     const own=rows.filter(row=>row.email===person.email);
@@ -40,7 +44,7 @@ export function taskAdministration(task) {
   }).join('');
   const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
   return '<section class="task-administration"><h4>Task finances</h4><p>Current client rate · '+
-    (basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows)+
+    (basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency)+
     '<h4>Participants ('+participants.length+')</h4>'+
     (roster?'<div class="table-scroll" role="region" tabindex="0" aria-label="Task participants and payouts"><table class="participant-table">'+
       '<thead><tr><th scope="col">Contributor</th><th scope="col">Status</th><th scope="col">Submissions</th><th scope="col">Earned</th><th scope="col">Paid</th><th scope="col">Due</th></tr></thead><tbody>'+roster+'</tbody></table></div>':

@@ -1,4 +1,4 @@
-import {approvedBilling,submissionLimit,submissionWindow} from './task-terms.js';
+import {approvedBilling,minorAmount,submissionLimit,submissionWindow,taskCurrency} from './task-terms.js';
 import {readLocal, writeLocal, getSession} from './contributor-state.js';
 export const tasksKey='vetella-test-tasks';
 const submissionsKey='vetella-task-submissions';
@@ -10,15 +10,21 @@ export const progressStatuses=['In progress','Blocked','Ready to submit'];
 export const taskUpdates=()=>readLocal('taskUpdates',[]);
 export const taskUpdate=(task,email)=>taskUpdates().find(item=>item.task===task && item.email===email);
 export function payoutTotals(rows) {
-  return rows.reduce((totals,item)=>{
-    if(item.status==='Approved' && item.reward>0)totals[item.paidAt?'paid':'due']+=item.reward;
+  const {due,paid}=rows.reduce((totals,item)=>{
+    if(item.status==='Approved' && item.reward>0)totals[item.paidAt?'paid':'due']+=minorAmount(item.reward);
     return totals;
   },{due:0,paid:0});
+  return {due:due/100,paid:paid/100};
 }
 export const discounts=()=>readLocal('vetella-discounts',[]);
 export const people=()=>readLocal(profilesKey,[]);
 export const profile=email=>people().find(p=>p.email===email);
 export const startedTasks=email=>readLocal('vetella-test-started:'+email,[]);
+export function taskCurrencyLocked(task){
+  return Boolean(task && (entries().some(row=>row.task===task.id) ||
+    people().some(person=>startedTasks(person.email).includes(task.id))));
+}
+
 export function canStart(task,email) {
   return task?.status==='published' && (!task.assignee || task.assignee===email);
 }
@@ -51,7 +57,7 @@ export function submitWork(task,user,work,submissionId='') {
   const history=prior?[...(prior.history??[]),{date:prior.reviewedAt??prior.date,status:prior.status,work:prior.work,feedback:prior.feedback}]:[];
   const billingTerms=prior ? prior.billingTerms : task.billing;
   const entry={id:prior?.id??crypto.randomUUID(),task:task.id,title:task.title,email:user.email,work,status:'Submitted',date,history,
-    number:prior?.number??(prior?1:own.length+1),reward:prior?.reward??task.reward??0,
+    number:prior?.number??(prior?1:own.length+1),reward:prior?.reward??task.reward??0,currency:taskCurrency(prior??task),
     ...(billingTerms?{billingTerms}:{})};
   writeLocal(submissionsKey,[entry,...rows.filter(s=>s.id!==entry.id)]);
   writeLocal('taskUpdates',taskUpdates().filter(item=>item.task!==task.id || item.email!==user.email));

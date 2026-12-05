@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {stateFor,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
 import {payoutTotals} from '../public/assets/workspace-data.js';
-import {approvedBilling,submissionWindow,taskFinancials} from '../public/assets/task-terms.js';
+import {approvedBilling,byTaskCurrency,submissionWindow,taskCurrency,taskFinancials,taskMoney} from '../public/assets/task-terms.js';
 const m='member@example.test',c='client@example.test',a='ops@example.test';
 function fixture(email,role,rows=[],extra={}) {
  const identity=email?{email,name:'Member',admin:role==='admin'}:null;
@@ -245,4 +245,33 @@ test('workspace profiles save within their authenticated role and cannot change 
  assert.equal(fixture(a,'new',[staff]).user.role,'new');
  assert.deepEqual(run(fixture(m,'contributor',[staff]),'snapshot').data.staffProfiles,[]);
  assert.throws(()=>run(fixture(c,'client',[],{paused:true}),'profile',{name:'Changed'}),/paused/);
+});
+
+test('new tasks use dollar cents while legacy balances remain in shillings',()=>{
+ const admin=fixture(a,'admin');
+ const terms={title:'Review labels',description:'Check images',instructions:'Review exceptions',reward:'4.75',skill:'Image annotation',
+   billingRate:'8.20',billingBasis:'submission'};
+ assert.throws(()=>run(admin,'task',{...terms,reward:'4.751'}),/reward in USD/);
+ assert.throws(()=>run(admin,'task',{...terms,currency:'UGX'}),/reward in UGX/);
+ const id=run(admin,'task',terms);
+ run(admin,'visibility',{id,previous:'draft'});
+ const task=admin.data['vetella-test-tasks'][0];
+ assert.equal(taskCurrency(task),'USD');
+ const member=fixture(m,'contributor',[['task',id,'',task]]);
+ run(member,'start',{id});
+ admin.data['vetella-test-started:'+m]=[id];
+ admin.data['vetella-test-profiles']=[{email:m,role:'contributor'}];
+ assert.throws(()=>run(admin,'task',{...terms,id,expected:task.updated,currency:'UGX',reward:'1000',billingRate:'2000'}),/currency is fixed/);
+ run(member,'deliver',{task:id,work:'Reviewed the labels.'});
+ const row=member.data['vetella-task-submissions'][0];
+ assert.equal(row.currency,'USD');
+ admin.data['vetella-task-submissions']=[row];
+ run(admin,'review',{id:row.id,decision:'Approved',feedback:'Accepted.'});
+ const [approved]=admin.data['vetella-task-submissions'];
+ assert.equal(approved.billingAmount,8.2);
+ const legacy={status:'Approved',reward:15000,billingAmount:25000};
+ const totals=byTaskCurrency([legacy,approved]).map(([currency,rows])=>[currency,taskFinancials(rows)]);
+ assert.deepEqual(totals.map(([currency,t])=>[currency,t.due,t.retained]),[['USD',4.75,3.45],['UGX',15000,10000]]);
+ assert.equal(taskMoney(totals[0][1].due,'USD'),'$4.75');
+ assert.match(taskMoney(totals[1][1].due,'UGX'),/^UGX\s15,000$/);
 });

@@ -3,7 +3,7 @@ import {profileView} from './workspace-profile.js';
 import {change,signOut} from './workspace-cloud.js';
 import {authPath,currentPage} from './auth-route.js';
 import {discussionMarkup,enableDiscussions} from './task-discussion.js';
-import {submissionLimit,submissionWindow} from './task-terms.js';
+import {byTaskCurrency,submissionLimit,submissionWindow,taskCurrency,taskMoney} from './task-terms.js';
 import {taskAdministration} from './task-operations.js';
 import {readiness,taskApplication} from './task-readiness.js';
 import {projects} from './projects.js';
@@ -11,7 +11,7 @@ import {clientOverview,projectView,briefDraftKey} from './projects-view.js';
 import {competencyView} from './competency-view.js';
 import {credentialText,assessments} from './competency.js';
 import {getSession,progressKey,readLocal} from './contributor-state.js';
-import {courses,orders,money,owns,suspended} from './commerce.js';
+import {courses,orders,owns,suspended} from './commerce.js';
 import {coursePath} from './course-view.mjs';
 import {alignedProgress,learningPath} from './course-progress.js';
 import {operations,receipts,reviewCards,earnings,taskForm,groupButtons} from './operations.js';
@@ -89,7 +89,7 @@ function tasksView(user,admin=false) {
     const projectTitle=projectTitles.get(task.projectId);
     const assignee=task.assignee?(profile(task.assignee)?.name??task.assignee):'All contributors';
     return {state,search:[task.title,task.skill,task.description,assignee,projectTitle].join(' '),html:'<div class="row-top"><div><p class="row-meta">'+esc(task.skill??'Annotation')+'</p><h3>'+esc(task.title)+'</h3></div>'+status(state)+'</div><p>'+esc(task.description)+'</p>'+
-      '<p class="task-terms">'+(task.reward?money(task.reward)+' per approval':'Unpaid task')+' · '+(submissionLimit(task)===1?'One-off':submissionLimit(task)+' submissions per contributor')+(task.due?' · Target '+esc(task.due):'')+(admin?' · '+esc(assignee):'')+(projectTitle?' · '+esc(projectTitle):'')+'</p>'+
+      '<p class="task-terms">'+(task.reward?taskMoney(task.reward,taskCurrency(task))+' per approval':'Unpaid task')+' · '+(submissionLimit(task)===1?'One-off':submissionLimit(task)+' submissions per contributor')+(task.due?' · Target '+esc(task.due):'')+(admin?' · '+esc(assignee):'')+(projectTitle?' · '+esc(projectTitle):'')+'</p>'+
       '<details data-task-detail="'+esc(task.id)+'" '+(openTask===task.id?'open':'')+'><summary>'+(admin?'Manage task':active?'Open work':'View task')+'</summary>'+discussion+controls+'</details>'};
   });
   return (admin?'<div class="work-toolbar">'+action('create-task','Create task','primary')+'</div>':'')+listing(rows,{title:'tasks',placeholder:'Task or specialty',
@@ -125,6 +125,8 @@ function contributorView(tab,user) {
   const ready=assessments().find(r=>r.email===user.email && r.status==='Task assigned');
   const available=tasks().filter(t=>canStart(t,user.email) && readiness(t,user.email).met && taskStatus(t,user.email)==='Available').sort((a,b)=>Number(b.skill===p.skill)-Number(a.skill===p.skill));
   const opportunity=available[0];
+  const balance=byTaskCurrency(mine.filter(row=>row.status==='Approved' && row.reward>0)).map(([currency,group])=>
+    taskMoney(payoutTotals(group).due,currency)).join(' · ');
   const active=tasks().filter(t=>canStart(t,user.email) && hasWorkSlot(t,user.email));
   const title=revision?revision.title:next?.name??'Choose your first course';
   const cta=revision?action('open-task:'+revision.task,'Revise submission','primary'):link(next?.url??'/academy',next?.next??'Browse courses','primary');
@@ -132,12 +134,12 @@ function contributorView(tab,user) {
     (revision?'<p>'+esc(revision.feedback)+'</p>':next?'<div class="focus-progress"><progress max="'+next.max+'" value="'+next.done+'" aria-label="Current course progress"></progress><span>'+next.done+' of '+next.max+' steps complete</span></div>':'')+cta+'</div></div>'+
     '<div class="work-metrics">'+metric('Available tasks',available.length,'tasks')+
     metric('Courses in progress',learning.filter(c=>c.state!=='Completed').length,'learning')+metric('Awaiting review',awaiting.length,'submissions')+
-    metric('Vetella owes you',money(payoutTotals(mine).due),'earnings')+'</div>'+
+    metric('Vetella owes you',balance,'earnings')+'</div>'+
     (active.length?'<div class="row-top"><h2>Current tasks</h2></div><div class="work-rows">'+active.map(task=>
       '<article class="work-row row-top"><h3>'+esc(task.title)+'</h3>'+status(taskStatus(task,user.email))+
       action('open-task:'+task.id,'Open task')+'</article>').join('')+'</div>':'')+
     (ready?'<article class="work-row"><p class="row-meta">Reviewer-assigned specialty task</p><h3>'+esc(ready.title)+'</h3>'+link(tabPath('assessments'),'Open assessment')+'</article>':'')+
-    (opportunity?'<div class="row-top"><h2>Available work</h2><a href="'+tabPath('tasks')+'">All tasks</a></div><article class="work-row"><p class="row-meta">'+esc(opportunity.skill??'Annotation')+'</p><h3>'+esc(opportunity.title)+'</h3><p>'+esc(opportunity.description)+'</p><div class="work-row-actions">'+action('open-task:'+opportunity.id,'View task')+'<span>'+esc(opportunity.reward?money(opportunity.reward)+' on approval':'Practice task')+'</span></div></article>':'')+
+    (opportunity?'<div class="row-top"><h2>Available work</h2><a href="'+tabPath('tasks')+'">All tasks</a></div><article class="work-row"><p class="row-meta">'+esc(opportunity.skill??'Annotation')+'</p><h3>'+esc(opportunity.title)+'</h3><p>'+esc(opportunity.description)+'</p><div class="work-row-actions">'+action('open-task:'+opportunity.id,'View task')+'<span>'+esc(opportunity.reward?taskMoney(opportunity.reward,taskCurrency(opportunity))+' on approval':'Practice task')+'</span></div></article>':'')+
     '<div class="row-top"><h2>Recent submissions</h2><a href="'+tabPath('submissions')+'">View all</a></div>'+
     (mine.length?'<div class="work-rows">'+mine.slice(0,3).map(s=>'<article class="work-row row-top"><a href="'+tabPath('submissions')+'">'+esc(s.title)+'</a>'+status(s.status)+'</article>').join('')+'</div>':
     empty('No submissions yet','Open a task to see the instructions, materials and reward.',link(tabPath('tasks'),'Explore tasks')));
@@ -233,6 +235,14 @@ app.addEventListener('click',async event=>{
 });
 app.addEventListener('input',event=>{
   const el=event.target;
+  if(el.name==='currency' && el.form?.dataset.form==='task'){
+    const labels={reward:'Reward on approval',billingRate:'Client billing amount'};
+    for(const [name,label] of Object.entries(labels)){
+      const amount=el.form.elements.namedItem(name);
+      amount.step=el.value==='USD'?'.01':'1';
+      amount.labels[0].firstChild.textContent=label+' ('+el.value+')';
+    }
+  }
   if(el.matches('[data-search],[data-status]'))filterList(el);
   if(el.dataset.taskDraft && getSession()?.role==='contributor'){
     try {sessionStorage.setItem(draftKey(getSession().email,el.dataset.taskDraft,el.form.elements.submission.value),el.value);}

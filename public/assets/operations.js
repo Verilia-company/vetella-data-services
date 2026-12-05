@@ -1,4 +1,4 @@
-import {billingOptions,submissionLimit} from './task-terms.js';
+import {billingOptions,byTaskCurrency,defaultTaskCurrency,submissionLimit,taskCurrencies,taskCurrency,taskMoney} from './task-terms.js';
 import {financialSummary} from './task-operations.js';
 import {trainingRequirements,taskRequirements} from './task-readiness.js';
 import {projects} from './projects.js';
@@ -7,7 +7,7 @@ import {courses,orders,money,suspended} from './commerce.js';
 import {coursePath} from './course-view.mjs';
 import {readLocal} from './contributor-state.js';
 import {revisions} from './curriculum.js';
-import {people,entries,tasks,discounts,skillTypes,profile,payoutTotals} from './workspace-data.js';
+import {people,entries,tasks,discounts,skillTypes,profile,payoutTotals,taskCurrencyLocked} from './workspace-data.js';
 import {tabPath,esc,hidden,submit,action,link,field,area,select,status,empty,dateLabel,metric,listing} from './workspace-ui.js';
 
 export function receipts(rows,admin=false) {
@@ -75,10 +75,13 @@ function promotions() {
 }
 export function earnings(rows,admin=false) {
   const approved=rows.filter(s=>s.status==='Approved' && s.reward>0);
-  const {due,paid}=payoutTotals(approved);
-  return '<div class="summary-strip"><div><span>Awaiting payout</span><strong>'+money(due)+'</strong></div><div><span>Recorded as paid</span><strong>'+money(paid)+'</strong></div></div>'+
-    listing(approved.map(s=>({search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+money(s.reward)+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
-      (s.paidAt?'<p>Recorded '+dateLabel(s.paidAt)+'</p>':admin?'<details><summary>Record payout</summary><p>Confirm the contributor has received '+money(s.reward)+'.</p><form data-form="payout">'+hidden('id',s.id)+submit('Record completed payout')+'</form></details>':'')})),
+  return byTaskCurrency(approved).map(([currency,group])=>{
+    const {due,paid}=payoutTotals(group);
+    return '<div class="summary-strip"><div><span>Awaiting payout · '+currency+'</span><strong>'+taskMoney(due,currency)+'</strong></div>'+
+      '<div><span>Recorded as paid · '+currency+'</span><strong>'+taskMoney(paid,currency)+'</strong></div></div>';
+  }).join('')+
+    listing(approved.map(s=>({search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+taskMoney(s.reward,taskCurrency(s))+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
+      (s.paidAt?'<p>Recorded '+dateLabel(s.paidAt)+'</p>':admin?'<details><summary>Record payout</summary><p>Confirm the contributor has received '+taskMoney(s.reward,taskCurrency(s))+'.</p><form data-form="payout">'+hidden('id',s.id)+submit('Record completed payout')+'</form></details>':'')})),
     {title:'payouts',filters:['Paid','Due'],emptyTitle:'No approved rewards yet',emptyText:'Rewards appear after a reviewer approves a task with a stated reward.'});
 }
 export function operations(tab,tasks) {
@@ -110,13 +113,18 @@ export function operations(tab,tasks) {
 export function taskForm(task) {
   const all=people().filter(p=>p.role==='contributor' && (!suspended(p.email) || p.email===task?.assignee));
   const specialties=new Set([...skillTypes,...tasks().map(item=>item.skill).filter(Boolean)]);
+  const currency=task?taskCurrency(task):defaultTaskCurrency;
+  const locked=taskCurrencyLocked(task);
+  const amountAttrs='type="number" inputmode="decimal" min="0" max="99999999" step="'+(currency==='USD'?'.01':'1')+'"';
+  const currencyField=locked?'<p>Task currency · '+esc(taskCurrencies[currency])+'</p>'+hidden('currency',currency):
+    select('currency','Task currency',Object.entries(taskCurrencies),currency);
   return '<form data-form="task">'+hidden('id',task?.id??'')+
     field('title','Task title',task?.title,'required maxlength="100"')+
     area('description','Summary',task?.description,300)+area('instructions','Instructions',task?.instructions)+
     field('url','Materials link (optional)',task?.url,'maxlength="1600"')+
-    '<div class="work-pair">'+field('skill','Specialty',task?.skill??'', 'list="task-specialties" maxlength="80" required placeholder="Choose or type a specialty"')+
+    currencyField+'<div class="work-pair">'+field('skill','Specialty',task?.skill??'', 'list="task-specialties" maxlength="80" required placeholder="Choose or type a specialty"')+
     '<datalist id="task-specialties">'+Array.from(specialties,skill=>'<option value="'+esc(skill)+'"></option>').join('')+'</datalist>'+
-    field('reward','Reward on approval (UGX)',task?.reward??0,'type="number" min="0" max="99999999" required')+'</div>'+
+    field('reward','Reward on approval ('+currency+')',task?.reward??0,amountAttrs+' required')+'</div>'+
     '<details class="task-training"><summary>Training required to start</summary><fieldset><legend>Select all prerequisites, or leave empty for none</legend>'+
     trainingRequirements(task).map(([value,label])=>'<label><input type="checkbox" name="requirements" value="'+esc(value)+'" '+(taskRequirements(task).includes(value)?'checked':'')+'>'+esc(label)+'</label>').join('')+'</fieldset></details>'+
     select('requiresApproval','Eligibility approval',[['yes','Admin must approve applications'],['no','Start after meeting prerequisites']],task && !task.requiresApproval?'no':'yes')+
@@ -129,8 +137,8 @@ export function taskForm(task) {
     '</div><p>Use 1 for one-off tasks, or set a higher limit for repeat deliveries. Dates use Kampala time. Requested revisions can be sent after the deadline.</p></fieldset>'+
     '<fieldset><legend>Client billing</legend><div class="work-pair">'+
     select('billingBasis','Charge client',billingOptions,task?.billing?.basis??'submission')+
-    field('billingRate','Client billing amount (UGX)',task?.billing?.rate,'type="number" min="0" max="99999999"')+
-    '</div><p>Leave the amount blank if it is unknown. Contributor rewards are per approved submission. Rate edits apply to future submissions.</p></fieldset>'+
+    field('billingRate','Client billing amount ('+currency+')',task?.billing?.rate,amountAttrs)+
+    '</div><p>Leave billing blank if the amount is unknown. Rates use the selected currency and apply to future submissions.</p></fieldset>'+
     select('projectId','Linked client project',[['','Independent task'],...projects().filter(p=>p.status==='In production'||p.id===task?.projectId).map(p=>[p.id,p.title])],task?.projectId??'')+
     select('assignee','Visible to',[['','All contributors'],...all.map(p=>[p.email,p.name+' · '+p.email])],task?.assignee??'')+
     field('due','Target date (optional)',task?.due,'type="date"')+

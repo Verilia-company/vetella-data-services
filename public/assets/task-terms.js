@@ -1,3 +1,23 @@
+export const defaultTaskCurrency='USD';
+export const taskCurrencies={'USD':'US dollars (USD)','UGX':'Ugandan shillings (UGX)'};
+export const taskCurrency=record=>record?.currency==='USD'?'USD':'UGX';
+const currencyFormats={
+  USD:new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}),
+  UGX:new Intl.NumberFormat('en-US',{style:'currency',currency:'UGX',currencyDisplay:'code'})
+};
+export const taskMoney=(value,currency)=>currencyFormats[currency].format(value);
+export const minorAmount=value=>Math.round(value*100);
+
+export function byTaskCurrency(rows,fallback=defaultTaskCurrency) {
+  const groups=new Map();
+  for(const row of rows){
+    const currency=taskCurrency(row);
+    if(!groups.has(currency))groups.set(currency,[]);
+    groups.get(currency).push(row);
+  }
+  return groups.size?[...groups].sort(([a],[b])=>a===b?0:a===defaultTaskCurrency?-1:1):[[fallback,[]]];
+}
+
 export const billingOptions=[
   ['submission','Per approved submission'],
   ['contributor','Once per contributor'],
@@ -19,14 +39,15 @@ export function taskFinancials(rows) {
   const result={billing:0,shares:0,paid:0,due:0,retained:0,unpriced:0};
   for(const row of rows){
     if(row.status!=='Approved')continue;
-    const share=row.reward??0;
+    const share=minorAmount(row.reward??0);
     result.shares+=share;
     result[row.paidAt?'paid':'due']+=share;
     if(row.billingAmount==null){result.unpriced++;continue;}
-    result.billing+=row.billingAmount;
-    result.retained+=row.billingAmount-share;
+    const billing=minorAmount(row.billingAmount);
+    result.billing+=billing;
+    result.retained+=billing-share;
   }
-  return result;
+  return {...result,billing:result.billing/100,shares:result.shares/100,paid:result.paid/100,due:result.due/100,retained:result.retained/100};
 }
 
 export function approvedBilling(item,rows) {

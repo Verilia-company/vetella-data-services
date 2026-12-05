@@ -3,10 +3,10 @@ import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
 import {catalogIndex} from '../public/assets/curriculum.js';
 import {courses,quote,owns,orders} from '../public/assets/commerce.js';
-import {entries,addDiscount,reviewWork,recordPayout,submitWork,hasWorkSlot,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
+import {entries,addDiscount,reviewWork,recordPayout,submitWork,taskCurrencyLocked,hasWorkSlot,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
 import {createProject,updateProject,projects} from '../public/assets/projects.js';
 import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
-import {billingOptions,submissionLimit} from '../public/assets/task-terms.js';
+import {billingOptions,defaultTaskCurrency,submissionLimit,taskCurrencies,taskCurrency} from '../public/assets/task-terms.js';
 import {beginTask,decideEligibility,trainingRequirements} from '../public/assets/task-readiness.js';
 import {alignedProgress,mergeCourseEdit} from '../public/assets/course-progress.js';
 import {assessmentProgress,courseAssessments} from '../public/assets/course-assessments.mjs';
@@ -42,15 +42,27 @@ function taskDate(value){
  if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value)throw Error('Enter a valid submission date.');
  return value;
 }
+function taskAmount(value,currency,label) {
+ const raw=typeof value==='number'?String(value):value;
+ const pattern=currency==='USD'?/^\d+(?:\.\d{1,2})?$/:/^\d+$/;
+ if(typeof raw!=='string'||!pattern.test(raw)||Number(raw)>99999999)
+   throw Error('Enter a valid '+label+' in '+currency+'.');
+ return Number(raw);
+}
 function saveTask(input) {
  const current=tasks(),original=current.find(t=>t.id===input.id);
  if(input.id && !original)throw Error('This task is no longer available.');
  if(original && input.expected!==original.updated)throw Error('This task changed. Refresh before editing.');
  const title=required(input.title,1,100),description=required(input.description,1,300),instructions=required(input.instructions,1,4000);
- const url=optional(input.url,1600),reward=Number(input.reward);
+ const currency=input.currency??(original?taskCurrency(original):defaultTaskCurrency);
+ if(typeof currency!=='string'||!Object.hasOwn(taskCurrencies,currency))throw Error('Choose USD or UGX.');
+ if(original && currency!==taskCurrency(original)){
+   if(taskCurrencyLocked(original))throw Error('Task currency is fixed once a contributor starts or submits work.');
+   if(original.billing && input.billingRate==null)throw Error('Review the client billing amount when changing task currency.');
+ }
+ const url=optional(input.url,1600),reward=taskAmount(input.reward,currency,'contributor reward');
  if(url && !/^https?:\/\/[^\s]+$/i.test(url) && url!=='/resources/annotation-checklist')throw Error('Enter a complete HTTP or HTTPS materials link.');
  const skill=required(input.skill,1,80);
- if(!Number.isInteger(reward)||reward<0||reward>99999999)throw Error('Check the reward amount.');
  if(input.assignee && profile(input.assignee)?.role!=='contributor')throw Error('Choose a registered contributor.');
  const selected=input.requirements??(input.requirement?[input.requirement]:[]);
  const allowed=new Set(trainingRequirements(original).map(([value])=>value));
@@ -76,8 +88,8 @@ function saveTask(input) {
  if(input.billingRate!=null){
    billing=undefined;
    if(input.billingRate!==''){
-     const rate=Number(input.billingRate),basis=input.billingBasis;
-     if(!Number.isInteger(rate)||rate<0||rate>99999999||!billingOptions.some(option=>option[0]===basis))throw Error('Choose a billing basis and a valid UGX amount.');
+     const rate=taskAmount(input.billingRate,currency,'client billing amount'),basis=input.billingBasis;
+     if(!billingOptions.some(option=>option[0]===basis))throw Error('Choose a billing basis.');
      if(previousEntries.some(row=>row.billingTerms && row.billingTerms.basis!==basis))
        throw Error('The billing basis is fixed after a priced submission. Edit the rate for future submissions or create a new task.');
      billing={basis,rate};
@@ -86,7 +98,7 @@ function saveTask(input) {
 
  if(input.projectId && !projects().some(p=>p.id===input.projectId && (p.status==='In production'||original?.projectId===p.id)))throw Error('Choose a project in production.');
  if(original && (original.projectId??'')!==(input.projectId??'') && previousEntries.length)throw Error('Submitted work stays linked to its project.');
- const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
+ const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,currency,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
  writeLocal(tasksKey,original?current.map(old=>old.id===t.id?t:old):[t,...current]);return t.id;
 }
 function updateOrder(i,from,to){
