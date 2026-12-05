@@ -1,7 +1,7 @@
 import {tasks,entries} from './workspace-data.js';
 import {getSession,readLocal} from './contributor-state.js';
 import {projects,projectStates,transitions} from './projects.js';
-import {esc,hidden,field,area,select,submit,status,listing,dateLabel,metric} from './workspace-ui.js';
+import {tabPath,esc,hidden,field,area,select,submit,status,listing,dateLabel,metric} from './workspace-ui.js';
 
 export const projectWorkstreams=['Data collection','Image and video annotation','Speech and language','Document and OCR','Model evaluation','Dataset QA','Public sector pilot','Other'];
 export const briefDraftKey='vetella-client-brief-draft';
@@ -29,7 +29,7 @@ function projectRow(p,admin) {
     submit('Save project update')+'</form></details>';
   return {state:p.status,search:[p.title,p.organisation,p.owner,p.workstream,p.id].join(' '),html:'<div class="row-top"><div><p class="row-meta">'+esc(p.workstream)+' · '+esc(p.organisation)+'</p><h3>'+esc(p.title)+'</h3></div>'+status(p.status)+'</div>'+
     '<p>Opened '+dateLabel(p.date)+(p.timeline?' · Target '+esc(p.timeline):'')+'</p>'+readiness+
-    (admin && p.status==='In production'?'<a href="#tasks">Manage contributor tasks</a>':'')+
+    (admin && p.status==='In production'?'<a href="'+tabPath('tasks')+'">Manage contributor tasks</a>':'')+
     '<details><summary>Project brief</summary><p class="work-text">'+esc(p.scope)+'</p>'+ (admin?'<p>Client · '+esc(p.owner)+'</p>':'')+'</details>'+
     '<details><summary>Project activity ('+p.history.length+')</summary><ol class="activity-log">'+[...p.history].reverse().map(h=>'<li><strong>'+esc(h.label)+'</strong><p class="row-meta">'+esc(h.by)+' · '+dateLabel(h.date)+'</p>'+(h.note?'<p class="work-text">'+esc(h.note)+'</p>':'')+(h.url?'<a href="'+esc(h.url)+'" target="_blank" rel="noopener">Open delivery</a>':'')+'</li>').join('')+'</ol></details>'+form};
 }
@@ -42,6 +42,6 @@ export function clientOverview(){
   const list=projects();
   const awaiting=list.filter(p=>['Scope for approval','Delivery for review'].includes(p.status));
   return '<div class="work-focus"><p class="eyebrow">'+(awaiting.length?'Awaiting your decision':'Client projects')+'</p><h2>'+esc(awaiting[0]?.title??'Your project workspace')+'</h2>'+
-    '<a class="button primary" href="#projects">'+(awaiting.length?'Review project':'Open projects')+'</a></div><div class="work-metrics">'+
+    '<a class="button primary" href="'+tabPath('projects')+'">'+(awaiting.length?'Review project':'Open projects')+'</a></div><div class="work-metrics">'+
     metric('Active projects',list.filter(p=>p.status!=='Completed').length,'projects')+metric('Awaiting your decision',awaiting.length,'projects')+metric('Completed deliveries',list.filter(p=>p.status==='Completed').length,'projects')+'</div>';
 }

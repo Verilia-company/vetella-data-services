@@ -62,8 +62,46 @@ test('database changes include only touched records with correct ownership',()=>
 test('all entry points preserve only recognized local return destinations',async()=>{
  const {destination,authPath}=await import('../public/assets/auth-route.js');
  const origin='https://vetella-data-services.vercel.app';
- for(const path of ['/course-studio?course=foundations','/contributor-portal?area=client#projects','/academy/annotation#capstone']){
+ for(const path of ['/workspace','/workspace/projects?area=client','/admin-portal/tasks','/client-portal/projects','/contributor-portal/learning','/admin-portal#users','/client-portal#projects','/course-studio?course=foundations','/contributor-portal?area=client#projects','/academy/annotation#capstone']){
    assert.equal(new URL(authPath(path,origin),origin).searchParams.get('next'),path);
  }
- for(const path of ['https://example.com/course-studio','//example.com/academy','/auth','/api/workspace'])assert.equal(destination(path,origin),'/contributor-portal');
+ for(const path of ['https://example.com/course-studio','//example.com/academy','/auth','/api/workspace'])assert.equal(destination(path,origin),'/workspace');
+});
+
+test('admins can save, edit and reuse a custom task specialty',async()=>{
+ const {taskForm}=await import('../public/assets/operations.js');
+ const admin=fixture(a,'admin'),input={title:'Review clips',description:'Check motion',instructions:'Mark each turn',reward:0,skill:'  Motion capture  '};
+ const id=run(admin,'task',input),task=admin.data['vetella-test-tasks'][0];
+ assert.equal(task.skill,'Motion capture');
+ assert.match(withState(admin,()=>taskForm()),/<option value="Motion capture">/);
+ assert.match(withState(admin,()=>taskForm(task)),/name="skill" value="Motion capture"/);
+ run(admin,'task',{...input,id,expected:task.updated,skill:'Pose review'});
+ assert.equal(admin.data['vetella-test-tasks'][0].skill,'Pose review');
+ for(const skill of [' ', 'a'.repeat(81)])assert.throws(()=>run(admin,'task',{...input,skill}));
+});
+
+test('task starts enforce every prerequisite and store replies to the current questions once',async()=>{
+ const {trainingRequirements,readiness}=await import('../public/assets/task-readiness.js');
+ const admin=fixture(a,'admin');
+ const requirements=withState(admin,()=>trainingRequirements().filter(([key])=>key.startsWith('assessment:')).slice(0,2).map(([key])=>key));
+ assert.equal(requirements.length,2);
+ const questions=['What equipment can you use?','When can you start?'];
+ const id=run(admin,'task',{title:'Capture',description:'Capture task',instructions:'Review clips',reward:0,skill:'Video collection',requirements,questions});
+ run(admin,'visibility',{id,previous:'draft'});
+ const task=admin.data['vetella-test-tasks'][0];
+ const s=fixture(m,'contributor',[['task',id,'',task]]);
+ const answers=questions.map(question=>({question,answer:'Sample reply'}));
+ for(const req of requirements){
+   assert.throws(()=>run(s,'start',{id,answers}),/training/);
+   s.data['vetella-competency-reviews-v1'].push({id:req,email:m,course:req.split(':')[1],status:'Awarded',rounds:[]});
+ }
+ assert.throws(()=>run(s,'start',{id}),/eligibility/);
+ assert.throws(()=>run(s,'start',{id,answers:answers.toReversed()}),/eligibility/);
+ run(s,'start',{id,answers});run(s,'start',{id,answers});
+ assert.equal(s.data.taskEligibility.length,1);
+ const row=[...flatten(s.data).values()].find(([kind])=>kind==='eligibility');
+ assert.equal(row[2],m);
+ assert.deepEqual(run(fixture(a,'admin',[row]),'snapshot').data.taskEligibility[0].answers,answers);
+ assert.deepEqual(run(fixture(c,'client',[row]),'snapshot').data.taskEligibility,[]);
+ assert.equal(withState(admin,()=>readiness({requirement:requirements[0]},m)).met,false);
 });

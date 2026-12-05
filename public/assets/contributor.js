@@ -1,4 +1,4 @@
-import {change,refreshWorkspace,signOut} from './workspace-cloud.js';
+import {change,signOut} from './workspace-cloud.js';
 import {authPath,currentPage} from './auth-route.js';
 import {readiness} from './task-readiness.js';
 import {projects} from './projects.js';
@@ -11,7 +11,7 @@ import {coursePath} from './course-view.mjs';
 import {alignedProgress,learningPath} from './course-progress.js';
 import {operations,receipts,reviewCards,earnings,taskForm,groupButtons} from './operations.js';
 import {tasks,entries,profile,skillTypes,canStart,canDeliver,startedTasks,taskStatus,downloadCSV} from './workspace-data.js';
-import {esc,action,link,submit,hidden,field,select,status,empty,listing,dateLabel,metric,filterList} from './workspace-ui.js';
+import {tabPath,esc,action,link,submit,hidden,field,select,status,empty,listing,dateLabel,metric,filterList} from './workspace-ui.js';
 
 const app=document.querySelector('#contributor-app');
 const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Payouts',enquiries:'Enquiries'};
@@ -22,7 +22,7 @@ const draftKey=(email,id)=>'vetella-work-draft:'+email+':'+id;
 
 function nav(tabs,active) {
   return '<nav class="workspace-nav" aria-label="Workspace sections">'+Object.entries(tabs).map(([key,label])=>
-    '<a href="#'+key+'" '+(key===active?'aria-current="page"':'')+'>'+esc(label)+'</a>').join('')+'</nav>';
+    '<a href="'+tabPath(key)+'" '+(key===active?'aria-current="page"':'')+'>'+esc(label)+'</a>').join('')+'</nav>';
 }
 function tasksView(user,admin=false) {
   const list=tasks().filter(t=>admin||canStart(t,user.email));
@@ -41,9 +41,15 @@ function tasksView(user,admin=false) {
       (task.url?'<p><a href="'+esc(task.url)+'" target="_blank" rel="noopener">Open task materials ↗</a></p>':'');
     let controls='';
     if(admin) {
-      controls=details+groupButtons(action('edit:'+task.id,'Edit task')+action('toggle:'+task.id,state==='Draft'?'Publish task':'Unpublish task'));
+      const responses=readLocal('taskEligibility',[]).filter(item=>item.task===task.id);
+      const replies=responses.map(item=>'<details><summary>'+esc(item.email)+'</summary><dl>'+item.answers.map(reply=>'<dt>'+esc(reply.question)+'</dt><dd>'+esc(reply.answer)+'</dd>').join('')+'</dl></details>').join('');
+      controls=details+(replies?'<h4>Eligibility responses</h4>'+replies:'')+groupButtons(action('edit:'+task.id,'Edit task')+action('toggle:'+task.id,state==='Draft'?'Publish task':'Unpublish task'));
     } else if(!active && !qualification.met){
-      controls=details+'<p>Required · '+esc(qualification.title)+'</p>'+link(qualification.url,qualification.label);
+      controls=details+qualification.remaining.map(item=>'<p>Required · '+esc(item.title)+'</p>'+link(item.url,item.label)).join('');
+    } else if(!active && task.questions?.length){
+      controls=details+'<form data-form="start">'+hidden('id',task.id)+'<h4>Eligibility questions</h4>'+
+        task.questions.map(question=>'<label>'+esc(question)+'<textarea data-question="'+esc(question)+'" rows="2" required maxlength="2000"></textarea></label>').join('')+
+        submit('Submit answers and start task')+'</form>';
     } else if(!active) {
       controls=details+action('start:'+task.id,'Start task','primary');
     } else if(canDeliver(task,user.email,entry)) {
@@ -51,7 +57,7 @@ function tasksView(user,admin=false) {
       controls=details+(entry?.feedback?'<p class="work-feedback"><strong>Changes requested</strong><br>'+esc(entry.feedback)+'</p>':'')+
         '<form data-form="deliver">'+hidden('task',task.id)+'<label>Work or delivery notes<textarea name="work" rows="4" required maxlength="6000" data-task-draft="'+esc(task.id)+'">'+esc(work)+'</textarea></label>'+
         submit(entry?'Resubmit for review':'Submit for review')+'<small data-draft-status>Draft saved on this device as you type.</small></form>';
-    } else controls=details+link('#submissions','View submission');
+    } else controls=details+link(tabPath('submissions'),'View submission');
     const projectTitle=projectTitles.get(task.projectId);
     const assignee=task.assignee?(profile(task.assignee)?.name??task.assignee):'All contributors';
     return {state,search:[task.title,task.skill,task.description,assignee,projectTitle].join(' '),html:'<div class="row-top"><div><p class="row-meta">'+esc(task.skill??'Annotation')+'</p><h3>'+esc(task.title)+'</h3></div>'+status(state)+'</div><p>'+esc(task.description)+'</p>'+
@@ -104,18 +110,20 @@ function contributorView(tab,user) {
     '<div class="work-metrics">'+metric('Available tasks',available.length,'tasks')+
     metric('Courses in progress',learning.filter(c=>c.state!=='Completed').length,'learning')+metric('Awaiting review',awaiting.length,'submissions')+
     metric('Approved tasks',mine.filter(s=>s.status==='Approved').length,'earnings')+'</div>'+
-    (ready?'<article class="work-row"><p class="row-meta">Reviewer-assigned specialty task</p><h3>'+esc(ready.title)+'</h3>'+link('#assessments','Open assessment')+'</article>':'')+
-    (opportunity?'<div class="row-top"><h2>Available work</h2><a href="#tasks">All tasks</a></div><article class="work-row"><p class="row-meta">'+esc(opportunity.skill??'Annotation')+'</p><h3>'+esc(opportunity.title)+'</h3><p>'+esc(opportunity.description)+'</p><div class="work-row-actions">'+action('open-task:'+opportunity.id,'View task')+'<span>'+esc(opportunity.reward?money(opportunity.reward)+' on approval':'Practice task')+'</span></div></article>':'')+
-    '<div class="row-top"><h2>Recent submissions</h2><a href="#submissions">View all</a></div>'+
-    (mine.length?'<div class="work-rows">'+mine.slice(0,3).map(s=>'<article class="work-row row-top"><a href="#submissions">'+esc(s.title)+'</a>'+status(s.status)+'</article>').join('')+'</div>':
-    empty('No submissions yet','Open a task to see the instructions, materials and reward.',link('#tasks','Explore tasks')));
+    (ready?'<article class="work-row"><p class="row-meta">Reviewer-assigned specialty task</p><h3>'+esc(ready.title)+'</h3>'+link(tabPath('assessments'),'Open assessment')+'</article>':'')+
+    (opportunity?'<div class="row-top"><h2>Available work</h2><a href="'+tabPath('tasks')+'">All tasks</a></div><article class="work-row"><p class="row-meta">'+esc(opportunity.skill??'Annotation')+'</p><h3>'+esc(opportunity.title)+'</h3><p>'+esc(opportunity.description)+'</p><div class="work-row-actions">'+action('open-task:'+opportunity.id,'View task')+'<span>'+esc(opportunity.reward?money(opportunity.reward)+' on approval':'Practice task')+'</span></div></article>':'')+
+    '<div class="row-top"><h2>Recent submissions</h2><a href="'+tabPath('submissions')+'">View all</a></div>'+
+    (mine.length?'<div class="work-rows">'+mine.slice(0,3).map(s=>'<article class="work-row row-top"><a href="'+tabPath('submissions')+'">'+esc(s.title)+'</a>'+status(s.status)+'</article>').join('')+'</div>':
+    empty('No submissions yet','Open a task to see the instructions, materials and reward.',link(tabPath('tasks'),'Explore tasks')));
 }
 function render() {
   let user=getSession();
   if(!user || user.paused || user.role==='new'){location.replace(authPath(currentPage()));return;}
   const admin=user.role==='admin',tabs=admin?adminTabs:user.role==='client'?clientTabs:learnerTabs;
-  const requested=location.hash.slice(1);
+  const requested=location.pathname.split('/')[2] || location.hash.slice(1);
   const tab=Object.hasOwn(tabs,requested)?requested:'overview';
+  const path=tabPath(tab);
+  if(location.pathname!==path || location.hash)history.replaceState(history.state,'',path+location.search);
   const name=admin?'Operations':profile(user.email)?.name??user.name;
   const title=tab==='overview'?(admin?'Operations overview':'Welcome, '+name):tabs[tab];
   app.innerHTML='<div class="workspace-shell"><aside class="workspace-side"><a href="/" class="workspace-brand"><img src="/assets/vetella-logo.svg" width="116" height="46" alt="Vetella home"></a>'+
@@ -134,7 +142,13 @@ function notify(text) {
 app.addEventListener('submit',async event=>{
   event.preventDefault();
   const form=event.target,kind=form.dataset.form;
-  const input=Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()]));
+  const fields=new FormData(form);
+  const input=Object.fromEntries([...fields].map(([k,v])=>[k,v.trim()]));
+  if(kind==='task'){
+    input.requirements=fields.getAll('requirements');
+    input.questions=input.questions.split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
+  }
+  if(kind==='start')input.answers=Array.from(form.querySelectorAll('[data-question]'),el=>({question:el.dataset.question,answer:el.value.trim()}));
   if(kind==='task' && input.id)input.expected=tasks().find(t=>t.id===input.id)?.updated;
   app.inert=true;
   try {
@@ -142,7 +156,7 @@ app.addEventListener('submit',async event=>{
     if(kind==='deliver'){sessionStorage.removeItem(draftKey(getSession().email,input.task));openTask=null;}
     if(kind==='client-project')sessionStorage.removeItem(briefDraftKey);
     if(kind==='task'){editingTask=null;openTask=result;}
-    message=({'deliver':'Work submitted for review.','onboard':'Workspace created.','client-project':'Project brief submitted.','confirm-payment':'Payment recorded. Course access is active.','review':'Review saved.','payout':'Payout recorded.'})[kind]??'Changes saved.';
+    message=({'start':'Answers saved. Task started.','deliver':'Work submitted for review.','onboard':'Workspace created.','client-project':'Project brief submitted.','confirm-payment':'Payment recorded. Course access is active.','review':'Review saved.','payout':'Payout recorded.'})[kind]??'Changes saved.';
     if(kind==='onboard' && redirectToCourse())return;
     render();notify(message);
   } catch(error){notify(error.message);}finally{app.inert=false;}
@@ -177,7 +191,7 @@ app.addEventListener('click',async event=>{
         const file=document.createElement('a');file.href=url;file.download='Vetella-specialty-'+id+'.txt';file.click();
         setTimeout(()=>URL.revokeObjectURL(url),1000);return;
       }
-      if(a==='open-task'){openTask=id;location.hash='tasks';return;}
+      if(a==='open-task'){openTask=id;navigate(tabPath('tasks'));return;}
       if(a==='start' && canStart(tasks().find(t=>t.id===id),user.email)){
         await change('start',{id});
         openTask=id;message='Task started. Your work saves as a draft until you submit.';
@@ -197,15 +211,34 @@ app.addEventListener('input',event=>{
     catch {el.closest('form').querySelector('[data-draft-status]').textContent='Draft could not be saved. Keep this tab open.';}
   }
 });
-window.addEventListener('hashchange',()=>{
+function navigate(path){
+  if(location.pathname!==path)history.pushState(null,'',path+location.search);
+  onTabChange();
+}
+app.addEventListener('click',event=>{
+  const anchor=event.target.closest('a[href]');
+  if(!anchor || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target || anchor.hasAttribute('download'))return;
+  const url=new URL(anchor.href);
+  const root=tabPath('overview');
+  if(url.origin!==location.origin || url.search || url.hash || !(url.pathname===root || url.pathname.startsWith(root+'/')))return;
+  event.preventDefault();
+  navigate(url.pathname);
+});
+function onTabChange(){
   editingTask=null;message='';render();window.scrollTo(0,0);
   app.querySelector('h1')?.focus({preventScroll:true});
-});
+}
 function redirectToCourse(){
   const id=new URLSearchParams(location.search).get('course');
   if(getSession()?.role==='contributor' && courses().some(c=>c.id===id)){location.replace(coursePath(id));return true;}
   return false;
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-try {await refreshWorkspace();if(!redirectToCourse())render();}
-catch(e){app.innerHTML='<section class="workspace-login"><h1>Workspace unavailable</h1><p role="status"></p><button class="button outline">Retry</button></section>';app.querySelector('p').textContent=e.message;app.querySelector('button').onclick=()=>location.reload();}
+export function openDashboard(){
+  const user=getSession();
+  if(user && !user.paused && ['admin','contributor','client'].includes(user.role)){
+    document.title=({admin:'Admin',client:'Client',contributor:'Contributor'})[user.role]+' dashboard | Vetella';
+  }
+  window.addEventListener('popstate',onTabChange);
+  if(!redirectToCourse())render();
+}

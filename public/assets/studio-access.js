@@ -11,7 +11,7 @@ export async function enterStudio(app) {
 
 export function management(app,courses) {
   const home=location.origin+'/course-studio';
-  app.innerHTML='<div class="studio-top"><h1>Course Studio</h1><a href="/contributor-portal">Operations</a><a class="button primary" href="/course-studio?new=1">Create course</a></div>'+
+  app.innerHTML='<div class="studio-top"><h1>Course Studio</h1><a href="/workspace">Operations</a><a class="button primary" href="/course-studio?new=1">Create course</a></div>'+
     '<section class="studio-panel"><h2>Courses</h2><ul>'+Object.entries(courses).map(([id,c])=>'<li><a href="/course-studio?course='+encodeURIComponent(id)+'">'+esc(c.title)+'</a></li>').join('')+'</ul></section>'+
     '<section class="studio-panel"><h2>Invite an administrator</h2><form><label>Google account email<input name="address" type="email" required maxlength="254"></label><button class="button primary">Create invitation</button></form><p role="status"></p><a data-share hidden>Send invitation by email</a></section>'+
     '<button class="button outline" data-logout>Sign out</button>';

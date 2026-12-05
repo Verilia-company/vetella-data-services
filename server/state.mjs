@@ -5,6 +5,7 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 const lists={
+ eligibility:['taskEligibility','id','email'],
  profile:['vetella-test-profiles','email','email'],task:['vetella-test-tasks','id'],
  submission:['vetella-task-submissions','id','email'],order:['vetella-course-orders','id','email'],
  project:['vetella-projects-v1','id','owner'],assessment:['vetella-competency-reviews-v1','id','email'],
@@ -57,6 +58,7 @@ export function snapshot(state){
    if(doc)data.catalog[id]={...metaFor(doc),draftOnly:!edition.live};
  }
  if(!admin){
+   data.taskEligibility=data.taskEligibility.filter(item=>item.email===user?.email);
    delete data['vetella-discounts'];delete data.enquiries;
    for(const item of data['vetella-competency-reviews-v1'])for(const r of item.rounds)delete r.reference;
  }

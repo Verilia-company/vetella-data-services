@@ -1,8 +1,8 @@
-const fallback='/contributor-portal';
+const fallback='/workspace';
 export function destination(value,origin){
   try{
     const u=new URL(value||fallback,origin);
-    if(u.origin!==origin||u.username||u.password||!/^\/(?:contributor-portal|course-studio|academy(?:\/[a-z0-9-]+)?)$/.test(u.pathname))return fallback;
+    if(u.origin!==origin||u.username||u.password||!/^\/(?:(?:workspace|(?:admin|client|contributor)-portal)(?:\/[a-z-]+)?|course-studio|academy(?:\/[a-z0-9-]+)?)$/.test(u.pathname))return fallback;
     return u.pathname+u.search+u.hash;
   }catch{return fallback;}
 }

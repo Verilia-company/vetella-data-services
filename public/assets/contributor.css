@@ -170,3 +170,11 @@ body:has(#course-studio) .project-guide { display:none; }
   text-decoration: underline;
   text-underline-offset: .2em;
 }
+
+.task-training fieldset { display:grid; gap:.5rem; border:0; padding:.5rem 0; }
+.task-training fieldset label { display:flex; align-items:center; gap:.65rem; }
+.task-training input[type=checkbox] { width:1.15rem; height:1.15rem; min-height:0; flex:none; }
+.workspace-install { width:min(28rem,90vw); border:1px solid var(--line); border-radius:16px; padding:24px; background:var(--surface); color:var(--ink); }
+.workspace-install::backdrop { background:rgb(6 15 36 / 70%); }
+.workspace-install h2 { margin-top:0; }
+.workspace-install button[hidden] { display:none; }

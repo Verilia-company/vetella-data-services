@@ -12,7 +12,7 @@ npm test
 npm start
 ```
 
-Open http://localhost:3000/contributor-portal. Full sign-in and workspace actions use the development branch's `WORKSPACE_SERVICE_KEY` in the server process environment. The public repository ships example course content. Supply the authorized private course package as `server/courses.json` in deployments that need the full curriculum. Vercel production receives the full curriculum through the sensitive `VETELLA_COURSES_BR_BASE64` environment variable (Brotli-compressed course JSON, then Base64 encoded).
+Open http://localhost:3000/workspace. Full sign-in and workspace actions use the development branch's `WORKSPACE_SERVICE_KEY` in the server process environment. The public repository ships example course content. Supply the authorized private course package as `server/courses.json` in deployments that need the full curriculum. Vercel production receives the full curriculum through the sensitive `VETELLA_COURSES_BR_BASE64` environment variable (Brotli-compressed course JSON, then Base64 encoded).
 
 ## Database setup
 

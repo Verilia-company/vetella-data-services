@@ -1,3 +1,4 @@
+import {getSession} from './contributor-state.js';
 import {esc} from './course-view.mjs';
 export {esc};
 export const hidden=(key,value)=>'<input type="hidden" name="'+key+'" value="'+esc(value??'')+'">';
@@ -33,4 +34,9 @@ export function filterList(element) {
   });
   list.querySelector('[data-count]').textContent=count+' shown';
   list.querySelector('[data-no-match]').hidden=count!==0;
+}
+
+export function tabPath(tab){
+  const root='/'+getSession().role+'-portal';
+  return tab==='overview'?root:root+'/'+tab;
 }

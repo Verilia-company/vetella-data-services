@@ -1,12 +1,12 @@
-import {trainingRequirements} from './task-readiness.js';
+import {trainingRequirements,taskRequirements} from './task-readiness.js';
 import {projects} from './projects.js';
 import {assessments} from './competency.js';
 import {courses,orders,money,suspended} from './commerce.js';
 import {coursePath} from './course-view.mjs';
 import {readLocal} from './contributor-state.js';
 import {revisions} from './curriculum.js';
-import {people,entries,discounts,skillTypes,profile} from './workspace-data.js';
-import {esc,hidden,submit,action,link,field,area,select,status,empty,dateLabel,metric,listing} from './workspace-ui.js';
+import {people,entries,tasks,discounts,skillTypes,profile} from './workspace-data.js';
+import {tabPath,esc,hidden,submit,action,link,field,area,select,status,empty,dateLabel,metric,listing} from './workspace-ui.js';
 
 export function receipts(rows,admin=false) {
   const catalog=courses(true);
@@ -96,22 +96,26 @@ export function operations(tab,tasks) {
   return '<div class="work-metrics">'+metric('Contributors',people().filter(p=>p.role!=='client').length,'users')+metric('Published tasks',tasks.filter(t=>t.status==='published').length,'tasks')+
     metric('Awaiting review',waiting.length,'reviews')+metric('Open courses',courses().filter(c=>c.published).length,'courses')+'</div>'+
     '<h2>Needs attention</h2><div class="work-rows">'+
-    (waiting.length?'<article class="work-row"><h3>'+waiting.length+' submissions to review</h3><p>Inspect the work and give contributors a decision.</p>'+link('#reviews','Open review queue')+'</article>':'')+
-    (drafts.length?'<article class="work-row"><h3>'+drafts.length+' unpublished tasks</h3>'+link('#tasks','Review task drafts')+'</article>':'')+
-    (projectQueue.length?'<article class="work-row"><h3>'+projectQueue.length+' client projects in operations</h3>'+link('#projects','Open projects')+'</article>':'')+
-    (assessorQueue.length?'<article class="work-row"><h3>'+assessorQueue.length+' specialty assessments need a reviewer</h3>'+link('#assessments','Open assessments')+'</article>':'')+
-    (!projectQueue.length&&!assessorQueue.length&&!waiting.length&&!drafts.length?empty('Your review queue is clear','Published tasks and submitted work will appear in the workspace.',link('#tasks','Manage tasks')):'')+
-    '</div><h2>Course operations</h2><div class="work-row-actions">'+link('/course-studio?new=1','Create a course')+link('#discounts','Manage discounts')+link('#orders','View orders')+'</div>';
+    (waiting.length?'<article class="work-row"><h3>'+waiting.length+' submissions to review</h3><p>Inspect the work and give contributors a decision.</p>'+link(tabPath('reviews'),'Open review queue')+'</article>':'')+
+    (drafts.length?'<article class="work-row"><h3>'+drafts.length+' unpublished tasks</h3>'+link(tabPath('tasks'),'Review task drafts')+'</article>':'')+
+    (projectQueue.length?'<article class="work-row"><h3>'+projectQueue.length+' client projects in operations</h3>'+link(tabPath('projects'),'Open projects')+'</article>':'')+
+    (assessorQueue.length?'<article class="work-row"><h3>'+assessorQueue.length+' specialty assessments need a reviewer</h3>'+link(tabPath('assessments'),'Open assessments')+'</article>':'')+
+    (!projectQueue.length&&!assessorQueue.length&&!waiting.length&&!drafts.length?empty('Your review queue is clear','Published tasks and submitted work will appear in the workspace.',link(tabPath('tasks'),'Manage tasks')):'')+
+    '</div><h2>Course operations</h2><div class="work-row-actions">'+link('/course-studio?new=1','Create a course')+link(tabPath('discounts'),'Manage discounts')+link(tabPath('orders'),'View orders')+'</div>';
 }
 export function taskForm(task) {
   const all=people().filter(p=>p.role==='contributor' && (!suspended(p.email) || p.email===task?.assignee));
+  const specialties=new Set([...skillTypes,...tasks().map(item=>item.skill).filter(Boolean)]);
   return '<form data-form="task">'+hidden('id',task?.id??'')+
     field('title','Task title',task?.title,'required maxlength="100"')+
     area('description','Summary',task?.description,300)+area('instructions','Instructions',task?.instructions)+
     field('url','Materials link (optional)',task?.url,'maxlength="1600"')+
-    '<div class="work-pair">'+select('skill','Specialty',skillTypes.map(s=>[s,s]),task?.skill??skillTypes[0])+
+    '<div class="work-pair">'+field('skill','Specialty',task?.skill??'', 'list="task-specialties" maxlength="80" required placeholder="Choose or type a specialty"')+
+    '<datalist id="task-specialties">'+Array.from(specialties,skill=>'<option value="'+esc(skill)+'"></option>').join('')+'</datalist>'+
     field('reward','Reward on approval (UGX)',task?.reward??0,'type="number" min="0" max="99999999" required')+'</div>'+
-    select('requirement','Training required to start',trainingRequirements(task),task?.requirement??'')+
+    '<details class="task-training"><summary>Training required to start</summary><fieldset><legend>Select all prerequisites, or leave empty for none</legend>'+
+    trainingRequirements(task).map(([value,label])=>'<label><input type="checkbox" name="requirements" value="'+esc(value)+'" '+(taskRequirements(task).includes(value)?'checked':'')+'>'+esc(label)+'</label>').join('')+'</fieldset></details>'+
+    '<label>Eligibility questions (optional)<small>Enter one question per line, up to 12. Contributors answer each question before starting.</small><textarea name="questions" rows="3">'+esc((task?.questions??[]).join('\n'))+'</textarea></label>'+
     select('projectId','Linked client project',[['','Independent task'],...projects().filter(p=>p.status==='In production'||p.id===task?.projectId).map(p=>[p.id,p.title])],task?.projectId??'')+
     select('assignee','Visible to',[['','All contributors'],...all.map(p=>[p.email,p.name+' · '+p.email])],task?.assignee??'')+
     field('due','Target date (optional)',task?.due,'type="date"')+

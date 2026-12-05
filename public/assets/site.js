@@ -38,7 +38,7 @@ if (form) {
     const values=Object.fromEntries(new FormData(form));
     try {
       sessionStorage.setItem('vetella-client-brief-draft',JSON.stringify({...values,email:values.email.trim().toLowerCase(),workstream:service.value?service.selectedOptions[0].textContent:'Other'}));
-      location.assign('/contributor-portal?area=client#projects');
+      location.assign('/workspace/projects?area=client');
     } catch {status.textContent='The workspace could not save this draft. You can download a copy.';}
   });
   form.querySelector('[data-download]').addEventListener('click', () => {

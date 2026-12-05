@@ -3,7 +3,7 @@ import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
 import {catalogIndex} from '../public/assets/curriculum.js';
 import {courses,quote,owns,orders} from '../public/assets/commerce.js';
-import {entries,addDiscount,reviewWork,recordPayout,submitWork,tasks,tasksKey,profile,people,profilesKey,skillTypes,discounts} from '../public/assets/workspace-data.js';
+import {entries,addDiscount,reviewWork,recordPayout,submitWork,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
 import {createProject,updateProject,projects} from '../public/assets/projects.js';
 import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
 import {beginTask,trainingRequirements} from '../public/assets/task-readiness.js';
@@ -41,12 +41,19 @@ function saveTask(input) {
  const title=required(input.title,1,100),description=required(input.description,1,300),instructions=required(input.instructions,1,4000);
  const url=optional(input.url,1600),reward=Number(input.reward);
  if(url && !/^https?:\/\/[^\s]+$/i.test(url) && url!=='/resources/annotation-checklist')throw Error('Enter a complete HTTP or HTTPS materials link.');
- if(!Number.isInteger(reward)||reward<0||reward>99999999||!skillTypes.includes(input.skill))throw Error('Check the reward and specialty.');
+ const skill=required(input.skill,1,80);
+ if(!Number.isInteger(reward)||reward<0||reward>99999999)throw Error('Check the reward amount.');
  if(input.assignee && profile(input.assignee)?.role!=='contributor')throw Error('Choose a registered contributor.');
- if(input.requirement && !trainingRequirements(original).some(([v])=>v===input.requirement))throw Error('Choose an available training requirement.');
+ const selected=input.requirements??(input.requirement?[input.requirement]:[]);
+ const allowed=new Set(trainingRequirements(original).map(([value])=>value));
+ if(!Array.isArray(selected)||selected.some(value=>!allowed.has(value)))throw Error('Choose available training requirements.');
+ const requirements=[...new Set(selected)];
+ const prompts=input.questions??original?.questions??[];
+ if(!Array.isArray(prompts)||prompts.length>12)throw Error('Enter up to 12 eligibility questions.');
+ const questions=prompts.map(prompt=>required(prompt,1,300));
  if(input.projectId && !projects().some(p=>p.id===input.projectId && (p.status==='In production'||original?.projectId===p.id)))throw Error('Choose a project in production.');
  if(original && (original.projectId??'')!==(input.projectId??'') && entries().some(e=>e.task===original.id))throw Error('Submitted work stays linked to its project.');
- const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,skill:input.skill,assignee:optional(input.assignee,254),requirement:optional(input.requirement),projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
+ const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,skill,assignee:optional(input.assignee,254),requirements,questions,projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
  writeLocal(tasksKey,original?current.map(old=>old.id===t.id?t:old):[t,...current]);return t.id;
 }
 function updateOrder(i,from,to){
@@ -130,7 +137,7 @@ export function perform(state,a,i){
  role('contributor');
  switch(a){
  case 'profile':Object.assign(profile(u.email),{name:required(i.name,1,80),skill:optional(i.skill),languages:optional(i.languages),availability:optional(i.availability)});break;
- case 'start':return beginTask(i.id);
+ case 'start':return beginTask(i.id,i.answers);
  case 'deliver':return submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000));
  case 'request-assessment':return requestAssessment(i.id,i.evidence);
  case 'send-assessment':return sendAssessment(i.id,i.work);

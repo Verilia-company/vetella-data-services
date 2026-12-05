@@ -100,7 +100,7 @@ function readingSection(course) {
 export function coursePage(course) {
  const specialty = course.specialty;
  const groups=courseAssessments(course);
- const nav = '<nav class="course-steps" aria-label="Course sections"><a href="/contributor-portal#learning">My dashboard</a>'+ (course.media.videos.length?'<a href="#videos">'+esc(course.media.playlistTitle?.trim()||'Video playlist')+'</a>':'')+'<a href="#course-intro">Overview</a>'+
+ const nav = '<nav class="course-steps" aria-label="Course sections"><a href="/workspace/learning">My dashboard</a>'+ (course.media.videos.length?'<a href="#videos">'+esc(course.media.playlistTitle?.trim()||'Video playlist')+'</a>':'')+'<a href="#course-intro">Overview</a>'+
    course.lessons.map((item,i)=>'<a href="#lesson-'+(i+1)+'">'+esc(item.title)+'</a>'+
      groups.filter(g=>g.lessonKey===item.key).map(g=>'<a class="outline-checkpoint" href="#quiz-'+esc(g.id)+'">'+esc(g.title)+'</a>').join('')).join('')+
    (course.id==='image-detection'?'<a href="#box-lab">Interactive box lab</a>':'')+(course.practice?'<a href="#practice-dataset">Practice dataset</a>':'')+'<a href="#capstone">Practical</a><a href="#assessment">Assessment</a><a href="#completion">Completion</a>'+(specialty?'<a href="#review-evidence">Assessment evidence</a>':'')+(course.media.readings.length?'<a href="#references">Course reader</a>':'')+'</nav>';
@@ -116,7 +116,7 @@ export function coursePage(course) {
   practical(course)+exam(course,groups)+
   stage('completion','Completion record','<p id="academy-completion">Complete all lessons, save and self-review the practical, and pass all required assessments to unlock your record.</p>'+
    '<button class="button primary" type="button" id="academy-record" hidden>Download completion record</button><p>This record documents self-paced learning. A specialty credential requires an independent review.</p>')+
-  (specialty?stage('review-evidence','Assessment evidence','<p>Finish the course to download an evidence packet for a Vetella reviewer. Include your practical output and any supporting files requested for the specialty.</p><button type="button" class="button primary" id="academy-evidence" hidden>Download review packet</button> '+btn('/contributor-portal#assessments','Open reviewer assessments')+' '+btn('/academy/annotation-certification','View competency standard')+'<p>Course completion and publicly scored questions are prerequisites. A Vetella reviewer must make any credential decision after checking the work and independently assessing a fresh task.</p>'):'')+
+  (specialty?stage('review-evidence','Assessment evidence','<p>Finish the course to download an evidence packet for a Vetella reviewer. Include your practical output and any supporting files requested for the specialty.</p><button type="button" class="button primary" id="academy-evidence" hidden>Download review packet</button> '+btn('/workspace/assessments','Open reviewer assessments')+' '+btn('/academy/annotation-certification','View competency standard')+'<p>Course completion and publicly scored questions are prerequisites. A Vetella reviewer must make any credential decision after checking the work and independently assessing a fresh task.</p>'):'')+
   readingSection(course)+
   '</div></div><div class="course-classroom-footer">'+btn('#lesson-1','Continue to lessons',true)+'</div></div>';
 }

@@ -43,7 +43,7 @@ export function emailAuth(controls,show,status,resume,callbackURL){
    try{
      switch(form.dataset.emailForm){
      case 'signin':
-       checked(await auth.signIn.email({email,password:data.password,callbackURL}));
+       checked(await auth.signIn.email({email,password:data.password,rememberMe:true,callbackURL}));
        await resume();break;
      case 'signup':
        checked(await auth.signUp.email({name:data.name.trim(),email,password:data.password,callbackURL}));render('verify');break;

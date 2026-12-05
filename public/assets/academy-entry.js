@@ -58,7 +58,7 @@ function checkout() {
       const receipt=await api('order',{id,amount:currentQuote.amount,code:currentQuote.code});
       const paid=receipt.status==='paid';
       root.innerHTML='<section class="enrol-panel"><h1>'+(paid?'Your course is ready':'Order received')+'</h1><p>'+esc(course.title)+'</p><p>Order '+esc(receipt.id.slice(0,8).toUpperCase())+' · '+money(receipt.amount)+'</p>'+
-        (paid?'<a class="button primary" href="'+coursePath(id)+'">Start learning</a>':'<p>Contact Vetella with your order reference for payment instructions. Access opens when our team confirms receipt.</p><a class="button primary" href="/contact">Contact Vetella</a>')+' <a href="/contributor-portal#purchases">View orders</a></section>';
+        (paid?'<a class="button primary" href="'+coursePath(id)+'">Start learning</a>':'<p>Contact Vetella with your order reference for payment instructions. Access opens when our team confirms receipt.</p><a class="button primary" href="/contact">Contact Vetella</a>')+' <a href="/workspace/purchases">View orders</a></section>';
     } catch(error) {button.disabled=false;root.querySelector('[role=status]').textContent=error.message;}
   });
 }

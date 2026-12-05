@@ -16,6 +16,15 @@
       ]
     }
   ],
+  "rewrites": [
+    { "source": "/workspace/:section", "destination": "/contributor-portal" },
+    { "source": "/admin-portal/:section", "destination": "/contributor-portal" },
+    { "source": "/client-portal/:section", "destination": "/contributor-portal" },
+    { "source": "/contributor-portal/:section", "destination": "/contributor-portal" },
+    { "source": "/workspace", "destination": "/contributor-portal" },
+    { "source": "/admin-portal", "destination": "/contributor-portal" },
+    { "source": "/client-portal", "destination": "/contributor-portal" }
+  ],
   "redirects": [
     {
       "source": "/partnerships/ict",

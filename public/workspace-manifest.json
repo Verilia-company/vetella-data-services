@@ -1,0 +1,14 @@
+{
+  "id": "/workspace",
+  "name": "Vetella Workspace",
+  "short_name": "Vetella",
+  "start_url": "/workspace",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#11224b",
+  "theme_color": "#11224b",
+  "icons": [
+    {"src": "/assets/workspace-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/assets/workspace-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

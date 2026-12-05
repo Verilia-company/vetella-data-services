@@ -6,6 +6,7 @@ import {authPath,destination} from './auth-route.js';
 const params=new URLSearchParams(location.search);
 const next=destination(params.get('next'),location.origin);
 const target=new URL(next,location.origin);
+const joining=target.pathname==='/workspace' && target.searchParams.get('join')==='contributor';
 const controls=document.querySelector('#auth-controls'),status=document.querySelector('.auth-status');
 const title=document.querySelector('#auth-title'),description=document.querySelector('#auth-description');
 const alternate='<button class="alternate" type="button" data-switch>Use another account</button>';
@@ -25,7 +26,7 @@ async function resume(){
  if(current!==generation)return;
  if(session.error)throw Error(session.error.message||'Sign-in service unavailable.');
  if(!session.data?.user){login();if(params.has('error'))status.textContent='Sign-in was interrupted. You can try again.';return;}
- const {user}=await api('snapshot');
+ const {user}=await api('snapshot',{},session);
  if(current!==generation)return;
  if(!user){show('Account verification required','Verify your account email and sign in again.',alternate);return;}
  if(user.paused){show('Account paused','Contact Vetella to review access to '+user.email+'.','<a href="/contact">Contact Vetella</a>'+alternate);return;}
@@ -33,14 +34,25 @@ async function resume(){
    const access=await rpc('studio_access');
    if(access==='admin'){location.replace(next);return;}
    if(access==='invited'){show('Accept your invitation','You have been invited to manage courses as '+user.email+'.','<button class="button primary" data-accept>Accept invitation</button>'+alternate);return;}
-   show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to Course Studio.','<a href="/contributor-portal">Open my workspace</a>'+alternate);return;
+   show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to Course Studio.','<a href="/workspace">Open my workspace</a>'+alternate);return;
+ }
+ if(joining){
+   if(user.role==='new'){
+     if(!user.name?.trim()){
+       show('Finish your contributor profile','Enter your name to open your workspace.','<form data-onboard><label>Full name<input name="name" autocomplete="name" required maxlength="80"></label><input type="hidden" name="role" value="contributor"><button class="button primary">Open my workspace</button></form>'+alternate);
+       return;
+     }
+     await api('onboard',{name:user.name.trim().slice(0,80),role:'contributor'},session);
+     location.replace('/workspace?welcome=contributor');
+   }else location.replace('/workspace');
+   return;
  }
  if(user.role==='new'){
    show('Create your workspace','Signed in as '+user.email+'. Choose how you’ll use Vetella.','<form data-onboard><label>Full name<input name="name" autocomplete="name" required maxlength="80"></label><label>Workspace<select name="role"><option value="contributor">Contributor</option><option value="client">Client</option></select></label><button class="button primary">Create workspace</button></form>'+alternate);
    controls.querySelector('[name=name]').value=user.name??'';controls.querySelector('[name=role]').value=target.searchParams.get('area')==='client'?'client':'contributor';return;
  }
  if(target.pathname.startsWith('/academy/') && user.role==='client'){
-   show('Contributor account required','Courses use a contributor workspace. You are signed in as '+user.email+'.','<a href="/contributor-portal">Open my client workspace</a>'+alternate);return;
+   show('Contributor account required','Courses use a contributor workspace. You are signed in as '+user.email+'.','<a href="/workspace">Open my client workspace</a>'+alternate);return;
  }
  location.replace(next);
 }
@@ -57,7 +69,7 @@ controls.addEventListener('click',async event=>{
 controls.addEventListener('submit',async event=>{
  if(!event.target.hasAttribute('data-onboard'))return;
  event.preventDefault();const form=event.target,button=form.querySelector('button');button.disabled=true;
- try{await api('onboard',Object.fromEntries(new FormData(form)));await resume();}catch(e){failure(e);}finally{button.disabled=false;}
+ try{const input=Object.fromEntries(new FormData(form));await api('onboard',input);if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
 });
-email.render('signin');
+email.render(joining?'signup':'signin');
 resume().catch(e=>{failure(e);controls.insertAdjacentHTML('beforeend','<button class="alternate" type="button" data-retry>Retry connection</button>');});
