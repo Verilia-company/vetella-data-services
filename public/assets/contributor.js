@@ -1,3 +1,5 @@
+import {workspaceShell} from './workspace-shell.js';
+import {profileView} from './workspace-profile.js';
 import {change,signOut} from './workspace-cloud.js';
 import {authPath,currentPage} from './auth-route.js';
 import {discussionMarkup,enableDiscussions} from './task-discussion.js';
@@ -13,12 +15,12 @@ import {courses,orders,money,owns,suspended} from './commerce.js';
 import {coursePath} from './course-view.mjs';
 import {alignedProgress,learningPath} from './course-progress.js';
 import {operations,receipts,reviewCards,earnings,taskForm,groupButtons} from './operations.js';
-import {tasks,entries,profile,skillTypes,canStart,canDeliver,hasWorkSlot,submissionsFor,startedTasks,taskStatus,progressStatuses,taskUpdate,payoutTotals,downloadCSV} from './workspace-data.js';
-import {tabPath,esc,action,link,submit,hidden,field,select,status,empty,listing,dateLabel,metric,filterList} from './workspace-ui.js';
+import {tasks,entries,profile,canStart,canDeliver,hasWorkSlot,submissionsFor,startedTasks,taskStatus,progressStatuses,taskUpdate,payoutTotals,downloadCSV} from './workspace-data.js';
+import {tabPath,esc,action,link,submit,hidden,select,status,empty,listing,dateLabel,metric,filterList} from './workspace-ui.js';
 
 const app=document.querySelector('#contributor-app');
-const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries'};
-const clientTabs={overview:'Overview',projects:'Projects'};
+const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',profile:'My profile'};
+const clientTabs={overview:'Overview',projects:'Projects',profile:'My profile'};
 const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',profile:'My profile'};
 let editingTask=null, message='', openTask=null;
 const openDiscussions=new Set();
@@ -33,10 +35,6 @@ function deliveryForm(task,user,submission){
     submit(submission?'Resubmit for review':'Submit new work for review')+'<small data-draft-status>Draft saved on this device as you type.</small></form>';
 }
 
-function nav(tabs,active) {
-  return '<nav class="workspace-nav" aria-label="Workspace sections">'+Object.entries(tabs).map(([key,label])=>
-    '<a href="'+tabPath(key)+'" '+(key===active?'aria-current="page"':'')+'>'+esc(label)+'</a>').join('')+'</nav>';
-}
 function tasksView(user,admin=false) {
   const list=tasks().filter(t=>admin||canStart(t,user.email));
   if(admin && editingTask!==null) {
@@ -120,12 +118,6 @@ function contributorView(tab,user) {
   if(tab==='earnings')return earnings(mine);
   if(tab==='purchases')return receipts(orders().filter(o=>o.email===user.email));
   const p=profile(user.email)??user;
-  if(tab==='profile')return '<section class="work-row"><h2>Contributor details</h2><p>'+esc(user.email)+'</p><form data-form="profile">'+
-    field('name','Full name',p.name,'required maxlength="80"')+
-    select('skill','Primary specialty',[['','Choose a specialty'],...skillTypes.map(s=>[s,s])],p.skill??'')+
-    field('languages','Working languages',p.languages,'maxlength="160" placeholder="English, Luganda"')+
-    select('availability','Availability',[['','Choose availability'],['Open to work','Open to work'],['Limited','Limited availability'],['Unavailable','Unavailable']],p.availability??'')+
-    submit('Save profile')+'</form></section>';
   const learning=learningRows(user);
   if(tab==='learning')return '<div class="work-toolbar">'+link('/academy','Browse Academy','primary')+'</div>'+listing(learning,{title:'learning',filters:['Enrolled','In progress','Completed'],emptyTitle:'Start your first course',emptyText:'Choose a course to follow its lessons and build a practical submission.',cta:link('/academy','Explore courses')});
   const awaiting=mine.filter(s=>s.status==='Submitted'),revision=mine.find(s=>s.status==='Revision requested' && tasks().some(t=>t.id===s.task && canStart(t,user.email)));
@@ -151,22 +143,18 @@ function contributorView(tab,user) {
     empty('No submissions yet','Open a task to see the instructions, materials and reward.',link(tabPath('tasks'),'Explore tasks')));
 }
 function render() {
-  let user=getSession();
+  const user=getSession();
   if(!user || user.paused || user.role==='new'){location.replace(authPath(currentPage()));return;}
   const admin=user.role==='admin',tabs=admin?adminTabs:user.role==='client'?clientTabs:learnerTabs;
   const requested=location.pathname.split('/')[2] || location.hash.slice(1);
   const tab=Object.hasOwn(tabs,requested)?requested:'overview';
   const path=tabPath(tab);
   if(location.pathname!==path || location.hash)history.replaceState(history.state,'',path+location.search);
-  const name=admin?'Operations':profile(user.email)?.name??user.name;
-  const title=tab==='overview'?(admin?'Operations overview':'Welcome, '+name):tabs[tab];
-  app.innerHTML='<div class="workspace-shell"><aside class="workspace-side"><a href="/" class="workspace-brand"><img src="/assets/vetella-logo.svg" width="116" height="46" alt="Vetella home"></a>'+
-    '<details class="workspace-mobile-menu"><summary><span class="menu-symbol" aria-hidden="true">☰</span> '+esc(tabs[tab])+'</summary>'+nav(tabs,tab)+'</details>'+
-    '<div class="workspace-desktop-nav">'+nav(tabs,tab)+'</div><div class="side-foot"><a href="/academy">Browse Academy ↗</a><a href="/">Main website ↗</a></div></aside>'+
-    '<div class="workspace-main"><header class="workspace-head"><div><p class="eyebrow">'+(admin?'Administration':user.role==='client'?'Client workspace':'Contributor workspace')+'</p><h1 tabindex="-1">'+esc(title)+'</h1></div>'+
-    action('logout','Sign out')+'</header><p role="status" class="workspace-status" tabindex="-1">'+esc(message)+'</p>'+
-    (tab==='projects'?projectView(user):user.role==='client'?clientOverview():tab==='assessments'?competencyView(user):admin?(tab==='tasks'?tasksView(user,true):operations(tabs[tab],tasks())):contributorView(tab,user))+
-    '</div></div>';
+  const title=tab==='overview'?(admin?'Operations overview':'Welcome, '+(user.name||'there')):tabs[tab];
+  const content=tab==='profile'?profileView(user):tab==='projects'?projectView(user):
+    user.role==='client'?clientOverview():tab==='assessments'?competencyView(user):
+    admin?(tab==='tasks'?tasksView(user,true):operations(tabs[tab],tasks())):contributorView(tab,user);
+  app.innerHTML=workspaceShell({user,tabs,tab,title,message,content});
 }
 function notify(text) {
   const target=app.querySelector('[role=status]');
@@ -194,7 +182,7 @@ app.addEventListener('submit',async event=>{
     if(kind==='task-status')openTask=input.task;
     if(kind==='start')openTask=input.id;
     if(kind==='screen')openTask=form.closest('[data-task-detail]')?.dataset.taskDetail;
-    message=({'start':result==='Pending'?'Application sent for review.':'Task started.','deliver':'Work submitted for review.','onboard':'Workspace created.','client-project':'Project brief submitted.','confirm-payment':'Payment recorded. Course access is active.','review':'Review saved.','payout':'Payout recorded.','screen':'Eligibility decision saved.'})[kind]??'Changes saved.';
+    message=({'start':result==='Pending'?'Application sent for review.':'Task started.','deliver':'Work submitted for review.','onboard':'Workspace created.','client-project':'Project brief submitted.','confirm-payment':'Payment recorded. Course access is active.','review':'Review saved.','payout':'Payout recorded.','profile':'Profile saved.','screen':'Eligibility decision saved.'})[kind]??'Changes saved.';
     if(kind==='onboard' && redirectToCourse())return;
     render();notify(message);
   } catch(error){notify(error.message);}finally{app.inert=false;}
@@ -206,6 +194,8 @@ app.addEventListener('click',async event=>{
   try {
     message='';
     if(a==='logout'){await signOut();return;}
+    if(a==='open-menu'){app.querySelector('#workspace-more')?.showModal();return;}
+    if(a==='close-menu'){app.querySelector('#workspace-more')?.close();return;}
     if(user?.role==='admin') {
       if(a==='edit')editingTask=id;
       if(a==='create-task')editingTask='';

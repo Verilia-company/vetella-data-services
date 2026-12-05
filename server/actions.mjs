@@ -165,12 +165,30 @@ export function perform(state,a,i){
    if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
    people().push({name:required(i.name,1,80),email:u.email,role:i.role});return;
  }
+ if(a==='profile'){
+   const name=required(i.name,1,80);
+   if(u.role==='admin'){
+     const staff=readLocal('staffProfiles',[]),saved=staff.find(record=>record.email===u.email);
+     const details={email:u.email,name,jobTitle:optional(i.jobTitle??saved?.jobTitle,100)};
+     writeLocal('staffProfiles',[details,...staff.filter(record=>record.email!==u.email)]);
+     return;
+   }
+   const own=profile(u.email);
+   if(!own || !['client','contributor'].includes(u.role))throw Error('Finish creating your workspace before editing your profile.');
+   if(u.role==='client'){
+     Object.assign(own,{name,organisation:optional(i.organisation??own.organisation,100),jobTitle:optional(i.jobTitle??own.jobTitle,100)});
+     return;
+   }
+   const availability=optional(i.availability??own.availability);
+   if(!['','Open to work','Limited','Unavailable'].includes(availability))throw Error('Choose a valid availability.');
+   Object.assign(own,{name,skill:optional(i.skill??own.skill,80),languages:optional(i.languages??own.languages,160),availability});
+   return;
+ }
  if(a==='project-update')return updateProject(i.id,Number(i.revision),i.next,i.note,i.deliverable);
  if(a==='client-project'){role('client');return createProject(i);}
  if(u.role==='admin')return adminAction(a,i);
  role('contributor');
  switch(a){
- case 'profile':Object.assign(profile(u.email),{name:required(i.name,1,80),skill:optional(i.skill),languages:optional(i.languages),availability:optional(i.availability)});break;
  case 'start':return beginTask(i.id,i.answers);
  case 'task-status':{
    const task=tasks().find(t=>t.id===i.task);

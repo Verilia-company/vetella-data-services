@@ -5,6 +5,7 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 const lists={
+ staffProfile:['staffProfiles','email','email'],
  eligibility:['taskEligibility','id','email'],
  profile:['vetella-test-profiles','email','email'],task:['vetella-test-tasks','id'],
  taskUpdate:['taskUpdates','id','email'],
@@ -27,7 +28,9 @@ export function stateFor(load) {
  data.projectStats=load.projectStats??{};
  data['vetella-curriculum-v1']=load.editions;
  const identity=load.identity,p=identity && data['vetella-test-profiles'].find(v=>v.email===identity.email);
- const user=identity?{name:p?.name || identity.name,email:identity.email,role:identity.admin?'admin':p?.role??'new',paused:load.paused}:null;
+ const staff=identity?.admin && data.staffProfiles.find(record=>record.email===identity.email);
+ const memberRole=['client','contributor'].includes(p?.role)?p.role:'new';
+ const user=identity?{name:staff?.name || p?.name || identity.name,email:identity.email,role:identity.admin?'admin':memberRole,paused:load.paused}:null;
  return {data,user};
 }
 export function flatten(data){
@@ -53,6 +56,7 @@ export function snapshot(state){
  const {user}=state,admin=user?.role==='admin' && !user.paused;
  const data=structuredClone(state.data),docs=data['vetella-curriculum-v1'];
  delete data['vetella-curriculum-v1'];
+ data.staffProfiles=admin?data.staffProfiles.filter(record=>record.email===user.email):[];
  data.taskDiscussionsEnabled=process.env.WORKSPACE_DISCUSSIONS==='enabled';
  data.catalog={};
  for(const [id,edition] of Object.entries(docs)){

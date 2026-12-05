@@ -224,3 +224,25 @@ test('billing counts once per task across contributors or separately per submiss
  assert.equal(approvedBilling({...item,billingTerms:{basis:'contributor',rate:30000}},[prior]),30000);
  assert.equal(approvedBilling({...item,billingTerms:{basis:'submission',rate:30000}},[prior]),30000);
 });
+
+test('workspace profiles save within their authenticated role and cannot change account ownership',()=>{
+ const contributor=fixture(m,'contributor');
+ run(contributor,'profile',{name:' Updated Contributor ',skill:'Dataset QA',languages:'English, Luganda',availability:'Limited',email:a,role:'admin'});
+ const memberRows=flatten(contributor.data);
+ assert.deepEqual(memberRows.get('profile\n'+m),['profile',m,m,{email:m,name:'Updated Contributor',role:'contributor',skill:'Dataset QA',languages:'English, Luganda',availability:'Limited'}]);
+ assert.equal(memberRows.has('profile\n'+a),false);
+ assert.throws(()=>run(contributor,'profile',{name:'Changed',availability:'Bad value'}),/valid availability/);
+
+ const client=fixture(c,'client');
+ run(client,'profile',{name:'Updated Client',organisation:'Example Co',jobTitle:'Project Lead'});
+ assert.equal(flatten(client.data).get('profile\n'+c)[3].organisation,'Example Co');
+
+ const admin=fixture(a,'admin');
+ run(admin,'profile',{name:'Updated Admin',jobTitle:'Operations Lead',role:'contributor'});
+ const staff=flatten(admin.data).get('staffProfile\n'+a);
+ assert.deepEqual(staff,['staffProfile',a,a,{email:a,name:'Updated Admin',jobTitle:'Operations Lead'}]);
+ assert.equal(fixture(a,'admin',[staff]).user.name,'Updated Admin');
+ assert.equal(fixture(a,'new',[staff]).user.role,'new');
+ assert.deepEqual(run(fixture(m,'contributor',[staff]),'snapshot').data.staffProfiles,[]);
+ assert.throws(()=>run(fixture(c,'client',[],{paused:true}),'profile',{name:'Changed'}),/paused/);
+});

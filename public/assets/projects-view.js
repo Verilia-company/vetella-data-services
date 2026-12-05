@@ -1,4 +1,4 @@
-import {tasks,entries} from './workspace-data.js';
+import {tasks,entries,profile} from './workspace-data.js';
 import {getSession,readLocal} from './contributor-state.js';
 import {projects,projectStates,transitions} from './projects.js';
 import {tabPath,esc,hidden,field,area,select,submit,status,listing,dateLabel,metric} from './workspace-ui.js';
@@ -35,7 +35,7 @@ function projectRow(p,admin) {
 }
 export function projectView(user){
   const admin=user.role==='admin',list=projects().sort((a,b)=>b.updated.localeCompare(a.updated));
-  return (admin?'':compose(draftBrief()))+listing(list.map(p=>projectRow(p,admin)),{title:'projects',filters:projectStates,placeholder:'Project, organisation or workstream',
+  return (admin?'':compose({organisation:profile(user.email)?.organisation,...draftBrief()}))+listing(list.map(p=>projectRow(p,admin)),{title:'projects',filters:projectStates,placeholder:'Project, organisation or workstream',
     emptyTitle:admin?'No client briefs yet':'Submit your first project brief',emptyText:admin?'Submitted briefs appear here for scoping and delivery.':'Open a new project brief above. You can review the scope, follow delivery and request changes here.'});
 }
 export function clientOverview(){
