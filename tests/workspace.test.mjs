@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {stateFor,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
 import {payoutTotals} from '../public/assets/workspace-data.js';
+import {approvedBilling,submissionWindow,taskFinancials} from '../public/assets/task-terms.js';
 const m='member@example.test',c='client@example.test',a='ops@example.test';
 function fixture(email,role,rows=[],extra={}) {
  const identity=email?{email,name:'Member',admin:role==='admin'}:null;
@@ -133,4 +134,93 @@ test('contributors update only their own active task and reviews control their u
  assert.deepEqual(payoutTotals(admin.data['vetella-task-submissions']),{due:25000,paid:0});
  run(admin,'payout',{id:submission.id});
  assert.deepEqual(payoutTotals(admin.data['vetella-task-submissions']),{due:0,paid:25000});
+});
+
+test('manual eligibility gates task entry and invalidates outdated screening decisions',()=>{
+ const admin=fixture(a,'admin');
+ const form={title:'Review samples',description:'Check labels',instructions:'Flag ambiguity',reward:'12000',skill:'Image annotation',
+   requiresApproval:'yes',criteria:'Prior review experience.',questions:['Relevant experience?']};
+ const id=run(admin,'task',form);
+ run(admin,'visibility',{id,previous:'draft'});
+ const member=fixture(m,'contributor',[['task',id,'',admin.data['vetella-test-tasks'][0]]]);
+ const answers=[{question:form.questions[0],answer:'Two projects.'}];
+ assert.equal(run(member,'start',{id,answers}),'Pending');
+ assert.equal(run(member,'snapshot').data['vetella-test-tasks'][0].instructions,undefined);
+ assert.equal(run(member,'start',{id}),'Pending');
+ assert.throws(()=>run(member,'deliver',{task:id,work:'Work before approval'}));
+ const application=member.data.taskEligibility[0];
+ admin.data.taskEligibility=member.data.taskEligibility;
+ assert.throws(()=>run(admin,'screen',{id:application.id,key:'old',decision:'Approved',feedback:'Pass'}));
+ run(admin,'screen',{id:application.id,key:application.date,decision:'Declined',feedback:'More detail needed.'});
+ assert.throws(()=>run(member,'start',{id}));
+ assert.equal(run(member,'start',{id,answers}),'Pending');
+ const second=member.data.taskEligibility[0];
+ admin.data.taskEligibility=member.data.taskEligibility;
+ run(admin,'screen',{id:second.id,key:second.date,decision:'Approved',feedback:'Pass'});
+ const old=admin.data['vetella-test-tasks'][0];
+ run(admin,'task',{...form,id,expected:old.updated,criteria:'Three previous projects.'});
+ member.data['vetella-test-tasks']=admin.data['vetella-test-tasks'];
+ assert.equal(run(member,'start',{id,answers}),'Pending');
+ assert.equal(flatten(member.data).has('started\n'+m+'/'+id),false);
+ admin.data.taskEligibility=member.data.taskEligibility;
+ const final=member.data.taskEligibility[0];
+ run(admin,'screen',{id:final.id,key:final.date,decision:'Approved',feedback:'Eligible.'});
+ run(member,'start',{id});
+ assert.equal(flatten(member.data).has('started\n'+m+'/'+id),true);
+});
+
+test('repeat deliveries have separate review slots and preserve agreed rates and privacy',()=>{
+ const admin=fixture(a,'admin');
+ const form={title:'Review samples',description:'Check labels',instructions:'Flag ambiguity',reward:'12000',skill:'Image annotation',
+   submissionLimit:'2',billingBasis:'contributor',billingRate:'40000'};
+ const id=run(admin,'task',form);
+ run(admin,'visibility',{id,previous:'draft'});
+ let task=admin.data['vetella-test-tasks'][0];
+ const member=fixture(m,'contributor',[['task',id,'',task]]);
+ run(member,'start',{id});
+ assert.throws(()=>run(member,'deliver',{task:id,submission:'foreign-submission',work:'Other work'}));
+ run(member,'deliver',{task:id,work:'First batch'});
+ admin.data['vetella-task-submissions']=member.data['vetella-task-submissions'];
+ assert.throws(()=>run(admin,'task',{...form,id,expected:task.updated,billingBasis:'submission'}),/billing basis/);
+ run(admin,'task',{...form,id,expected:task.updated,billingRate:'50000',reward:'15000'});
+ task=admin.data['vetella-test-tasks'][0];
+ member.data['vetella-test-tasks']=[task];
+ run(member,'deliver',{task:id,work:'Second batch'});
+ assert.throws(()=>run(member,'deliver',{task:id,work:'Third batch'}));
+ const [second,first]=member.data['vetella-task-submissions'];
+ assert.deepEqual([first.number,second.number],[1,2]);
+ admin.data['vetella-task-submissions']=member.data['vetella-task-submissions'];
+ run(admin,'review',{id:first.id,decision:'Revision requested',feedback:'Clarify labels.'});
+ member.data['vetella-task-submissions']=admin.data['vetella-task-submissions'];
+ member.data['vetella-test-tasks'][0]={...task,submissionsClose:'2000-01-01'};
+ run(member,'deliver',{task:id,submission:first.id,work:'First batch, revised'});
+ assert.equal(member.data['vetella-task-submissions'].length,2);
+ admin.data['vetella-task-submissions']=member.data['vetella-task-submissions'];
+ run(admin,'review',{id:first.id,decision:'Approved',feedback:'Accepted.'});
+ run(admin,'review',{id:second.id,decision:'Approved',feedback:'Accepted.'});
+ const rows=admin.data['vetella-task-submissions'];
+ assert.deepEqual(taskFinancials(rows),{billing:40000,shares:27000,paid:0,due:27000,retained:13000,unpriced:0});
+ assert.equal(rows.find(row=>row.id===first.id).history.length,1);
+ member.data['vetella-task-submissions']=rows;
+ const view=run(member,'snapshot').data;
+ assert.equal(view['vetella-test-tasks'][0].billing,undefined);
+ assert.ok(view['vetella-task-submissions'].every(row=>!('billingAmount' in row) && !('billingTerms' in row)));
+ assert.equal(payoutTotals(view['vetella-task-submissions']).due,27000);
+});
+
+test('submission windows use Kampala dates and reject invalid dates',()=>{
+ const task={submissionsOpen:'2027-01-02',submissionsClose:'2027-01-02'};
+ assert.match(submissionWindow(task,new Date('2027-01-01T20:59:59Z')),/open/);
+ assert.equal(submissionWindow(task,new Date('2027-01-01T21:00:00Z')),'');
+ assert.match(submissionWindow(task,new Date('2027-01-02T21:00:00Z')),/closed/);
+ const admin=fixture(a,'admin');
+ assert.throws(()=>run(admin,'task',{title:'Reviews',description:'Check',instructions:'Review',reward:'0',skill:'QA',submissionsOpen:'2027-02-29'}),/valid submission date/);
+});
+
+test('billing counts once per task across contributors or separately per submission',()=>{
+ const prior={task:'same',email:m,billingAmount:0,status:'Approved'};
+ const item={task:'same',email:c,billingTerms:{basis:'task',rate:30000}};
+ assert.equal(approvedBilling(item,[prior]),0);
+ assert.equal(approvedBilling({...item,billingTerms:{basis:'contributor',rate:30000}},[prior]),30000);
+ assert.equal(approvedBilling({...item,billingTerms:{basis:'submission',rate:30000}},[prior]),30000);
 });

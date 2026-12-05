@@ -53,6 +53,7 @@ export function snapshot(state){
  const {user}=state,admin=user?.role==='admin' && !user.paused;
  const data=structuredClone(state.data),docs=data['vetella-curriculum-v1'];
  delete data['vetella-curriculum-v1'];
+ data.taskDiscussionsEnabled=process.env.WORKSPACE_DISCUSSIONS==='enabled';
  data.catalog={};
  for(const [id,edition] of Object.entries(docs)){
    const doc=edition.live??(admin?edition.draft:null);
@@ -61,6 +62,18 @@ export function snapshot(state){
  if(!admin){
    data.taskEligibility=data.taskEligibility.filter(item=>item.email===user?.email);
    data.taskUpdates=data.taskUpdates.filter(item=>item.email===user?.email);
+   const started=data['vetella-test-started:'+user?.email]??[];
+   for(const task of data['vetella-test-tasks']){
+     delete task.billing;
+     if(task.requiresApproval && !started.includes(task.id)){
+       delete task.instructions;
+       delete task.url;
+     }
+   }
+   for(const submission of data['vetella-task-submissions']){
+     delete submission.billingTerms;
+     delete submission.billingAmount;
+   }
    delete data['vetella-discounts'];delete data.enquiries;
    for(const item of data['vetella-competency-reviews-v1'])for(const r of item.rounds)delete r.reference;
  }

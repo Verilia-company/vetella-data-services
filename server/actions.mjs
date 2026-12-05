@@ -3,10 +3,11 @@ import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
 import {catalogIndex} from '../public/assets/curriculum.js';
 import {courses,quote,owns,orders} from '../public/assets/commerce.js';
-import {entries,addDiscount,reviewWork,recordPayout,submitWork,canDeliver,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
+import {entries,addDiscount,reviewWork,recordPayout,submitWork,hasWorkSlot,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
 import {createProject,updateProject,projects} from '../public/assets/projects.js';
 import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
-import {beginTask,trainingRequirements} from '../public/assets/task-readiness.js';
+import {billingOptions,submissionLimit} from '../public/assets/task-terms.js';
+import {beginTask,decideEligibility,trainingRequirements} from '../public/assets/task-readiness.js';
 import {alignedProgress,mergeCourseEdit} from '../public/assets/course-progress.js';
 import {assessmentProgress,courseAssessments} from '../public/assets/course-assessments.mjs';
 import {snapshot} from './state.mjs';
@@ -34,6 +35,13 @@ function accessCourse(id){
  if(!c||u?.paused||!(u?.role==='admin'||owns(u?.email,id)||(c.published&&!c.draftOnly&&!c.price)))throw Error('Enrolment is required to open this course.');
  return c;
 }
+function taskDate(value){
+ if(value==='')return '';
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw Error('Enter a valid submission date.');
+ const date=new Date(value+'T00:00:00Z');
+ if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==value)throw Error('Enter a valid submission date.');
+ return value;
+}
 function saveTask(input) {
  const current=tasks(),original=current.find(t=>t.id===input.id);
  if(input.id && !original)throw Error('This task is no longer available.');
@@ -51,9 +59,34 @@ function saveTask(input) {
  const prompts=input.questions??original?.questions??[];
  if(!Array.isArray(prompts)||prompts.length>12)throw Error('Enter up to 12 eligibility questions.');
  const questions=prompts.map(prompt=>required(prompt,1,300));
+ const criteria=input.criteria==null?original?.criteria??'':input.criteria;
+ if(typeof criteria!=='string'||criteria.trim().length>2000)throw Error('Use up to 2,000 characters for the eligibility criteria.');
+ if(input.requiresApproval!=null && !['yes','no'].includes(input.requiresApproval))throw Error('Choose an eligibility approval mode.');
+ const requiresApproval=input.requiresApproval==null?original?.requiresApproval??false:input.requiresApproval==='yes';
+ const limit=input.submissionLimit==null?submissionLimit(original):Number(input.submissionLimit);
+ if(!Number.isInteger(limit)||limit<1||limit>100)throw Error('Set 1–100 submissions per contributor.');
+ const previousEntries=entries().filter(row=>row.task===original?.id);
+ const counts=new Map();
+ for(const row of previousEntries)counts.set(row.email,(counts.get(row.email)??0)+1);
+ if([...counts.values()].some(count=>count>limit))throw Error('The limit cannot be lower than an existing contributor’s submissions.');
+ const submissionsOpen=taskDate(input.submissionsOpen??original?.submissionsOpen??'');
+ const submissionsClose=taskDate(input.submissionsClose??original?.submissionsClose??'');
+ if(submissionsOpen && submissionsClose && submissionsOpen>submissionsClose)throw Error('The submission deadline must follow the opening date.');
+ let billing=original?.billing;
+ if(input.billingRate!=null){
+   billing=undefined;
+   if(input.billingRate!==''){
+     const rate=Number(input.billingRate),basis=input.billingBasis;
+     if(!Number.isInteger(rate)||rate<0||rate>99999999||!billingOptions.some(option=>option[0]===basis))throw Error('Choose a billing basis and a valid UGX amount.');
+     if(previousEntries.some(row=>row.billingTerms && row.billingTerms.basis!==basis))
+       throw Error('The billing basis is fixed after a priced submission. Edit the rate for future submissions or create a new task.');
+     billing={basis,rate};
+   }
+ }
+
  if(input.projectId && !projects().some(p=>p.id===input.projectId && (p.status==='In production'||original?.projectId===p.id)))throw Error('Choose a project in production.');
- if(original && (original.projectId??'')!==(input.projectId??'') && entries().some(e=>e.task===original.id))throw Error('Submitted work stays linked to its project.');
- const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,skill,assignee:optional(input.assignee,254),requirements,questions,projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
+ if(original && (original.projectId??'')!==(input.projectId??'') && previousEntries.length)throw Error('Submitted work stays linked to its project.');
+ const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
  writeLocal(tasksKey,original?current.map(old=>old.id===t.id?t:old):[t,...current]);return t.id;
 }
 function updateOrder(i,from,to){
@@ -67,6 +100,7 @@ function adminAction(a,i){
  switch(a){
  case 'task': return saveTask(i);
  case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
+ case 'screen': return decideEligibility(i.id,i.decision,required(i.feedback,1,1000),i.key);
  case 'review': return reviewWork(i.id,i.decision,required(i.feedback,1,2000));
  case 'payout': return recordPayout(i.id);
  case 'assign-assessment':return assignAssessment(i.id,i.brief,i.reference);
@@ -140,15 +174,14 @@ export function perform(state,a,i){
  case 'start':return beginTask(i.id,i.answers);
  case 'task-status':{
    const task=tasks().find(t=>t.id===i.task);
-   const prior=entries().find(s=>s.task===i.task && s.email===u.email);
-   if(!canDeliver(task,u.email,prior))throw Error('Start a task you can still work on to update its status.');
+   if(!hasWorkSlot(task,u.email))throw Error('Start a task you can still work on to update its status.');
    if(!progressStatuses.includes(i.status) || typeof i.note!=='string' || i.note.trim().length>1000)throw Error('Choose a status and use up to 1,000 characters for the note.');
    const id=u.email+'/'+task.id;
    writeLocal('taskUpdates',[{id,task:task.id,email:u.email,status:i.status,note:i.note.trim(),date:new Date().toISOString()},
      ...taskUpdates().filter(item=>item.id!==id)]);
    break;
  }
- case 'deliver':return submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000));
+ case 'deliver':return submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000),optional(i.submission,160));
  case 'request-assessment':return requestAssessment(i.id,i.evidence);
  case 'send-assessment':return sendAssessment(i.id,i.work);
  case 'lab':{

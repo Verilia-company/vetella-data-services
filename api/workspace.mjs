@@ -24,6 +24,7 @@ export default async function handler(req,res){
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>150000||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
  if(body.action==='discussion' || body.action==='discussion-post'){
+   if(process.env.WORKSPACE_DISCUSSIONS!=='enabled')return res.status(503).json({error:'Task discussions are unavailable.'});
    const {task,before,parent,text,visibility}=body.input;
    const post=body.action==='discussion-post';
    const validId=value=>value==null || typeof value==='string' && /^[1-9][0-9]{0,17}$/.test(value);

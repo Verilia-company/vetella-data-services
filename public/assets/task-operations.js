@@ -1,0 +1,50 @@
+import {money,suspended} from './commerce.js';
+import {entries,people,startedTasks,taskStatus,taskUpdate} from './workspace-data.js';
+import {taskApplication} from './task-readiness.js';
+import {billingOptions,submissionLimit,taskFinancials} from './task-terms.js';
+import {area,dateLabel,esc,hidden,select,status,submit} from './workspace-ui.js';
+import {readLocal} from './contributor-state.js';
+
+export function financialSummary(rows) {
+  const totals=taskFinancials(rows);
+  return '<dl class="task-finance"><div><dt>Billable on approval</dt><dd>'+money(totals.billing)+'</dd></div>'+
+    '<div><dt>Contributor shares</dt><dd>'+money(totals.shares)+'</dd></div>'+
+    '<div><dt>Vetella share before other costs</dt><dd>'+money(totals.retained)+'</dd></div>'+
+    '<div><dt>Contributor payouts due</dt><dd>'+money(totals.due)+'</dd></div></dl>'+
+    '<p>Use approved work amounts to reconcile client invoices and receipts.'+
+    (totals.unpriced?' '+totals.unpriced+' approved submissions lack billing terms and are excluded from Vetella’s share.':'')+'</p>';
+}
+
+export function taskAdministration(task) {
+  const rows=entries().filter(row=>row.task===task.id);
+  const participants=people().filter(person=>startedTasks(person.email).includes(task.id) || rows.some(row=>row.email===person.email));
+  const roster=participants.map(person=>{
+    const own=rows.filter(row=>row.email===person.email);
+    const amount=taskFinancials(own);
+    const update=taskUpdate(task.id,person.email);
+    const profileStatus=suspended(person.email)?'Paused':task.assignee && task.assignee!==person.email?'Reassigned':taskStatus(task,person.email,own);
+    return '<tr><th scope="row">'+esc(person.name)+'<small>'+esc(person.email)+'</small></th>'+
+      '<td>'+status(profileStatus)+(update?.note?'<p class="work-text">'+esc(update.note)+'</p>':'')+'</td>'+
+      '<td>'+own.length+' / '+submissionLimit(task)+'<small>'+own.filter(row=>row.status==='Approved').length+' approved</small></td>'+
+      '<td>'+money(amount.shares)+'</td><td>'+money(amount.paid)+'</td><td>'+money(amount.due)+'</td></tr>';
+  }).join('');
+  const applications=readLocal('taskEligibility',[]).filter(item=>item.task===task.id).map(record=>{
+    const current=taskApplication(task,record.email);
+    const label=current?.status??(record.status?'Previous criteria':'Answers recorded');
+    return '<details><summary>'+esc(record.email)+' · '+esc(label)+'</summary><p>'+esc(dateLabel(record.date))+'</p>'+
+      '<dl>'+record.answers.map(reply=>'<dt>'+esc(reply.question)+'</dt><dd class="work-text">'+esc(reply.answer)+'</dd>').join('')+'</dl>'+
+      (record.feedback?'<p class="work-text">'+esc(record.feedback)+'</p>':'')+
+      (task.requiresApproval && current?.status==='Pending'?'<form data-form="screen">'+hidden('id',record.id)+hidden('key',record.date)+
+        select('decision','Screening result',[['Approved','Pass and grant access'],['Declined','Decline access']])+
+        area('feedback','Feedback for contributor','',1000)+submit('Save decision')+'</form>':'')+'</details>';
+  }).join('');
+  const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
+  return '<section class="task-administration"><h4>Task finances</h4><p>Current client rate · '+
+    (basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows)+
+    '<h4>Participants ('+participants.length+')</h4>'+
+    (roster?'<div class="table-scroll" role="region" tabindex="0" aria-label="Task participants and payouts"><table class="participant-table">'+
+      '<thead><tr><th scope="col">Contributor</th><th scope="col">Status</th><th scope="col">Submissions</th><th scope="col">Earned</th><th scope="col">Paid</th><th scope="col">Due</th></tr></thead><tbody>'+roster+'</tbody></table></div>':
+      '<p>Contributors appear here after starting the task.</p>')+
+    '<h4>Eligibility applications</h4>'+(task.criteria?'<p class="work-text">'+esc(task.criteria)+'</p>':'')+
+    (applications||'<p>No applications yet.</p>')+'</section>';
+}

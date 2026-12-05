@@ -188,3 +188,11 @@ body:has(#course-studio) .project-guide { display:none; }
 .discussion-messages time,.discussion-messages blockquote { color: var(--muted); font-size: .85rem; }
 .discussion-messages blockquote { border-inline-start: 2px solid var(--line); margin: .75rem 0 0; padding-inline-start: .75rem; overflow-wrap: anywhere; }
 .discussion-messages .work-text { overflow-wrap: anywhere; }
+
+.task-finance { display: grid; grid-template-columns: repeat(auto-fit,minmax(10rem,1fr)); gap: 10px; margin-block: 1rem; }
+.task-finance > div { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.task-finance dt { color: var(--muted); }
+.task-finance dd { margin: 5px 0 0; color: var(--ink); font-weight: 700; }
+.participant-table { width: 100%; min-width: 37rem; }
+.participant-table td,.participant-table th { padding: .55rem; vertical-align: top; text-align: start; }
+.participant-table small { display: block; color: var(--muted); }

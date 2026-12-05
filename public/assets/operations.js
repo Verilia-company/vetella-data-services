@@ -1,3 +1,5 @@
+import {billingOptions,submissionLimit} from './task-terms.js';
+import {financialSummary} from './task-operations.js';
 import {trainingRequirements,taskRequirements} from './task-readiness.js';
 import {projects} from './projects.js';
 import {assessments} from './competency.js';
@@ -24,7 +26,7 @@ export function receipts(rows,admin=false) {
 export function reviewCards(rows,admin=false) {
   return listing(rows.map(s=>{
     const history=s.history??[];
-    return {search:s.title+' '+s.email,state:s.status,html:'<div class="row-top"><div><p class="row-meta">'+esc(admin?s.email:dateLabel(s.date))+'</p><h3>'+esc(s.title)+'</h3></div>'+status(s.status)+'</div>'+
+    return {search:s.title+' '+s.email,state:s.status,html:'<div class="row-top"><div><p class="row-meta">'+esc(admin?s.email:dateLabel(s.date))+'</p><h3>'+esc(s.title)+(s.number?' · Submission '+s.number:'')+'</h3></div>'+status(s.status)+'</div>'+
       (s.feedback?'<p class="work-feedback"><strong>Reviewer feedback</strong><br>'+esc(s.feedback)+'</p>':'')+
       '<details><summary>Submission details</summary><p class="work-text">'+esc(s.work)+'</p>'+
       (history.length?'<h4>Previous submissions</h4>'+history.map(h=>'<p>'+esc(h.status)+' · '+esc(dateLabel(h.date))+'</p><p class="work-text">'+esc(h.work)+'</p><p>'+esc(h.feedback??'')+'</p>').join(''):'')+'</details>'+
@@ -78,13 +80,13 @@ export function earnings(rows,admin=false) {
     {title:'payouts',filters:['Paid','Due'],emptyTitle:'No approved rewards yet',emptyText:'Rewards appear after a reviewer approves a task with a stated reward.'});
 }
 export function operations(tab,tasks) {
+  if(tab==='Task finances')return financialSummary(entries())+earnings(entries(),true);
   const ledger=orders();
   if(tab==='Enquiries')return listing(readLocal('enquiries',[]).map(v=>({search:v.email+' '+v.organisation,state:v.status,html:'<h3>'+esc(v.organisation)+'</h3><p>'+esc(v.email)+' · '+dateLabel(v.date)+'</p><p>'+esc(v.service)+' · '+esc(v.timeline)+'</p><p class="work-text">'+esc(v.scope)+'</p>'+status(v.status)+(v.status==='New'?'<form data-form="resolve-enquiry">'+hidden('id',v.id)+submit('Mark handled')+'</form>':'')})),{title:'enquiries',filters:['New','Handled'],emptyTitle:'No enquiries yet'});
   if(tab==='Courses')return courseManagement();
   if(tab==='Users')return directory();
   if(tab==='Reviews')return reviewCards(entries(),true);
   if(tab==='Discounts')return promotions();
-  if(tab==='Payouts')return earnings(entries(),true);
   if(tab==='Orders') {
     return '<div class="summary-strip"><div><span>Net sales</span><strong>'+money(ledger.filter(o=>o.status==='paid').reduce((n,o)=>n+o.amount,0))+'</strong></div><div><span>Refunded</span><strong>'+money(ledger.filter(o=>o.status==='refunded').reduce((n,o)=>n+o.amount,0))+'</strong></div></div>'+
       (ledger.length?action('export-orders','Export orders CSV'):'')+receipts(ledger,true);
@@ -115,7 +117,18 @@ export function taskForm(task) {
     field('reward','Reward on approval (UGX)',task?.reward??0,'type="number" min="0" max="99999999" required')+'</div>'+
     '<details class="task-training"><summary>Training required to start</summary><fieldset><legend>Select all prerequisites, or leave empty for none</legend>'+
     trainingRequirements(task).map(([value,label])=>'<label><input type="checkbox" name="requirements" value="'+esc(value)+'" '+(taskRequirements(task).includes(value)?'checked':'')+'>'+esc(label)+'</label>').join('')+'</fieldset></details>'+
-    '<label>Eligibility questions (optional)<small>Enter one question per line, up to 12. Contributors answer each question before starting.</small><textarea name="questions" rows="3">'+esc((task?.questions??[]).join('\n'))+'</textarea></label>'+
+    select('requiresApproval','Eligibility approval',[['yes','Admin must approve applications'],['no','Start after meeting prerequisites']],task && !task.requiresApproval?'no':'yes')+
+    '<label>Eligibility criteria (optional)<textarea name="criteria" rows="3" maxlength="2000">'+esc(task?.criteria??'')+'</textarea></label>'+
+    '<label>Eligibility questions (optional)<small>Enter one question per line, up to 12.</small><textarea name="questions" rows="3">'+esc((task?.questions??[]).join('\n'))+'</textarea></label>'+
+    '<fieldset><legend>Submission schedule</legend><div class="work-pair">'+
+    field('submissionLimit','Submissions per contributor',submissionLimit(task),'type="number" min="1" max="100" required')+
+    field('submissionsOpen','Submissions open (optional)',task?.submissionsOpen,'type="date"')+
+    field('submissionsClose','Last day for new submissions (optional)',task?.submissionsClose,'type="date"')+
+    '</div><p>Use 1 for one-off tasks, or set a higher limit for repeat deliveries. Dates use Kampala time. Requested revisions can be sent after the deadline.</p></fieldset>'+
+    '<fieldset><legend>Client billing</legend><div class="work-pair">'+
+    select('billingBasis','Charge client',billingOptions,task?.billing?.basis??'submission')+
+    field('billingRate','Client billing amount (UGX)',task?.billing?.rate,'type="number" min="0" max="99999999"')+
+    '</div><p>Leave the amount blank if it is unknown. Contributor rewards are per approved submission. Rate edits apply to future submissions.</p></fieldset>'+
     select('projectId','Linked client project',[['','Independent task'],...projects().filter(p=>p.status==='In production'||p.id===task?.projectId).map(p=>[p.id,p.title])],task?.projectId??'')+
     select('assignee','Visible to',[['','All contributors'],...all.map(p=>[p.email,p.name+' · '+p.email])],task?.assignee??'')+
     field('due','Target date (optional)',task?.due,'type="date"')+

@@ -16,7 +16,7 @@ Open http://localhost:3000/workspace. Full sign-in and workspace actions use the
 
 ## Database setup
 
-For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` after the workspace schema is installed or upgraded. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators.
+For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators.
 
 For a new database, use the database owner connection to insert the verified Google email of the first administrator into `studio_private.admins` with `accepted=true`. Store the email in lowercase. Subsequent administrators can be invited through Course Studio.
 
@@ -31,3 +31,10 @@ Local demonstration accounts have no standing in the connected workspace. A lear
 ## Deployment
 
 Vercel builds pushes to `main` for the production site at https://vetella-data-services.vercel.app. The full curriculum and workspace credentials are managed in the Vercel project environment.
+
+
+## Task operations
+
+- Pick any Academy requirements and require an admin eligibility decision when a task needs screening. Pending and declined applicants cannot join. Changing screening questions or criteria requires a fresh application from contributors who have yet to start.
+- Set one submission per contributor for a one-off task or up to 100 for repeat work. Optional opening and closing dates use Kampala time. A requested revision reuses its original submission, including after the deadline.
+- Set contributor rewards per approved submission and choose a client billing rate per approval, once per contributor, or once per task. Each submission keeps the rate and reward in effect when it was sent for review. Task finances show approved billable work, contributor shares and payouts due, and Vetella's share before other costs. Reconcile actual receipts separately.
