@@ -16,7 +16,7 @@ try {
       refreshWorkspace(session)
     ]);
     openDashboard();
-    if(view.user?.role==='contributor' && !view.user.paused)offerWorkspaceInstall();
+    if(view.user && !view.user.paused && view.user.role!=='new')offerWorkspaceInstall(session.data.session?.id);
   }
 }catch(error){
   app.innerHTML='<section class="workspace-login"><h1>Workspace unavailable</h1><p role="status"></p><button class="button outline">Retry</button></section>';
