@@ -69,8 +69,8 @@ thead th { background: var(--surface); color: var(--ink); }
 .hero-grid>* { min-width:0; }
 @media(max-width:680px){.home-hero .hero-grid {grid-template-columns:minmax(0,1fr)}.hero-board,.home-hero h1 {overflow-wrap:anywhere}}
 
-button.google-sign-in{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:180px;height:40px;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer}
-button.google-sign-in img{width:180px;height:40px;max-width:none;margin:0}button.google-sign-in:focus-visible{outline:3px solid #1a73e8;outline-offset:3px}button.google-sign-in:disabled{opacity:.65}
+button.google-sign-in{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:180px;min-height:40px;padding:0 12px;border:1px solid #747775;border-radius:4px;background:#fff;color:#1f1f1f;font:500 14px/1.2 Arial,sans-serif;cursor:pointer}
+button.google-sign-in::before{content:"";width:20px;height:20px;flex:none;background:url(/assets/google-sign-in.png) -12px -10px / 180px 40px no-repeat}button.google-sign-in:focus-visible{outline:3px solid #1a73e8;outline-offset:3px}button.google-sign-in:disabled{opacity:.65}
 
 .share-link { max-inline-size:100%; }
 .share-link button { font:inherit; font-weight:750; cursor:pointer; }

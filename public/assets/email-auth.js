@@ -15,7 +15,7 @@ export function emailAuth(controls,show,status,resume,callbackURL){
    if(view!=='signin')stopOneTap();
    if(view==='signin'||view==='signup'){
      const join=view==='signup';
-     show(join?'Create your Vetella account':'Sign in to Vetella',join?'Use Google or register with your email address.':'Access your Vetella workspace.',googleButton+
+     show(join?'Create your Vetella account':'Sign in to Vetella',join?'Use Google or register with your email address.':'Access your Vetella workspace.',googleButton(join)+
        '<div class="auth-divider">or</div>'+fields(view,(join?nameField:'')+emailField+passwordField(join),join?'Create account':'Sign in with email')+
        '<div class="auth-links">'+(join?link('signin','Already have an account? Sign in'):link('forgot','Forgot password?')+link('signup','Create an account'))+'</div>');
    }else if(view==='forgot'){
