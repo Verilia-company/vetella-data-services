@@ -1,3 +1,4 @@
+import {creditReferral,inviteToTask,recordReferralPayout,registerReferral,syncReferral} from './referrals.mjs';
 import {saveQuestions} from '../public/assets/eligibility-questions.js';
 import {readFile} from 'node:fs/promises';
 import {brotliDecompressSync} from 'node:zlib';
@@ -111,8 +112,20 @@ function adminAction(a,i){
  switch(a){
  case 'task': return saveTask(i);
  case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
- case 'screen': return decideEligibility(i.id,i.decision,required(i.feedback,1,1000),i.key);
- case 'review': return reviewWork(i.id,i.decision,required(i.feedback,1,2000));
+ case 'screen': {
+   decideEligibility(i.id,i.decision,required(i.feedback,1,1000),i.key);
+   const row=readLocal('taskEligibility',[]).find(item=>item.id===i.id);
+   syncReferral(row.email,row.task);
+   return;
+ }
+ case 'referral-payout': return recordReferralPayout(i.id);
+ case 'review': {
+   reviewWork(i.id,i.decision,required(i.feedback,1,2000));
+   const submission=entries().find(item=>item.id===i.id);
+   syncReferral(submission.email,submission.task);
+   creditReferral(submission);
+   return;
+ }
  case 'payout': return recordPayout(i.id);
  case 'assign-assessment':return assignAssessment(i.id,i.brief,i.reference);
  case 'grade-assessment':return gradeAssessment(i.id,rubric.map((_,n)=>i['points'+n]?.trim()?Number(i['points'+n]):NaN),gates.map((_,n)=>({yes:true,no:false})[i['gate'+n]]),i.feedback);
@@ -174,7 +187,11 @@ export function perform(state,a,i){
  if(a==='onboard'){
    if(u.role!=='new')return;
    if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
-   people().push({name:required(i.name,1,80),email:u.email,role:i.role});return;
+   const member={name:required(i.name,1,80),email:u.email,role:i.role};
+   const task=registerReferral(member,i.ref);
+   people().push(member);
+   if(task){syncReferral(member.email,task);return {task};}
+   return;
  }
  if(a==='profile'){
    const name=required(i.name,1,80);
@@ -200,7 +217,12 @@ export function perform(state,a,i){
  if(u.role==='admin')return adminAction(a,i);
  role('contributor');
  switch(a){
- case 'start':return beginTask(i.id,i.answers);
+ case 'referral-link':return inviteToTask(u.email,i.id);
+ case 'start':{
+   const result=beginTask(i.id,i.answers);
+   syncReferral(u.email,i.id);
+   return result;
+ }
  case 'task-status':{
    const task=tasks().find(t=>t.id===i.task);
    if(!hasWorkSlot(task,u.email))throw Error('Start a task you can still work on to update its status.');
@@ -210,7 +232,10 @@ export function perform(state,a,i){
      ...taskUpdates().filter(item=>item.id!==id)]);
    break;
  }
- case 'deliver':return submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000),optional(i.submission,160));
+ case 'deliver':
+   submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000),optional(i.submission,160));
+   syncReferral(u.email,i.task);
+   return;
  case 'request-assessment':return requestAssessment(i.id,i.evidence);
  case 'send-assessment':return sendAssessment(i.id,i.work);
  case 'lab':{

@@ -1,9 +1,10 @@
+import {referralBalances,referralView,showReferralLink} from './workspace-referrals.js';
 import {enableQuestionEditor,formAnswers,formQuestions,prepareQuestionEditors,questionInputs} from './eligibility-form.js';
 import {showWorkspaceIcon} from './workspace-install.js';
 import {inboxMarkup,openInbox} from './workspace-inbox.js';
 import {workspaceShell} from './workspace-shell.js';
 import {profileView} from './workspace-profile.js';
-import {change,signOut} from './workspace-cloud.js';
+import {api,change,signOut} from './workspace-cloud.js';
 import {authPath,currentPage} from './auth-route.js';
 import {discussionMarkup,enableDiscussions} from './task-discussion.js';
 import {byTaskCurrency,submissionLimit,submissionWindow,taskCurrency,taskMoney} from './task-terms.js';
@@ -23,9 +24,9 @@ import {tabPath,esc,action,link,submit,hidden,select,status,empty,listing,dateLa
 
 const app=document.querySelector('#contributor-app');
 enableQuestionEditor(app);
-const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',notifications:'Notifications',profile:'My profile'};
+const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',notifications:'Notifications',referrals:'Referrals',profile:'My profile'};
 const clientTabs={overview:'Overview',projects:'Projects',notifications:'Notifications',profile:'My profile'};
-const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',notifications:'Notifications',profile:'My profile'};
+const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',notifications:'Notifications',referrals:'Referrals',profile:'My profile'};
 let editingTask=null, message='', openTask=null, openedRecord='';
 const openDiscussions=new Set();
 enableDiscussions(app,(id,closed)=>id?openDiscussions.add(id):openDiscussions.delete(closed));
@@ -89,6 +90,9 @@ function tasksView(user,admin=false) {
       else if(own.length<limit)controls+='<p>'+esc(submissionWindow(task))+'</p>';
       if(own.length)controls+=link(tabPath('submissions'),'View submissions');
     }
+    if(!admin && task.status==='published' && !task.assignee && task.reward>0)
+      controls+='<div class="referral-share">'+action('refer:'+task.id,'Copy referral link')+
+        '<label data-referral-link hidden>Referral link<input type="url" readonly></label><p data-referral-status aria-live="polite"></p></div>';
     const discussion=(admin||active) && readLocal('taskDiscussionsEnabled',false)?discussionMarkup(task,admin,openDiscussions.has(task.id)):'';
     const projectTitle=projectTitles.get(task.projectId);
     const assignee=task.assignee?(profile(task.assignee)?.name??task.assignee):'All contributors';
@@ -119,7 +123,7 @@ function contributorView(tab,user) {
   const mine=entries().filter(s=>s.email===user.email);
   if(tab==='tasks')return tasksView(user);
   if(tab==='submissions')return reviewCards(mine);
-  if(tab==='earnings')return earnings(mine);
+  if(tab==='earnings')return earnings(mine)+referralBalances()+link(tabPath('referrals'),'View referral rewards');
   if(tab==='purchases')return receipts(orders().filter(o=>o.email===user.email));
   const p=profile(user.email)??user;
   const learning=learningRows(user);
@@ -129,7 +133,7 @@ function contributorView(tab,user) {
   const ready=assessments().find(r=>r.email===user.email && r.status==='Task assigned');
   const available=tasks().filter(t=>canStart(t,user.email) && readiness(t,user.email).met && taskStatus(t,user.email)==='Available').sort((a,b)=>Number(b.skill===p.skill)-Number(a.skill===p.skill));
   const opportunity=available[0];
-  const balance=byTaskCurrency(mine.filter(row=>row.status==='Approved' && row.reward>0)).map(([currency,group])=>
+  const balance=byTaskCurrency([...mine.filter(row=>row.status==='Approved' && row.reward>0),...readLocal('referralRewards',[]).map(row=>({...row,status:'Approved'}))]).map(([currency,group])=>
     taskMoney(payoutTotals(group).due,currency)).join(' · ');
   const active=tasks().filter(t=>canStart(t,user.email) && hasWorkSlot(t,user.email));
   const title=revision?revision.title:next?.name??'Choose your first course';
@@ -139,6 +143,7 @@ function contributorView(tab,user) {
     '<div class="work-metrics">'+metric('Available tasks',available.length,'tasks')+
     metric('Courses in progress',learning.filter(c=>c.state!=='Completed').length,'learning')+metric('Awaiting review',awaiting.length,'submissions')+
     metric('Vetella owes you',balance,'earnings')+'</div>'+
+    '<div class="work-toolbar">'+link(tabPath('referrals'),'Track my referrals')+'</div>'+
     (active.length?'<div class="row-top"><h2>Current tasks</h2></div><div class="work-rows">'+active.map(task=>
       '<article class="work-row row-top"><h3>'+esc(task.title)+'</h3>'+status(taskStatus(task,user.email))+
       action('open-task:'+task.id,'Open task')+'</article>').join('')+'</div>':'')+
@@ -155,18 +160,24 @@ function render() {
   const requested=location.pathname.split('/')[2] || location.hash.slice(1);
   const tab=Object.hasOwn(tabs,requested)?requested:'overview';
   const path=tabPath(tab);
-  if(location.pathname!==path || location.hash)history.replaceState(history.state,'',path+location.search);
-  const record=new URLSearchParams(location.search).get('item');
+  const query=new URLSearchParams(location.search);
+  const hadReferral=query.has('ref');
+  query.delete('ref');
+  if(location.pathname!==path || location.hash || hadReferral)
+    history.replaceState(history.state,'',path+(query.size?'?'+query:''));
+  const record=query.get('item');
   const focusRecord=record && openedRecord!==tab+'/'+record;
   if(focusRecord && tab==='tasks'){
     openTask=record;
     if(new URLSearchParams(location.search).has('discussion'))openDiscussions.add(record);
   }
   const title=tab==='overview'?(admin?'Operations overview':'Welcome, '+(user.name||'there')):tabs[tab];
-  const content=tab==='notifications'?inboxMarkup():tab==='profile'?profileView(user):tab==='projects'?projectView(user):
+  const content=tab==='referrals'?referralView(admin):tab==='notifications'?inboxMarkup():tab==='profile'?profileView(user):tab==='projects'?projectView(user):
     user.role==='client'?clientOverview():tab==='assessments'?competencyView(user):
     admin?(tab==='tasks'?tasksView(user,true):operations(tabs[tab],tasks())):contributorView(tab,user);
-  app.innerHTML=workspaceShell({user,tabs,tab,title,message,content,unread:readLocal('notificationUnread',0)});
+  const missingTask=tab==='tasks' && record && !tasks().some(task=>task.id===record);
+  const body=missingTask?'<p class="work-feedback">This task is unavailable for your account. Browse the tasks below.</p>'+content:content;
+  app.innerHTML=workspaceShell({user,tabs,tab,title,message,content:body,unread:readLocal('notificationUnread',0)});
   prepareQuestionEditors(app);
   if(tab==='notifications')openInbox(app);
   if(focusRecord){
@@ -238,6 +249,17 @@ app.addEventListener('click',async event=>{
       }
     }
     if(user?.role==='contributor') {
+      if(a==='refer'){
+        el.disabled=true;
+        const feedback=el.parentElement.querySelector('[data-referral-status]');
+        try{
+          const {path}=await api('referral-link',{id});
+          const copied=await showReferralLink(el,path);
+          feedback.textContent=copied?'Referral link copied.':'Select and copy your referral link.';
+        }catch(error){feedback.textContent=error.message;}
+        finally{el.disabled=false;}
+        return;
+      }
       if(a==='credential'){
         const url=URL.createObjectURL(new Blob([credentialText(id)],{type:'text/plain;charset=utf-8'}));
         const file=document.createElement('a');file.href=url;file.download='Vetella-specialty-'+id+'.txt';file.click();

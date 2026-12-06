@@ -432,3 +432,7 @@ body:has(.workspace-shell) .portal-utilities { display:none; }
 .eligibility-editor [data-question-options] > button { margin-top:10px; }
 .eligibility-editor .eligibility-card button:disabled { opacity:.45; cursor:default; }
 @media(max-width:550px) { .eligibility-main { grid-template-columns:minmax(0,1fr); } }
+
+.referral-share { margin-block-start:12px; }
+.referral-share label[data-referral-link] { margin-top:8px; }
+.referral-share label[data-referral-link][hidden],.referral-share p:empty { display:none; }

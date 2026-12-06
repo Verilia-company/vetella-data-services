@@ -6,6 +6,8 @@ import {authPath,destination} from './auth-route.js';
 const params=new URLSearchParams(location.search);
 const next=destination(params.get('next'),location.origin);
 const target=new URL(next,location.origin);
+const referral=target.pathname==='/workspace/tasks'?target.searchParams.get('ref'):null;
+const referralTarget=task=>'/workspace/tasks?'+new URLSearchParams({item:task});
 const joining=target.pathname==='/workspace' && target.searchParams.get('join')==='contributor';
 const controls=document.querySelector('#auth-controls'),status=document.querySelector('.auth-status');
 const title=document.querySelector('#auth-title'),description=document.querySelector('#auth-description');
@@ -42,6 +44,13 @@ async function resume(){
    if(access==='invited'){show('Accept your invitation','You have been invited to manage courses as '+user.email+'.','<button class="button primary" data-accept>Accept invitation</button>'+alternate);return;}
    show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to Course Studio.','<a href="/workspace">Open my workspace</a>'+alternate);return;
  }
+ if(referral && user.role==='new'){
+   show('Join the referred task','Create a contributor profile to open the task and check its eligibility requirements.',
+     '<form data-onboard><label>Full name<input name="name" autocomplete="name" required maxlength="80"></label><input type="hidden" name="role" value="contributor"><button class="button primary">Open the task</button></form>'+
+     '<a href="'+authPath(referralTarget(target.searchParams.get('item')??''))+'">Continue without referral</a>'+alternate);
+   controls.querySelector('[name=name]').value=user.name??'';
+   return;
+ }
  if(joining){
    if(user.role==='new'){
      if(!user.name?.trim()){
@@ -60,7 +69,7 @@ async function resume(){
  if(target.pathname.startsWith('/academy/') && user.role==='client'){
    show('Contributor account required','Courses use a contributor workspace. You are signed in as '+user.email+'.','<a href="/workspace">Open my client workspace</a>'+alternate);return;
  }
- location.replace(next);
+ location.replace(referral?referralTarget(target.searchParams.get('item')??''):next);
 }
 controls.addEventListener('click',async event=>{
  const button=event.target.closest('[data-login],[data-switch],[data-accept],[data-retry]');if(!button)return;
@@ -75,7 +84,7 @@ controls.addEventListener('click',async event=>{
 controls.addEventListener('submit',async event=>{
  if(!event.target.hasAttribute('data-onboard'))return;
  event.preventDefault();const form=event.target,button=form.querySelector('button');button.disabled=true;
- try{const input=Object.fromEntries(new FormData(form));await api('onboard',input);if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
+ try{const input=Object.fromEntries(new FormData(form));if(referral)input.ref=referral;const result=await api('onboard',input);if(result?.task)location.replace(referralTarget(result.task));else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
 });
-email.render(joining?'signup':'signin');
+email.render(joining||referral?'signup':'signin');
 resume().catch(e=>{failure(e);controls.insertAdjacentHTML('beforeend','<button class="alternate" type="button" data-retry>Retry connection</button>');});

@@ -6,6 +6,7 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 const lists={
+ referral:['referrals','id','referrer'],referralReward:['referralRewards','id','referrer'],
  notification:['notifications','id','email'],notificationRead:['notificationReads','id','email'],
  staffProfile:['staffProfiles','email','email'],
  eligibility:['taskEligibility','id','email'],
@@ -66,7 +67,10 @@ export function snapshot(state){
    const doc=edition.live??(admin?edition.draft:null);
    if(doc)data.catalog[id]={...metaFor(doc),draftOnly:!edition.live};
  }
+ for(const person of data['vetella-test-profiles'])delete person.referralOrigin;
  if(!admin){
+   data.referrals=data.referrals.filter(row=>user?.role==='contributor' && row.referrer===user.email);
+   data.referralRewards=data.referralRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.taskEligibility=data.taskEligibility.filter(item=>item.email===user?.email);
    data.taskUpdates=data.taskUpdates.filter(item=>item.email===user?.email);
    const started=data['vetella-test-started:'+user?.email]??[];

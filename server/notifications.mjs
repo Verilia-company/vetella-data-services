@@ -50,6 +50,10 @@ export function recordNotifications(state,updates,before,action) {
         add(row.email,'earnings','Payout recorded',taskMoney(row.reward,taskCurrency(row))+' · '+row.title,id);
       break;
     }
+    case 'referralReward':
+      if(!old || (row.paidAt && !old.paidAt))add(row.referrer,'referrals',row.paidAt?'Referral payout recorded':'Referral reward earned',
+        taskMoney(row.reward,taskCurrency(row))+' · '+row.title,id);
+      break;
     case 'project': {
       const heading=row.history?.at(-1)?.label??'Project updated';
       if(!old)add('','projects','New client brief',row.title,id,true,'project',id,row.revision);

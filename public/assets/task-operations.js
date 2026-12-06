@@ -1,17 +1,21 @@
 import {suspended} from './commerce.js';
 import {entries,people,startedTasks,taskStatus,taskUpdate} from './workspace-data.js';
 import {taskApplication} from './task-readiness.js';
-import {billingOptions,byTaskCurrency,submissionLimit,taskCurrency,taskFinancials,taskMoney} from './task-terms.js';
+import {billingOptions,byTaskCurrency,minorAmount,submissionLimit,taskCurrency,taskFinancials,taskMoney} from './task-terms.js';
 import {area,dateLabel,esc,hidden,select,status,submit} from './workspace-ui.js';
 import {readLocal} from './contributor-state.js';
 
 export function financialSummary(rows,fallback) {
   return byTaskCurrency(rows.filter(row=>row.status==='Approved'),fallback).map(([currency,group])=>{
     const totals=taskFinancials(group);
+    const amounts=new Map(readLocal('referralRewards',[]).map(row=>[row.id,minorAmount(row.reward)]));
+    const costs=group.reduce((sum,row)=>sum+(amounts.get(row.id)??0),0)/100;
+    const pricedCosts=group.reduce((sum,row)=>sum+(row.billingAmount==null?0:amounts.get(row.id)??0),0)/100;
     const amount=value=>taskMoney(value,currency);
     return '<dl class="task-finance" aria-label="Task finances in '+currency+'"><div><dt>Billable on approval · '+currency+'</dt><dd>'+amount(totals.billing)+'</dd></div>'+
       '<div><dt>Contributor shares</dt><dd>'+amount(totals.shares)+'</dd></div>'+
-      '<div><dt>Vetella share before other costs</dt><dd>'+amount(totals.retained)+'</dd></div>'+
+      '<div><dt>Referral rewards</dt><dd>'+amount(costs)+'</dd></div>'+
+      '<div><dt>Vetella share after referral rewards</dt><dd>'+amount(totals.retained-pricedCosts)+'</dd></div>'+
       '<div><dt>Contributor payouts due</dt><dd>'+amount(totals.due)+'</dd></div></dl>'+
       (totals.unpriced?'<p>'+totals.unpriced+' approved submissions lack billing terms and are excluded from Vetella’s share.</p>':'');
   }).join('')+'<p>Use approved work amounts to reconcile client invoices and receipts.</p>';
