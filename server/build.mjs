@@ -1,12 +1,10 @@
 import {createHash} from 'node:crypto';
-import {readFile,writeFile} from 'node:fs/promises';
+import {readFile,readdir,writeFile} from 'node:fs/promises';
 
 const publicDir=new URL('../public/',import.meta.url);
 const development=process.env.WORKSPACE_ENV==='development';
 const manifestFile=new URL('workspace-manifest.json',publicDir);
-const workspaceFile=new URL('contributor-portal.html',publicDir);
-const installFile=new URL('install.html',publicDir);
-const [manifestText,workspacePage,installPage]=await Promise.all([manifestFile,workspaceFile,installFile].map(file=>readFile(file,'utf8')));
+const manifestText=await readFile(manifestFile,'utf8');
 const manifest=JSON.parse(manifestText);
 
 await Promise.all(manifest.icons.map(async icon=>{
@@ -15,13 +13,31 @@ await Promise.all(manifest.icons.map(async icon=>{
   url.searchParams.set('v',createHash('sha256').update(bytes).digest('hex').slice(0,12));
   icon.src=url.pathname+url.search;
 }));
-const appleIcon=manifest.icons.find(icon=>icon.sizes==='192x192');
-const updateIcon=page=>page.replace(/(<link rel="apple-touch-icon" href=")[^"]+/,(_,prefix)=>prefix+appleIcon.src);
+const icon=manifest.icons.find(entry=>entry.sizes==='192x192').src;
+const preview=new URL(manifest.icons.find(entry=>entry.sizes==='512x512').src,'https://vetelladata.com').href;
+const metadata=[
+  '<link rel="icon" type="image/png" sizes="192x192" href="'+icon+'">',
+  '<link rel="apple-touch-icon" href="'+icon+'">',
+  '<meta property="og:image" content="'+preview+'">',
+  '<meta property="og:image:width" content="512">',
+  '<meta property="og:image:height" content="512">',
+  '<meta property="og:image:alt" content="Vetella Workspace icon">',
+  '<meta name="twitter:card" content="summary">',
+  '<meta name="twitter:image" content="'+preview+'">',
+  '<meta name="twitter:image:alt" content="Vetella Workspace icon">'
+].join('\n  ');
+const pages=(await readdir(publicDir,{recursive:true})).filter(path=>path.endsWith('.html'));
 
 await Promise.all([
   writeFile(manifestFile,JSON.stringify(manifest,null,2)+'\n'),
-  writeFile(workspaceFile,updateIcon(workspacePage)),
-  writeFile(installFile,updateIcon(installPage)),
+  ...pages.map(async path=>{
+    const file=new URL(path,publicDir);
+    const html=await readFile(file,'utf8');
+    const clean=html.replace(/\s*<!-- Vetella icon metadata -->[\s\S]*?<!-- End Vetella icon metadata -->/g,'')
+      .replace(/\s*<link rel="apple-touch-icon" href="[^"]+">/g,'');
+    const updated=clean.replace(/<\/head>/i,'\n  <!-- Vetella icon metadata -->\n  '+metadata+'\n  <!-- End Vetella icon metadata -->\n</head>');
+    await writeFile(file,updated);
+  }),
   writeFile(new URL('assets/neon-environment.js',publicDir),'export const developmentBranch='+development+';\n')
 ]);
 
