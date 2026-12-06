@@ -1,3 +1,4 @@
+import {sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
 import {createHmac} from 'node:crypto';
 import {stateFor,withState,flatten,changes,snapshot} from '../server/state.mjs';
@@ -60,6 +61,10 @@ export default async function handler(req,res){
  const fingerprint=body.action==='enquiry'?createHmac('sha256',process.env.WORKSPACE_SERVICE_KEY).update(ip).digest('hex'):null;
  try{await database('workspace_commit',token,{expected:load.revision,changes:diff,fingerprint});}
  catch(e){if(e.status===409 && attempt<2)continue;throw e;}
+ try{
+   for(const delivery of await sendCommittedNotificationEmails(diff))
+     if(delivery.error)console.error('Workspace notification email failed',delivery.id,delivery.error);
+ }catch{console.error('Workspace notification email delivery could not complete.');}
  }
  return res.status(200).json(result??{ok:true});
  }

@@ -1,0 +1,36 @@
+const subjectByTitle=new Map([
+  ['Task assigned','You have a new Vetella task'],
+  ['Revision requested','Your Vetella submission needs a revision'],
+  ['Payout recorded','Vetella recorded your payout'],
+  ['Referral payout recorded','Vetella recorded your referral payout']
+]);
+
+export async function sendCommittedNotificationEmails(changes,{apiKey=process.env.RESEND_API_KEY,send=fetch}={}){
+  if(!apiKey)return [];
+  const notices=changes.filter(([kind,,,row])=>kind==='notification' && row?.email && subjectByTitle.has(row.title));
+  return Promise.all(notices.map(async ([,id,,notice])=>{
+    const link=new URL(notice.link,'https://vetelladata.com');
+    if(link.origin!=='https://vetelladata.com' || !link.pathname.startsWith('/workspace/'))return {id,error:'invalid_notification_link'};
+    const body=JSON.stringify({
+      from:'Vetella Data <notifications@notify.vetelladata.com>',
+      to:[notice.email],
+      subject:subjectByTitle.get(notice.title),
+      text:notice.title+'\n\n'+notice.detail+'\n\nOpen your workspace\n'+link.href+'\n\nVetella AI Data Services'
+    });
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const response=await send('https://api.resend.com/emails',{method:'POST',headers:{
+          Authorization:'Bearer '+apiKey,'Content-Type':'application/json','Idempotency-Key':'vetella-notice/'+id
+        },body,signal:AbortSignal.timeout(2500)});
+        const result=await response.json();
+        if(response.ok && result.id)return {id,emailId:result.id};
+        const throttled=result.name==='rate_limit_exceeded';
+        if(attempt===1 || (response.status<500 && result.name!=='concurrent_idempotent_requests' && !throttled))
+          return {id,error:'resend_'+response.status};
+        if(throttled)await new Promise(resolve=>setTimeout(resolve,1000));
+      }catch{
+        if(attempt===1)return {id,error:'resend_unreachable'};
+      }
+    }
+  }));
+}

@@ -22,3 +22,8 @@ await Promise.all([
   writeFile(workspaceFile,workspaceHtml),
   writeFile(new URL('assets/neon-environment.js',publicDir),'export const developmentBranch='+development+';\n')
 ]);
+
+if(process.env.VERCEL_ENV==='production' && process.env.NOTIFICATION_EMAIL_VERIFY_COMMIT &&
+   process.env.VERCEL_GIT_COMMIT_SHA===process.env.NOTIFICATION_EMAIL_VERIFY_COMMIT){
+  await import('./verify-notification-email.mjs');
+}
