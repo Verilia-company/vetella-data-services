@@ -6,6 +6,7 @@ test('workspace offers install once per sign-in and skips standalone mode',async
   const controls=new Map();
   let standalone=false;
   let current;
+  let installPage;
   let opened=0;
   const window=new EventTarget();
   const replace=(key,value)=>{
@@ -19,6 +20,7 @@ test('workspace offers install once per sign-in and skips standalone mode',async
   replace('matchMedia',()=>({matches:standalone}));
   replace('localStorage',{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)});
   replace('document',{
+    querySelector:()=>installPage,
     body:{append:element=>{current=element;}},
     createElement:()=>{
       controls.clear();
@@ -56,4 +58,20 @@ test('workspace offers install once per sign-in and skips standalone mode',async
   standalone=true;
   offerWorkspaceInstall('standalone-session');
   assert.equal(opened,2);
+
+  standalone=false;
+  const btn={},help={};
+  installPage={querySelector:selector=>selector==='[data-install-app]'?btn:help};
+  await import('../public/assets/workspace-install.js?installer-page');
+  assert.equal(btn.hidden,true);
+  const nextPrompt=new Event('beforeinstallprompt',{cancelable:true});
+  let prompted=false;
+  nextPrompt.prompt=async()=>{prompted=true;};
+  nextPrompt.userChoice=Promise.resolve({outcome:'accepted'});
+  window.dispatchEvent(nextPrompt);
+  assert.equal(btn.hidden,false);
+  await btn.onclick();
+  assert.equal(prompted,true);
+  assert.equal(btn.hidden,true);
+  assert.match(help.textContent,/is installed/);
 });
