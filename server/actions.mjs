@@ -1,3 +1,4 @@
+import {saveQuestions} from '../public/assets/eligibility-questions.js';
 import {readFile} from 'node:fs/promises';
 import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
@@ -68,9 +69,7 @@ function saveTask(input) {
  const allowed=new Set(trainingRequirements(original).map(([value])=>value));
  if(!Array.isArray(selected)||selected.some(value=>!allowed.has(value)))throw Error('Choose available training requirements.');
  const requirements=[...new Set(selected)];
- const prompts=input.questions??original?.questions??[];
- if(!Array.isArray(prompts)||prompts.length>12)throw Error('Enter up to 12 eligibility questions.');
- const questions=prompts.map(prompt=>required(prompt,1,300));
+ const questions=saveQuestions(input.questions??original?.questions??[]);
  const criteria=input.criteria==null?original?.criteria??'':input.criteria;
  if(typeof criteria!=='string'||criteria.trim().length>2000)throw Error('Use up to 2,000 characters for the eligibility criteria.');
  if(input.requiresApproval!=null && !['yes','no'].includes(input.requiresApproval))throw Error('Choose an eligibility approval mode.');

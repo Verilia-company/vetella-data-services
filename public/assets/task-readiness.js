@@ -1,3 +1,4 @@
+import {screenAnswers} from './eligibility-questions.js';
 import {passedAssessments} from './course-assessments.mjs';
 import {getSession,readLocal,writeLocal} from './contributor-state.js';
 import {courses,suspended} from './commerce.js';
@@ -57,14 +58,11 @@ export function beginTask(id,answers) {
   if(task.requiresApproval && prior?.status==='Pending')return 'Pending';
   if(!task.requiresApproval || prior?.status!=='Approved'){
     const questions=task.questions??[];
-    if(questions.length && (!Array.isArray(answers) || answers.length!==questions.length || questions.some((question,i)=>{
-      const reply=answers[i];
-      return reply?.question!==question || typeof reply.answer!=='string' || !reply.answer.trim() || reply.answer.trim().length>2000;
-    })))throw Error('Answer every current eligibility question before starting.');
+    const replies=questions.length?screenAnswers(questions,answers):[];
     if(questions.length || task.requiresApproval){
       const key=user.email+'/'+id;
       const row={id:key,email:user.email,task:id,date:new Date().toISOString(),criteriaKey:eligibilityKey(task),
-        answers:questions.map((question,i)=>({question,answer:answers[i].answer.trim()}))};
+        answers:replies};
       if(task.requiresApproval)row.status='Pending';
       writeLocal('taskEligibility',[row,...eligibilityRows().filter(item=>item.id!==key)]);
       if(task.requiresApproval)return 'Pending';

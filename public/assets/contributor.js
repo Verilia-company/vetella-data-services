@@ -1,3 +1,4 @@
+import {enableQuestionEditor,formAnswers,formQuestions,prepareQuestionEditors,questionInputs} from './eligibility-form.js';
 import {showWorkspaceIcon} from './workspace-install.js';
 import {inboxMarkup,openInbox} from './workspace-inbox.js';
 import {workspaceShell} from './workspace-shell.js';
@@ -21,6 +22,7 @@ import {tasks,entries,profile,canStart,canDeliver,hasWorkSlot,submissionsFor,sta
 import {tabPath,esc,action,link,submit,hidden,select,status,empty,listing,dateLabel,metric,filterList} from './workspace-ui.js';
 
 const app=document.querySelector('#contributor-app');
+enableQuestionEditor(app);
 const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',notifications:'Notifications',profile:'My profile'};
 const clientTabs={overview:'Overview',projects:'Projects',notifications:'Notifications',profile:'My profile'};
 const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',notifications:'Notifications',profile:'My profile'};
@@ -68,7 +70,7 @@ function tasksView(user,admin=false) {
       } else {
         if(application?.feedback)controls+='<p class="work-feedback">'+esc(application.feedback)+'</p>';
         controls+='<form data-form="start">'+hidden('id',task.id)+
-          (task.questions??[]).map(question=>'<label>'+esc(question)+'<textarea data-question="'+esc(question)+'" rows="2" required maxlength="2000"></textarea></label>').join('')+
+          questionInputs(task.questions??[])+
           submit(task.requiresApproval?'Apply for task':'Submit answers and start task')+'</form>';
       }
     } else {
@@ -165,6 +167,7 @@ function render() {
     user.role==='client'?clientOverview():tab==='assessments'?competencyView(user):
     admin?(tab==='tasks'?tasksView(user,true):operations(tabs[tab],tasks())):contributorView(tab,user);
   app.innerHTML=workspaceShell({user,tabs,tab,title,message,content,unread:readLocal('notificationUnread',0)});
+  prepareQuestionEditors(app);
   if(tab==='notifications')openInbox(app);
   if(focusRecord){
     openedRecord=tab+'/'+record;
@@ -189,9 +192,9 @@ app.addEventListener('submit',async event=>{
   const input=Object.fromEntries([...fields].map(([k,v])=>[k,v.trim()]));
   if(kind==='task'){
     input.requirements=fields.getAll('requirements');
-    input.questions=input.questions.split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
+    input.questions=formQuestions(form);
   }
-  if(kind==='start')input.answers=Array.from(form.querySelectorAll('[data-question]'),el=>({question:el.dataset.question,answer:el.value.trim()}));
+  if(kind==='start')input.answers=formAnswers(form,fields);
   if(kind==='task' && input.id)input.expected=tasks().find(t=>t.id===input.id)?.updated;
   app.inert=true;
   try {

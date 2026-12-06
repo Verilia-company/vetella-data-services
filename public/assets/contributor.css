@@ -416,3 +416,19 @@ body:has(.workspace-shell) .portal-utilities { display:none; }
 .inbox-detail { margin-top:3px; }
 .inbox-meta { margin-top:8px; font-size:.82rem; }
 .inbox-action-label { margin-left:8px; color:var(--accent); font-weight:650; }
+
+.eligibility-editor,.eligibility-editor [data-question-list],.eligibility-card [data-option-list] { display:grid; gap:12px; }
+.eligibility-editor h3 { margin:0; }
+.eligibility-editor > button { justify-self:start; }
+.eligibility-editor .eligibility-card,.eligibility-answer { min-inline-size:0; overflow-wrap:anywhere; }
+.eligibility-editor .eligibility-card { padding:12px; border-color:var(--app-rule); border-inline-start:3px solid var(--accent); }
+.eligibility-main,.eligibility-option { display:grid; gap:10px; align-items:end; }
+.eligibility-main { grid-template-columns:minmax(0,2fr) minmax(0,1fr); }
+.eligibility-option { grid-template-columns:minmax(0,1fr) auto; }
+.eligibility-controls,.eligibility-move { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.eligibility-controls { justify-content:space-between; }
+.eligibility-editor .eligibility-controls label,.eligibility-answer label { display:flex; gap:8px; align-items:center; }
+.eligibility-answer input[type="checkbox"],.eligibility-answer input[type="radio"] { flex:none; width:auto; }
+.eligibility-editor [data-question-options] > button { margin-top:10px; }
+.eligibility-editor .eligibility-card button:disabled { opacity:.45; cursor:default; }
+@media(max-width:550px) { .eligibility-main { grid-template-columns:minmax(0,1fr); } }

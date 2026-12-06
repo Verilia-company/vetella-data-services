@@ -275,3 +275,36 @@ test('new tasks use dollar cents while legacy balances remain in shillings',()=>
  assert.equal(taskMoney(totals[0][1].due,'USD'),'$4.75');
  assert.match(taskMoney(totals[1][1].due,'UGX'),/^UGX\s15,000$/);
 });
+
+test('eligibility forms preserve legacy screening and validate each typed response',()=>{
+ const admin=fixture(a,'admin');
+ const legacy='Tell us about your experience.';
+ const structured=[
+   {prompt:'Choose languages',type:'checkboxes',required:true,options:['English','Luganda','Swahili']},
+   {prompt:'Choose device',type:'dropdown',required:false,options:['Phone','Desktop']},
+   {prompt:'Available this week?',type:'choice',required:true,options:['Yes','No']},
+   {prompt:'City',type:'short',required:true}
+ ];
+ const input={title:'Language pilot',description:'Record speech',instructions:'Read the prompt',reward:'0',
+   skill:'Speech and transcription',requiresApproval:'yes',questions:[{prompt:legacy,type:'paragraph',required:true},...structured]};
+ assert.throws(()=>run(admin,'task',{...input,questions:[{...structured[0],options:['English','English']}]}),/different/);
+ const id=run(admin,'task',input);
+ run(admin,'visibility',{id,previous:'draft'});
+ const task=admin.data['vetella-test-tasks'][0];
+ assert.equal(task.questions[0],legacy);
+ const member=fixture(m,'contributor',[['task',id,'',task]]);
+ const answers=[
+   {question:legacy,answer:'Two voice projects'},
+   {question:'Choose languages',answer:['Luganda','English']},
+   {question:'Choose device',answer:''},
+   {question:'Available this week?',answer:'Yes'},
+   {question:'City',answer:'Kampala'}
+ ];
+ assert.throws(()=>run(member,'start',{id,answers:answers.with(1,{...answers[1],answer:[]})}),/eligibility/);
+ assert.throws(()=>run(member,'start',{id,answers:answers.with(1,{...answers[1],answer:['French']})}),/eligibility/);
+ assert.throws(()=>run(member,'start',{id,answers:answers.with(3,{...answers[3],answer:'Maybe'})}),/eligibility/);
+ assert.equal(run(member,'start',{id,answers}),'Pending');
+ assert.deepEqual(member.data.taskEligibility[0].answers,[
+   answers[0],{question:answers[1].question,answer:'English\nLuganda'},answers[3],answers[4]
+ ]);
+});

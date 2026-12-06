@@ -1,3 +1,4 @@
+import {questionEditor} from './eligibility-form.js';
 import {billingOptions,byTaskCurrency,defaultTaskCurrency,submissionLimit,taskCurrencies,taskCurrency,taskMoney} from './task-terms.js';
 import {financialSummary} from './task-operations.js';
 import {trainingRequirements,taskRequirements} from './task-readiness.js';
@@ -129,7 +130,7 @@ export function taskForm(task) {
     trainingRequirements(task).map(([value,label])=>'<label><input type="checkbox" name="requirements" value="'+esc(value)+'" '+(taskRequirements(task).includes(value)?'checked':'')+'>'+esc(label)+'</label>').join('')+'</fieldset></details>'+
     select('requiresApproval','Eligibility approval',[['yes','Admin must approve applications'],['no','Start after meeting prerequisites']],task && !task.requiresApproval?'no':'yes')+
     '<label>Eligibility criteria (optional)<textarea name="criteria" rows="3" maxlength="2000">'+esc(task?.criteria??'')+'</textarea></label>'+
-    '<label>Eligibility questions (optional)<small>Enter one question per line, up to 12.</small><textarea name="questions" rows="3">'+esc((task?.questions??[]).join('\n'))+'</textarea></label>'+
+    questionEditor(task?.questions)+
     '<fieldset><legend>Submission schedule</legend><div class="work-pair">'+
     field('submissionLimit','Submissions per contributor',submissionLimit(task),'type="number" min="1" max="100" required')+
     field('submissionsOpen','Submissions open (optional)',task?.submissionsOpen,'type="date"')+
