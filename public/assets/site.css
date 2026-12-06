@@ -71,3 +71,9 @@ thead th { background: var(--surface); color: var(--ink); }
 
 button.google-sign-in{appearance:none;display:inline-flex;align-items:center;justify-content:center;width:180px;height:40px;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer}
 button.google-sign-in img{width:180px;height:40px;max-width:none;margin:0}button.google-sign-in:focus-visible{outline:3px solid #1a73e8;outline-offset:3px}button.google-sign-in:disabled{opacity:.65}
+
+.share-link { max-inline-size:100%; }
+.share-link button { font:inherit; font-weight:750; cursor:pointer; }
+.share-link label { display:grid; gap:4px; margin-top:8px; }
+.share-link input { min-width:0; width:100%; font:inherit; }
+.share-link [data-share-status]:not(:empty) { display:block; margin-top:4px; font-size:.9rem; }

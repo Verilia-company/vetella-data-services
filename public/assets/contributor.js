@@ -1,3 +1,4 @@
+import {enableSharing,shareButton} from './share-link.js';
 import {referralBalances,referralView,showReferralLink} from './workspace-referrals.js';
 import {enableQuestionEditor,formAnswers,formQuestions,prepareQuestionEditors,questionInputs} from './eligibility-form.js';
 import {showWorkspaceIcon} from './workspace-install.js';
@@ -24,6 +25,7 @@ import {tabPath,esc,action,link,submit,hidden,select,status,empty,listing,dateLa
 
 const app=document.querySelector('#contributor-app');
 enableQuestionEditor(app);
+enableSharing(app);
 const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',notifications:'Notifications',referrals:'Referrals',profile:'My profile'};
 const clientTabs={overview:'Overview',projects:'Projects',notifications:'Notifications',profile:'My profile'};
 const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',notifications:'Notifications',referrals:'Referrals',profile:'My profile'};
@@ -39,6 +41,9 @@ function deliveryForm(task,user,submission){
     '<textarea name="work" rows="4" required maxlength="6000" data-task-draft="'+esc(task.id)+'">'+esc(work)+'</textarea></label>'+
     submit(submission?'Resubmit for review':'Submit new work for review')+'<small data-draft-status>Draft saved on this device as you type.</small></form>';
 }
+
+const taskShare=task=>task.status==='published' && !task.assignee?
+  shareButton('task',task.title,'/workspace/tasks?'+new URLSearchParams({item:task.id})):'';
 
 function tasksView(user,admin=false) {
   const list=tasks().filter(t=>admin||canStart(t,user.email));
@@ -98,7 +103,7 @@ function tasksView(user,admin=false) {
     const assignee=task.assignee?(profile(task.assignee)?.name??task.assignee):'All contributors';
     return {state,search:[task.title,task.skill,task.description,assignee,projectTitle].join(' '),html:'<div class="row-top"><div><p class="row-meta">'+esc(task.skill??'Annotation')+'</p><h3>'+esc(task.title)+'</h3></div>'+status(state)+'</div><p>'+esc(task.description)+'</p>'+
       '<p class="task-terms">'+(task.reward?taskMoney(task.reward,taskCurrency(task))+' per approval':'Unpaid task')+' · '+(submissionLimit(task)===1?'One-off':submissionLimit(task)+' submissions per contributor')+(task.due?' · Target '+esc(task.due):'')+(admin?' · '+esc(assignee):'')+(projectTitle?' · '+esc(projectTitle):'')+'</p>'+
-      '<details data-task-detail="'+esc(task.id)+'" '+(openTask===task.id?'open':'')+'><summary>'+(admin?'Manage task':active?'Open work':'View task')+'</summary>'+discussion+controls+'</details>'};
+      taskShare(task)+'<details data-task-detail="'+esc(task.id)+'" '+(openTask===task.id?'open':'')+'><summary>'+(admin?'Manage task':active?'Open work':'View task')+'</summary>'+discussion+controls+'</details>'};
   });
   return (admin?'<div class="work-toolbar">'+action('create-task','Create task','primary')+'</div>':'')+listing(rows,{title:'tasks',placeholder:'Task or specialty',
     filters:admin?['Published','Draft']:['Available','Training required','Application pending','Eligible to start','Application declined',...progressStatuses,'Submitted','Revision requested','Approved'],emptyTitle:'No tasks available',emptyText:admin?'Create a task draft to prepare your next assignment.':'New assignments appear here when the team publishes them.'});
@@ -116,7 +121,8 @@ function learningRows(user) {
     return [{name:c.title,done,max,next:available?label:'Review access',url:coursePath(c.id)+(available?'#'+next:''),state,search:c.title+' '+c.category,
       html:'<div class="row-top"><div><p class="row-meta">'+esc(c.category)+'</p><h3>'+esc(c.title)+'</h3></div>'+status(state)+'</div>'+
       '<progress value="'+done+'" max="'+max+'" aria-label="'+esc(c.title)+' progress"></progress><p>'+done+' of '+max+' steps complete</p>'+
-      link(coursePath(c.id)+(available?'#'+next:''),available?label:'Review access')}];
+      '<div class="work-row-actions">'+link(coursePath(c.id)+(available?'#'+next:''),available?label:'Review access')+
+      (c.published && !c.draftOnly?shareButton('course',c.title,coursePath(c.id)):'')+'</div>'}];
   });
 }
 function contributorView(tab,user) {
@@ -146,9 +152,9 @@ function contributorView(tab,user) {
     '<div class="work-toolbar">'+link(tabPath('referrals'),'Track my referrals')+'</div>'+
     (active.length?'<div class="row-top"><h2>Current tasks</h2></div><div class="work-rows">'+active.map(task=>
       '<article class="work-row row-top"><h3>'+esc(task.title)+'</h3>'+status(taskStatus(task,user.email))+
-      action('open-task:'+task.id,'Open task')+'</article>').join('')+'</div>':'')+
+      '<div class="work-row-actions">'+action('open-task:'+task.id,'Open task')+taskShare(task)+'</div></article>').join('')+'</div>':'')+
     (ready?'<article class="work-row"><p class="row-meta">Reviewer-assigned specialty task</p><h3>'+esc(ready.title)+'</h3>'+link(tabPath('assessments'),'Open assessment')+'</article>':'')+
-    (opportunity?'<div class="row-top"><h2>Available work</h2><a href="'+tabPath('tasks')+'">All tasks</a></div><article class="work-row"><p class="row-meta">'+esc(opportunity.skill??'Annotation')+'</p><h3>'+esc(opportunity.title)+'</h3><p>'+esc(opportunity.description)+'</p><div class="work-row-actions">'+action('open-task:'+opportunity.id,'View task')+'<span>'+esc(opportunity.reward?taskMoney(opportunity.reward,taskCurrency(opportunity))+' on approval':'Practice task')+'</span></div></article>':'')+
+    (opportunity?'<div class="row-top"><h2>Available work</h2><a href="'+tabPath('tasks')+'">All tasks</a></div><article class="work-row"><p class="row-meta">'+esc(opportunity.skill??'Annotation')+'</p><h3>'+esc(opportunity.title)+'</h3><p>'+esc(opportunity.description)+'</p><div class="work-row-actions">'+action('open-task:'+opportunity.id,'View task')+taskShare(opportunity)+'<span>'+esc(opportunity.reward?taskMoney(opportunity.reward,taskCurrency(opportunity))+' on approval':'Practice task')+'</span></div></article>':'')+
     '<div class="row-top"><h2>Recent submissions</h2><a href="'+tabPath('submissions')+'">View all</a></div>'+
     (mine.length?'<div class="work-rows">'+mine.slice(0,3).map(s=>'<article class="work-row row-top"><a href="'+tabPath('submissions')+'">'+esc(s.title)+'</a>'+status(s.status)+'</article>').join('')+'</div>':
     empty('No submissions yet','Open a task to see the instructions, materials and reward.',link(tabPath('tasks'),'Explore tasks')));

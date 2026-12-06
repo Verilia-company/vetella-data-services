@@ -1,3 +1,4 @@
+import {enableSharing,shareButton} from './share-link.js';
 import {authPath,currentPage} from './auth-route.js';
 import {api,refreshWorkspace} from './workspace-cloud.js';
 import {courses, owns, money, suspended} from './commerce.js';
@@ -24,6 +25,7 @@ const catalog=courses(Boolean(draft));
 const course=catalog.find(c=>c.id===id);
 const root=host??staticRoot;
 const signInUrl=authPath(currentPage());
+enableSharing(document);
 function checkout() {
   const purchased=owns(user?.email,id);
   const unavailable=user?.paused || suspended(user?.email) || !course?.published && !purchased || !course || course.draftOnly;
@@ -40,7 +42,8 @@ function checkout() {
     '<p>Includes written lessons, the practical assignment and all course assessments.</p>'+
     (user?.role==='contributor'?'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><button type="button" class="button primary" data-buy>Place order · '+money(course.price)+'</button>':
       (user?.role==='client'?'<p>Course purchases use a contributor account.</p><a class="button primary" href="'+signInUrl+'">Switch workspace account</a>':'<a class="button primary" href="'+signInUrl+'">Sign in to enrol</a>'))+
-    '<p class="enrol-note">We confirm payment before opening paid course access.</p><p role="status"></p></section>';
+    '<p class="enrol-note">We confirm payment before opening paid course access.</p><p role="status"></p>'+
+    (course.published?shareButton('course',course.title,coursePath(id)):'')+'</section>';
   root.querySelector('[data-discount]')?.addEventListener('submit',async event=>{
     event.preventDefault();
     const status=root.querySelector('[role=status]');
@@ -88,6 +91,11 @@ function catalogueCards() {
     const label=document.createElement('strong');
     label.className='academy-price';label.textContent=owns(user?.email,item.id)?'Purchased':item.price?money(item.price):'Free';
     link.before(label);
+    const actions=document.createElement('div');
+    actions.className='actions';
+    link.before(actions);
+    actions.append(link);
+    actions.insertAdjacentHTML('beforeend',shareButton('course',item.title,coursePath(item.id)));
   }
 }
 async function start() {
@@ -101,6 +109,8 @@ async function start() {
     if(doc) {
       const shell=document.createElement('div');
       shell.innerHTML=coursePage(doc);
+      if(!draft && course.published)
+        shell.querySelector('#course-intro .course-facts').insertAdjacentHTML('afterend',shareButton('course',course.title,coursePath(id)));
       root.replaceWith(shell);
       shell.querySelector('[data-practice-download]')?.addEventListener('click',async()=>{
         const {downloadCSV}=await import('./workspace-data.js');
