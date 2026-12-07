@@ -217,7 +217,7 @@ app.addEventListener('submit',async event=>{
   app.inert=true;
   try {
     if(kind==='admin-invite'){
-      const email=input.address,status=form.querySelector('[data-invite-status]'),share=form.querySelector('[data-invite-share]');
+      const email=input.address,panel=form.closest('.work-row'),status=panel.querySelector('[data-invite-status]'),share=panel.querySelector('[data-invite-share]');
       const result=await rpc('studio_invite',{address:email});
       if(result==='already_admin')status.textContent=email+' is already an administrator.';
       else {
