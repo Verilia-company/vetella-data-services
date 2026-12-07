@@ -6,6 +6,7 @@ import {inboxMarkup,openInbox} from './workspace-inbox.js';
 import {workspaceShell} from './workspace-shell.js';
 import {profileView} from './workspace-profile.js';
 import {api,change,signOut} from './workspace-cloud.js';
+import {rpc} from './studio-cloud.js';
 import {authPath,currentPage} from './auth-route.js';
 import {discussionMarkup,enableDiscussions} from './task-discussion.js';
 import {byTaskCurrency,submissionLimit,submissionWindow,taskCurrency,taskMoney} from './task-terms.js';
@@ -215,6 +216,18 @@ app.addEventListener('submit',async event=>{
   if(kind==='task' && input.id)input.expected=tasks().find(t=>t.id===input.id)?.updated;
   app.inert=true;
   try {
+    if(kind==='admin-invite'){
+      const email=input.address,status=form.querySelector('[data-invite-status]'),share=form.querySelector('[data-invite-share]');
+      const result=await rpc('studio_invite',{address:email});
+      if(result==='already_admin')status.textContent=email+' is already an administrator.';
+      else {
+        status.textContent='Invitation ready for '+email+'. Send the email to share the sign-in link.';
+        share.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Vetella Course Studio invitation')+
+          '&body='+encodeURIComponent('You are invited to administer Vetella Course Studio. Sign in with '+email+' and accept your invitation at '+location.origin+'/course-studio');
+        share.hidden=false;
+      }
+      return;
+    }
     const result=await change(kind,input);
     if(kind==='deliver'){sessionStorage.removeItem(draftKey(getSession().email,input.task,input.submission));openTask=input.task;}
     if(kind==='client-project')sessionStorage.removeItem(briefDraftKey);

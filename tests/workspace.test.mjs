@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stateFor,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
+import {operations} from '../public/assets/operations.js';
 import {payoutTotals} from '../public/assets/workspace-data.js';
 import {approvedBilling,byTaskCurrency,submissionWindow,taskCurrency,taskFinancials,taskMoney} from '../public/assets/task-terms.js';
 const m='member@example.test',c='client@example.test',a='ops@example.test';
@@ -11,6 +12,13 @@ function fixture(email,role,rows=[],extra={}) {
  return stateFor({identity,rows:[...base,...rows],editions:{},...extra});
 }
 const run=(s,a,i={})=>withState(s,()=>perform(s,a,i));
+test('admin user management includes an administrator invitation form',()=>{
+ const admin=fixture(a,'admin');
+ const html=withState(admin,()=>operations('Users',[]));
+ assert.match(html,/data-form="admin-invite"/);
+ assert.match(html,/Google account email/);
+ assert.match(html,/data-invite-share hidden/);
+});
 test('registration binds verified Google identity and accepts only workspace roles',()=>{
  const s=fixture(m,'new');assert.throws(()=>run(s,'onboard',{name:'Alice',role:'admin'}));
  run(s,'onboard',{name:'Alice',email:a,role:'contributor'});

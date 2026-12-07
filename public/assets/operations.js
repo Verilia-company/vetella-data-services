@@ -52,7 +52,10 @@ function courseManagement() {
     listing(items,{title:'courses',filters:['Published','Draft'],placeholder:'Course title or specialty'});
 }
 function directory() {
-  return listing(people().map(p=>{
+  const invite='<section class="work-row"><h2>Invite an administrator</h2><form data-form="admin-invite">'+
+    field('address','Google account email','','type="email" required maxlength="254" autocomplete="email"')+
+    submit('Create invitation')+'</form><p data-invite-status role="status"></p><a data-invite-share hidden>Send invitation by email</a></section>';
+  return invite+listing(people().map(p=>{
     const state=suspended(p.email)?'Paused':'Active';
     const started=Object.keys(readLocal('vetella-academy-progress-v1:'+p.email,{})).length;
     const works=entries().filter(s=>s.email===p.email);
