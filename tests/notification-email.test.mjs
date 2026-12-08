@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {sendCommittedNotificationEmails} from '../server/notification-email.mjs';
+import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 
 const notice={email:'contributor@example.test',title:'Task assigned',detail:'Voice collection',link:'/workspace/tasks?item=voice'};
 const row=(id,body=notice)=>['notification',id,body.email,body];
@@ -19,4 +19,22 @@ test('email delivery selects transactional notices and retries with the same ide
   assert.deepEqual(requests[0].config.headers,requests[1].config.headers);
   assert.deepEqual(JSON.parse(requests[1].config.body).to,[notice.email]);
   assert.match(JSON.parse(requests[1].config.body).text,/https:\/\/vetelladata\.com\/workspace\/tasks\?item=voice/);
+});
+
+test('administrator invitations send a direct email to the normalized address',async()=>{
+  let request;
+  const result=await sendAdminInvitationEmail(' Invitee@Example.test ',{apiKey:'fixture',send:async(url,config)=>{
+    request={url,config};return Response.json({id:'invite-email-1'});
+  }});
+  assert.deepEqual(result,{emailId:'invite-email-1'});
+  assert.equal(request.url,'https://api.resend.com/emails');
+  assert.deepEqual(JSON.parse(request.config.body).to,['invitee@example.test']);
+  assert.match(JSON.parse(request.config.body).text,/https:\/\/vetella-data-services\.vercel\.app\/course-studio/);
+});
+
+test('administrator invitation delivery fails clearly when email is not configured',async()=>{
+  let called=false;
+  const result=await sendAdminInvitationEmail('invitee@example.test',{apiKey:'',send:async()=>{called=true;}});
+  assert.deepEqual(result,{error:'email_not_configured'});
+  assert.equal(called,false);
 });

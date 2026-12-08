@@ -17,7 +17,8 @@ test('admin user management includes an administrator invitation form',()=>{
  const html=withState(admin,()=>operations('Users',[]));
  assert.match(html,/data-form="admin-invite"/);
  assert.match(html,/Google account email/);
- assert.match(html,/data-invite-share hidden/);
+ assert.match(html,/Send invitation/);
+ assert.doesNotMatch(html,/data-invite-share|Create invitation/);
 });
 test('registration binds verified Google identity and accepts only workspace roles',()=>{
  const s=fixture(m,'new');assert.throws(()=>run(s,'onboard',{name:'Alice',role:'admin'}));

@@ -1,4 +1,4 @@
-import {sendCommittedNotificationEmails} from '../server/notification-email.mjs';
+import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
 import {createHmac} from 'node:crypto';
 import {stateFor,withState,flatten,changes,snapshot} from '../server/state.mjs';
@@ -25,6 +25,25 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>150000||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='admin-invite'){
+   const address=typeof body.input.address==='string'?body.input.address.trim().toLowerCase():'';
+   if(address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return res.status(400).json({error:'Enter a valid email address.'});
+   const inviteResponse=await fetch(endpoint+'studio_invite',{method:'POST',headers:{Authorization:token,'Content-Type':'application/json'},
+     body:JSON.stringify({address}),signal:AbortSignal.timeout(15000)});
+   const invitation=await inviteResponse.json();
+   if(!inviteResponse.ok){
+     const denied=inviteResponse.status===401||inviteResponse.status===403||invitation.code==='42501';
+     return res.status(denied?403:503).json({error:denied?'Only an accepted administrator can send invitations.':'Could not create the administrator invitation.'});
+   }
+   if(invitation==='already_admin')return res.status(200).json({status:'already_admin'});
+   const delivery=await sendAdminInvitationEmail(address);
+   if(delivery.error){
+     console.error('Administrator invitation email failed',delivery.error);
+     return res.status(503).json({error:delivery.error==='email_not_configured'?
+       'The invitation is created, but email delivery is not configured.':'The invitation is created, but its email could not be sent. Retry to send it again.'});
+   }
+   return res.status(200).json({status:'sent'});
+ }
  if(body.action==='notifications'){
    const state=stateFor(await database('workspace_load',token,{}));
    return res.status(200).json(withState(state,()=>notificationInbox(state)));

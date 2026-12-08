@@ -6,7 +6,6 @@ import {inboxMarkup,openInbox} from './workspace-inbox.js';
 import {workspaceShell} from './workspace-shell.js';
 import {profileView} from './workspace-profile.js';
 import {api,change,signOut} from './workspace-cloud.js';
-import {rpc} from './studio-cloud.js';
 import {authPath,currentPage} from './auth-route.js';
 import {discussionMarkup,enableDiscussions} from './task-discussion.js';
 import {byTaskCurrency,submissionLimit,submissionWindow,taskCurrency,taskMoney} from './task-terms.js';
@@ -217,15 +216,9 @@ app.addEventListener('submit',async event=>{
   app.inert=true;
   try {
     if(kind==='admin-invite'){
-      const email=input.address,panel=form.closest('.work-row'),status=panel.querySelector('[data-invite-status]'),share=panel.querySelector('[data-invite-share]');
-      const result=await rpc('studio_invite',{address:email});
-      if(result==='already_admin')status.textContent=email+' is already an administrator.';
-      else {
-        status.textContent='Invitation ready for '+email+'. Send the email to share the sign-in link.';
-        share.href='mailto:'+encodeURIComponent(email)+'?subject='+encodeURIComponent('Vetella Course Studio invitation')+
-          '&body='+encodeURIComponent('You are invited to administer Vetella Course Studio. Sign in with '+email+' and accept your invitation at '+location.origin+'/course-studio');
-        share.hidden=false;
-      }
+      const email=input.address,status=form.closest('.work-row').querySelector('[data-invite-status]');
+      const result=await api('admin-invite',{address:email});
+      status.textContent=result.status==='already_admin'?email+' is already an administrator.':'Invitation email sent to '+email+'.';
       return;
     }
     const result=await change(kind,input);
@@ -238,7 +231,10 @@ app.addEventListener('submit',async event=>{
     message=({'start':result==='Pending'?'Application sent for review.':'Task started.','deliver':'Work submitted for review.','onboard':'Workspace created.','client-project':'Project brief submitted.','confirm-payment':'Payment recorded. Course access is active.','review':'Review saved.','payout':'Payout recorded.','profile':'Profile saved.','screen':'Eligibility decision saved.'})[kind]??'Changes saved.';
     if(kind==='onboard' && redirectToCourse())return;
     render();notify(message);
-  } catch(error){notify(error.message);}finally{app.inert=false;}
+  } catch(error){
+    if(kind==='admin-invite')form.closest('.work-row').querySelector('[data-invite-status]').textContent=error.message;
+    else notify(error.message);
+  }finally{app.inert=false;}
 });
 app.addEventListener('click',async event=>{
   const el=event.target.closest('[data-action]');

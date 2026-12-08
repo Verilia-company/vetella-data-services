@@ -34,3 +34,22 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
     }
   }));
 }
+
+export async function sendAdminInvitationEmail(email,{apiKey=process.env.RESEND_API_KEY,send=fetch}={}){
+  if(!apiKey)return {error:'email_not_configured'};
+  const recipient=typeof email==='string'?email.trim().toLowerCase():'';
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||recipient.length>254)return {error:'invalid_recipient'};
+  const body=JSON.stringify({
+    from:'Vetella Data <notifications@notify.vetelladata.com>',
+    to:[recipient],
+    subject:"You're invited to Vetella Course Studio",
+    text:'An administrator invited you to manage Vetella Course Studio. Sign in with '+recipient+' and accept your invitation at https://vetella-data-services.vercel.app/course-studio\n\nVetella AI Data Services'
+  });
+  try{
+    const response=await send('https://api.resend.com/emails',{method:'POST',headers:{
+      Authorization:'Bearer '+apiKey,'Content-Type':'application/json'
+    },body,signal:AbortSignal.timeout(5000)});
+    const result=await response.json();
+    return response.ok&&result.id?{emailId:result.id}:{error:'resend_'+response.status};
+  }catch{return {error:'resend_unreachable'};}
+}
