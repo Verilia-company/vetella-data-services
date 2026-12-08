@@ -43,12 +43,13 @@ test('task referrals survive onboarding and credit only approved referred-task w
   assert.equal(url.searchParams.get('item'),task.id);
   assert.ok(!path.includes(inviter));
   const ref=url.searchParams.get('ref');
-  assert.throws(()=>call(member,'onboard',{name:'Member',role:'contributor',ref:'x'+ref}),/invalid/);
-  assert.deepEqual(call(member,'onboard',{name:'Member',role:'contributor',ref}),{task:task.id});
+  const profile={name:'Member',role:'contributor',skill:'Speech and transcription',languages:'Luganda',availability:'Open to work',country:'Uganda',region:'Central'};
+  assert.throws(()=>call(member,'onboard',{...profile,ref:'x'+ref}),/invalid/);
+  assert.deepEqual(call(member,'onboard',{...profile,ref}),{task:task.id});
   assert.equal(view(inviter).referrals[0].status,'Signed up');
   assert.equal(view(member).referrals.length,0);
   assert.equal(view(member)['vetella-test-profiles'][0].referralOrigin,undefined);
-  assert.equal(call(member,'onboard',{name:'Member',role:'contributor',ref}),undefined);
+  assert.equal(call(member,'onboard',{...profile,ref}),undefined);
   assert.equal(view(inviter).referrals.length,1);
   call(member,'start',{id:task.id,answers:[{question:'Languages?',answer:'Private answer'}]});
   assert.equal(view(inviter).referrals[0].status,'Application pending');

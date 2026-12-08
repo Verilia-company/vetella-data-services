@@ -20,7 +20,13 @@ export function profileView(user) {
     (user.role==='contributor'?
       select('skill','Primary specialty',[['','Choose a specialty'],...specialties.map(value=>[value,value])],skill??'')+
       field('languages','Working languages',languages,'maxlength="160" placeholder="English, Luganda"')+
-      select('availability','Availability',[['','Choose availability'],['Open to work','Open to work'],['Limited','Limited availability'],['Unavailable','Unavailable']],availability??''):
+      select('availability','Availability',[['','Choose availability'],['Open to work','Open to work'],['Limited','Limited availability'],['Unavailable','Unavailable']],availability??'')+
+      field('country','Country',record?.country,'required maxlength="80" autocomplete="country-name"')+
+      field('region','State / province / region',record?.region,'required maxlength="100" autocomplete="address-level1" placeholder="State, province, district or region"')+
+      '<fieldset class="payment-details"><legend>Payment details (optional)</legend>'+
+      field('mobileMoneyNumber','Mobile money number',record?.mobileMoneyNumber,'type="tel" inputmode="tel" autocomplete="tel" maxlength="40"')+
+      field('paymentAccountName','Bank account name',record?.paymentAccountName,'autocomplete="off" maxlength="100"')+
+      field('paymentAccountNumber','Bank account number',record?.paymentAccountNumber,'inputmode="numeric" autocomplete="off" maxlength="60"')+'</fieldset>':
       (user.role==='client'?field('organisation','Organisation',organisation,'maxlength="100" autocomplete="organization"'):'')+
       field('jobTitle','Job title',jobTitle,'maxlength="100" autocomplete="organization-title"'))+
     submit('Save profile')+'</form></section>'+

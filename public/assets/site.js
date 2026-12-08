@@ -1,3 +1,5 @@
+import './theme.js';
+
 const filters = document.querySelectorAll('.catalog-controls [data-filter]');
 filters.forEach(button => button.addEventListener('click', () => {
   filters.forEach(item => item.setAttribute('aria-pressed', String(item === button)));

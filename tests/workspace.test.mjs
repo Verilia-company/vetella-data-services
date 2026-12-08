@@ -22,8 +22,16 @@ test('admin user management includes an administrator invitation form',()=>{
 });
 test('registration binds verified Google identity and accepts only workspace roles',()=>{
  const s=fixture(m,'new');assert.throws(()=>run(s,'onboard',{name:'Alice',role:'admin'}));
- run(s,'onboard',{name:'Alice',email:a,role:'contributor'});
+ assert.throws(()=>run(s,'onboard',{name:'Alice',role:'contributor'}),/required fields/);
+ run(s,'onboard',{name:' Alice ',role:'contributor',skill:'Speech and transcription',languages:' Luganda, English ',availability:'Open to work',country:' Uganda ',region:' Central ',mobileMoneyNumber:' +256700123456 ',paymentAccountName:' Alice Example ',paymentAccountNumber:' 001234500 '});
  assert.equal(s.data['vetella-test-profiles'][0].email,m);
+ assert.deepEqual(s.data['vetella-test-profiles'][0],{name:'Alice',email:m,role:'contributor',skill:'Speech and transcription',languages:'Luganda, English',availability:'Open to work',country:'Uganda',region:'Central',mobileMoneyNumber:'+256700123456',paymentAccountName:'Alice Example',paymentAccountNumber:'001234500'});
+ const withoutPayment=fixture('optional@example.test','new');
+ run(withoutPayment,'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',country:'Uganda',region:'Central'});
+ assert.equal(withoutPayment.data['vetella-test-profiles'][0].paymentAccountNumber,'');
+ assert.throws(()=>run(fixture('no-country@example.test','new'),'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',region:'Central'}),/required fields/);
+ assert.throws(()=>run(fixture('no-region@example.test','new'),'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',country:'Uganda'}),/required fields/);
+ assert.throws(()=>run(fixture(m,'new'),'onboard',{name:'Alice',role:'contributor',skill:'Image annotation',languages:'English',availability:'Ready'}),/valid availability/);
  assert.throws(()=>run(fixture(null),'profile',{name:'X'}));assert.throws(()=>run(fixture(m,'contributor',[],{paused:true}),'progress',{}));
 });
 test('only published, accessible course content reaches learners and quiz keys stay on the server',()=>{
@@ -67,7 +75,7 @@ test('private reviewer keys and discount codes stay out of member snapshots',()=
  const view=run(s,'snapshot');assert.equal(view.data['vetella-competency-reviews-v1'][0].rounds[0].reference,undefined);assert.equal(view.data['vetella-discounts'],undefined);assert.equal(x.rounds[0].reference,'private');
 });
 test('database changes include only touched records with correct ownership',()=>{
- const s=fixture(m,'contributor');const before=flatten(structuredClone(s.data));run(s,'profile',{name:'New name'});const diff=changes(before,flatten(s.data));assert.equal(diff.length,1);assert.deepEqual(diff[0].slice(0,3),['profile',m,m]);
+ const s=fixture(m,'contributor');const before=flatten(structuredClone(s.data));run(s,'profile',{name:'New name',country:'Uganda',region:'Central'});const diff=changes(before,flatten(s.data));assert.equal(diff.length,1);assert.deepEqual(diff[0].slice(0,3),['profile',m,m]);
 });
 
 test('all entry points preserve only recognized local return destinations',async()=>{
@@ -236,9 +244,9 @@ test('billing counts once per task across contributors or separately per submiss
 
 test('workspace profiles save within their authenticated role and cannot change account ownership',()=>{
  const contributor=fixture(m,'contributor');
- run(contributor,'profile',{name:' Updated Contributor ',skill:'Dataset QA',languages:'English, Luganda',availability:'Limited',email:a,role:'admin'});
+ run(contributor,'profile',{name:' Updated Contributor ',skill:'Dataset QA',languages:'English, Luganda',availability:'Limited',country:'Uganda',region:'Kampala',mobileMoneyNumber:'+256700000000',paymentAccountName:'Updated Contributor',paymentAccountNumber:'000400',email:a,role:'admin'});
  const memberRows=flatten(contributor.data);
- assert.deepEqual(memberRows.get('profile\n'+m),['profile',m,m,{email:m,name:'Updated Contributor',role:'contributor',skill:'Dataset QA',languages:'English, Luganda',availability:'Limited'}]);
+ assert.deepEqual(memberRows.get('profile\n'+m),['profile',m,m,{email:m,name:'Updated Contributor',role:'contributor',skill:'Dataset QA',languages:'English, Luganda',availability:'Limited',country:'Uganda',region:'Kampala',mobileMoneyNumber:'+256700000000',paymentAccountName:'Updated Contributor',paymentAccountNumber:'000400'}]);
  assert.equal(memberRows.has('profile\n'+a),false);
  assert.throws(()=>run(contributor,'profile',{name:'Changed',availability:'Bad value'}),/valid availability/);
 

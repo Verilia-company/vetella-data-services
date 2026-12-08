@@ -1,6 +1,7 @@
 import {esc,tabPath} from './workspace-ui.js';
 import {bell} from './workspace-inbox.js';
 import {initials,roleLabels} from './workspace-profile.js';
+import {themeButtonMarkup,themeLogoPath} from './theme.js';
 
 const primaryTabs={
   admin:[['overview','Home','home'],['tasks','Tasks','tasks'],['reviews','Reviews','reviews']],
@@ -8,7 +9,7 @@ const primaryTabs={
   contributor:[['overview','Home','home'],['tasks','Tasks','tasks'],['learning','Learning','learning']]
 };
 const icon=name=>'<span class="workspace-icon icon-'+name+'" aria-hidden="true"></span>';
-const brand='<a class="workspace-brand" href="/workspace" aria-label="Vetella workspace"><img src="/assets/vetella-logo.svg" width="116" height="46" alt=""></a>';
+const brand='<a class="workspace-brand" href="/workspace" aria-label="Vetella workspace"><img src="'+themeLogoPath()+'" width="116" height="46" alt=""></a>';
 const current=(tab,active)=>tab===active?' aria-current="page"':'';
 
 function navigation(tabs,active,label) {
@@ -29,7 +30,7 @@ export function workspaceShell({user,tabs,tab,title,message,content,unread}) {
   return '<div class="workspace-shell"><aside class="workspace-side">'+brand+
     navigation(tabs,tab,'Workspace sections')+'<div class="side-foot">'+workspaceLinks(user.role)+'</div></aside>'+
     '<header class="workspace-topbar"><div class="workspace-topbar-brand">'+brand+'</div>'+
-    '<div class="workspace-header-actions">'+bell(unread,tab==='notifications')+
+    '<div class="workspace-header-actions">'+themeButtonMarkup('workspace-theme-toggle')+bell(unread,tab==='notifications')+
     '<a class="profile-avatar workspace-avatar" href="'+tabPath('profile')+'" aria-label="My profile"'+current('profile',tab)+'>'+esc(initials(user.name))+'</a></div></header>'+
     '<div class="workspace-main"><div class="workspace-head"><p class="eyebrow">'+esc(roleLabels[user.role])+'</p>'+
     '<h1 tabindex="-1">'+esc(title)+'</h1></div><p role="status" class="workspace-status" tabindex="-1">'+esc(message)+'</p>'+

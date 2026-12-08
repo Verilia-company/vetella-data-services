@@ -3,6 +3,8 @@ import {api,signIn,workspaceSnapshot} from './workspace-cloud.js';
 import {emailAuth} from './email-auth.js';
 import {startOneTap,stopOneTap} from './google-one-tap.js';
 import {authPath,destination} from './auth-route.js';
+import {skillTypes} from './workspace-data.js';
+import {esc} from './workspace-ui.js';
 const params=new URLSearchParams(location.search);
 const next=destination(params.get('next'),location.origin);
 const target=new URL(next,location.origin);
@@ -12,9 +14,35 @@ const joining=target.pathname==='/workspace' && target.searchParams.get('join')=
 const controls=document.querySelector('#auth-controls'),status=document.querySelector('.auth-status');
 const title=document.querySelector('#auth-title'),description=document.querySelector('#auth-description');
 const alternate='<button class="alternate" type="button" data-switch>Use another account</button>';
+function onboardingForm({name='',role='contributor',roleChoice=true,button='Create workspace'}={}){
+ const workspace=roleChoice?'<label>Workspace<select name="role"><option value="contributor"'+(role==='contributor'?' selected':'')+'>Contributor</option><option value="client"'+(role==='client'?' selected':'')+'>Client</option></select></label>':'<input type="hidden" name="role" value="contributor">';
+ return '<form data-onboard><label>Full name<input name="name" value="'+esc(name)+'" autocomplete="name" required maxlength="80"></label>'+workspace+
+  '<fieldset class="contributor-onboarding" data-contributor-fields><legend>Contributor profile</legend>'+
+  '<label>Primary specialty<select name="skill"><option value="">Choose a specialty</option>'+skillTypes.map(skill=>'<option value="'+skill+'">'+skill+'</option>').join('')+'</select></label>'+
+  '<label>Working languages<input name="languages" maxlength="160" placeholder="English, Luganda"></label>'+
+  '<label>Availability<select name="availability"><option value="">Choose availability</option><option value="Open to work">Open to work</option><option value="Limited">Limited availability</option><option value="Unavailable">Unavailable</option></select></label>'+
+  '<label>Country<input name="country" autocomplete="country-name" maxlength="80"></label>'+
+  '<label>State / province / region<input name="region" autocomplete="address-level1" maxlength="100" placeholder="State, province, district or region"></label>'+
+  '<fieldset class="payment-details"><legend>Payment details (optional)</legend>'+
+  '<label>Mobile money number<input name="mobileMoneyNumber" data-optional type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></label>'+
+  '<label>Bank account name<input name="paymentAccountName" data-optional autocomplete="off" maxlength="100"></label>'+
+  '<label>Bank account number<input name="paymentAccountNumber" data-optional inputmode="numeric" autocomplete="off" maxlength="60"></label>'+
+  '</fieldset>'+
+   '</fieldset><button class="button primary">'+button+'</button></form>';
+}
 let generation=0;
 function show(heading,text,html){
  title.textContent=heading;description.textContent=text;controls.innerHTML=html;status.textContent='';document.title=heading+' | Vetella';
+ const form=controls.querySelector('[data-onboard]');
+ if(form){
+   const roleField=form.elements.namedItem('role'),fields=form.querySelector('[data-contributor-fields]');
+   const sync=()=>{
+     const contributor=!roleField||roleField.value==='contributor';
+     fields.hidden=!contributor;
+    fields.querySelectorAll('input,select').forEach(input=>{input.disabled=!contributor;input.required=contributor&&!input.hasAttribute('data-optional');});
+   };
+   roleField?.addEventListener('change',sync);sync();
+ }
 }
 const email=emailAuth(controls,show,status,resume,new URL(authPath(next),location.origin).href);
 function login(){
@@ -45,26 +73,21 @@ async function resume(){
    show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to Course Studio.','<a href="/workspace">Open my workspace</a>'+alternate);return;
  }
  if(referral && user.role==='new'){
-   show('Join the referred task','Create a contributor profile to open the task and check its eligibility requirements.',
-     '<form data-onboard><label>Full name<input name="name" autocomplete="name" required maxlength="80"></label><input type="hidden" name="role" value="contributor"><button class="button primary">Open the task</button></form>'+
+   show('Join the referred task','Complete your contributor profile to open the task and check its eligibility requirements.',
+     onboardingForm({name:user.name,roleChoice:false,button:'Open the task'})+
      '<a href="'+authPath(referralTarget(target.searchParams.get('item')??''))+'">Continue without referral</a>'+alternate);
-   controls.querySelector('[name=name]').value=user.name??'';
    return;
  }
  if(joining){
    if(user.role==='new'){
-     if(!user.name?.trim()){
-       show('Finish your contributor profile','Enter your name to open your workspace.','<form data-onboard><label>Full name<input name="name" autocomplete="name" required maxlength="80"></label><input type="hidden" name="role" value="contributor"><button class="button primary">Open my workspace</button></form>'+alternate);
-       return;
-     }
-     await api('onboard',{name:user.name.trim().slice(0,80),role:'contributor'},session);
-     location.replace('/workspace?welcome=contributor');
+     show('Finish your contributor profile','Add your specialty, working languages, and availability to set up your workspace.',
+       onboardingForm({name:user.name,roleChoice:false,button:'Create contributor profile'})+alternate);
    }else location.replace('/workspace');
    return;
  }
  if(user.role==='new'){
-   show('Create your workspace','Signed in as '+user.email+'. Choose how you’ll use Vetella.','<form data-onboard><label>Full name<input name="name" autocomplete="name" required maxlength="80"></label><label>Workspace<select name="role"><option value="contributor">Contributor</option><option value="client">Client</option></select></label><button class="button primary">Create workspace</button></form>'+alternate);
-   controls.querySelector('[name=name]').value=user.name??'';controls.querySelector('[name=role]').value=target.searchParams.get('area')==='client'?'client':'contributor';return;
+   const role=target.searchParams.get('area')==='client'?'client':'contributor';
+   show('Create your workspace','Signed in as '+user.email+'. Choose how you’ll use Vetella.',onboardingForm({name:user.name,role})+alternate);return;
  }
  if(target.pathname.startsWith('/academy/') && user.role==='client'){
    show('Contributor account required','Courses use a contributor workspace. You are signed in as '+user.email+'.','<a href="/workspace">Open my client workspace</a>'+alternate);return;

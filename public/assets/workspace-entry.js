@@ -1,3 +1,4 @@
+import './theme.js';
 import {auth} from './studio-cloud.js';
 import {refreshWorkspace} from './workspace-cloud.js';
 import {authPath,currentPage} from './auth-route.js';

@@ -60,7 +60,9 @@ function directory() {
     const started=Object.keys(readLocal('vetella-academy-progress-v1:'+p.email,{})).length;
     const works=entries().filter(s=>s.email===p.email);
     const fields=p.role==='client'?[['Organisation',p.organisation],['Job title',p.jobTitle]]:
-      [['Specialty',p.skill],['Languages',p.languages],['Availability',p.availability]];
+      [['Specialty',p.skill],['Languages',p.languages],['Availability',p.availability],
+        ['Country',p.country],['State / province / region',p.region],
+        ['Mobile money number',p.mobileMoneyNumber],['Bank account name',p.paymentAccountName],['Bank account number',p.paymentAccountNumber]];
     return {search:[p.name,p.email,...fields.map(([,value])=>value)].join(' '),state,html:'<div class="row-top"><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.email)+' · '+(p.role==='client'?'Client':'Contributor')+'</p></div>'+status(state)+'</div>'+
       (p.role==='client'?'<p>'+projects().filter(item=>item.owner===p.email).length+' projects</p>':'<p>'+started+' courses started · '+works.length+' submissions</p>')+'<details><summary>Profile and account access</summary><dl class="work-definition">'+
       fields.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+esc(v||'Not supplied')+'</dd></div>').join('')+'</dl>'+

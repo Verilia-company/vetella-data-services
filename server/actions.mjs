@@ -188,6 +188,17 @@ export function perform(state,a,i){
    if(u.role!=='new')return;
    if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
    const member={name:required(i.name,1,80),email:u.email,role:i.role};
+   if(i.role==='contributor'){
+     member.skill=required(i.skill,1,80);
+     member.languages=required(i.languages,1,160);
+     member.availability=required(i.availability,1,32);
+     if(!['Open to work','Limited','Unavailable'].includes(member.availability))throw Error('Choose a valid availability.');
+    member.country=required(i.country,1,80);
+    member.region=required(i.region,1,100);
+    member.mobileMoneyNumber=optional(i.mobileMoneyNumber,40);
+    member.paymentAccountName=optional(i.paymentAccountName,100);
+    member.paymentAccountNumber=optional(i.paymentAccountNumber,60);
+   }
    const task=registerReferral(member,i.ref);
    people().push(member);
    if(task){syncReferral(member.email,task);return {task};}
@@ -209,7 +220,12 @@ export function perform(state,a,i){
    }
    const availability=optional(i.availability??own.availability);
    if(!['','Open to work','Limited','Unavailable'].includes(availability))throw Error('Choose a valid availability.');
-   Object.assign(own,{name,skill:optional(i.skill??own.skill,80),languages:optional(i.languages??own.languages,160),availability});
+   const country=required(i.country??own.country,1,80),region=required(i.region??own.region,1,100);
+   Object.assign(own,{name,skill:optional(i.skill??own.skill,80),languages:optional(i.languages??own.languages,160),availability,
+     country,region,
+     mobileMoneyNumber:optional(i.mobileMoneyNumber??own.mobileMoneyNumber,40),
+     paymentAccountName:optional(i.paymentAccountName??own.paymentAccountName,100),
+     paymentAccountNumber:optional(i.paymentAccountNumber??own.paymentAccountNumber,60)});
    return;
  }
  if(a==='project-update')return updateProject(i.id,Number(i.revision),i.next,i.note,i.deliverable);

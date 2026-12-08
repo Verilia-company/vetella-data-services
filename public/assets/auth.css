@@ -22,6 +22,21 @@
 }
 
 .auth-panel form,
+.auth-panel fieldset {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.auth-panel legend {
+  padding: 0 .35rem;
+  font-weight: 700;
+}
+
 .auth-panel label {
   display: grid;
   gap: .5rem;
@@ -29,6 +44,21 @@
 
 .auth-panel form {
   gap: 1rem;
+}
+
+.auth-panel fieldset {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.auth-panel legend {
+  padding: 0 .35rem;
+  font-weight: 700;
 }
 
 .auth-panel label {
