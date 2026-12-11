@@ -70,7 +70,15 @@ const data = {
   ["vetella-academy-progress-v1:" + email]: { foundations: { lessons: [0] } },
   notificationUnread: 0,
 };
-const community = [];
+const community = [
+  {
+    id: "welcome",
+    author: "Vetella operations",
+    admin: true,
+    date,
+    text: "Welcome to the community. What are you working on this week?",
+  },
+];
 const taskMessages = [
   {
     id: "one",
@@ -80,6 +88,21 @@ const taskMessages = [
     private: false,
   },
 ];
+const feeds = new Map([
+  ["@community", community],
+  ["speech", taskMessages],
+  [
+    "review",
+    [
+      {
+        id: "two",
+        author: "Alex",
+        text: "Can we review a second clip today?",
+        date,
+      },
+    ],
+  ],
+]);
 export async function workspaceSnapshot() {
   return {
     user: location.pathname.startsWith("/academy") ? null : person,
@@ -101,12 +124,30 @@ export async function api(action, input = {}) {
   }
   if (action === "notifications" || action === "notification-read")
     return inbox;
-  const messages = input.task==="@community"?community:taskMessages;
+  if (action === "chats")
+    return [
+      { id: "@community", title: "Community" },
+      ...jobs.filter(
+        (j) =>
+          person.role === "admin" ||
+          data["vetella-test-started:" + email].includes(j.id),
+      ),
+    ].map(({ id, title }) => {
+      const last = feeds.get(id)?.at(-1);
+      return {
+        tasks: [{ id, title }],
+        preview: last?.private ? "Private message" : last?.text,
+        date: last?.date,
+      };
+    });
+  if (!feeds.has(input.task)) feeds.set(input.task, []);
+  const messages = feeds.get(input.task);
   if (action === "discussion") return { messages, older: false };
   if (action === "discussion-post") {
     const parent = messages.find((m) => m.id === input.parent);
     messages.push({
       id: crypto.randomUUID(),
+      mine: true,
       author: person.name,
       date: new Date().toISOString(),
       text: input.text,

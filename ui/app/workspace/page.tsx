@@ -9,7 +9,6 @@ import {
   UserPlus,
   Link2,
   Coins,
-  Send,
   Folder,
   Mail,
   Ticket,
@@ -123,7 +122,9 @@ type Job = {
   limit: number;
   count: number;
 };
+import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  chatApi?: ChatApi;
   version: number;
   title: string;
   role: "contributor" | "admin" | "client";
@@ -305,7 +306,8 @@ function Dashboard({ data }: { data: Data }) {
           } as Record<string, string>
         )[section]
       : "";
-  const main = primary[role];
+  const main =
+    role === "client" ? primary[role] : [...primary[role], "community"];
   const selected = main.includes(section) ? section : "more";
   const navLabels: Record<string, string> = {
     overview: "Home",
@@ -313,6 +315,43 @@ function Dashboard({ data }: { data: Data }) {
     more: "More",
     profile: "Profile",
   };
+  const navigation = (
+    <nav
+      aria-label="Workspace"
+      className={
+        (main.length === 4 ? "grid-cols-5 " : "grid-cols-4 ") +
+        "fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-4xl border-t border-white/10 workspace-nav px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:rounded-t-3xl"
+      }
+    >
+      {[...main, "more"].map((key) => {
+        const Icon = icons[key];
+        const title = navLabels[key] || tabs[key];
+        return (
+          <a
+            href={path(key)}
+            key={title}
+            aria-current={selected === key ? "page" : undefined}
+            className={
+              "flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-semibold " +
+              (selected === key ? "bg-blue-400/15 text-lime" : "text-soft")
+            }
+          >
+            <Icon size={22} />
+            {title}
+          </a>
+        );
+      })}
+    </nav>
+  );
+  if (section === "community" && data.chatApi)
+    return (
+      <Chats
+        api={data.chatApi}
+        item={data.record}
+        admin={role === "admin"}
+        navigation={navigation}
+      />
+    );
   const selectedJob = data.jobs.find((j) => j.id === detail?.id);
   const { jobs, name, unread, learning, pending, balances } = data;
   const active = jobs.filter((j) => j.group === "Active");
@@ -460,62 +499,6 @@ function Dashboard({ data }: { data: Data }) {
               email={data.email}
             />
           )}
-          {section === "community" && (
-            <section
-              className="community work-row"
-              data-community=""
-              data-discussion="@community"
-            >
-              <div className="flex items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#cdf36b] text-[#102142]">
-                  <Users size={21} />
-                </span>
-                <div className="flex-1">
-                  <h2>Community chat</h2>
-                  <p className="text-xs">
-                    Contributors and admins · Your name is visible
-                  </p>
-                </div>
-                <div data-chat-page="" />
-              </div>
-              <p className="text-sm text-soft">
-                Keep client files and personal details out of chat.
-              </p>
-              <ol
-                className="discussion-messages"
-                data-chat-feed=""
-                aria-label="Community messages"
-                tabIndex={0}
-              />
-              <p
-                data-chat-status=""
-                className="text-xs empty:hidden"
-                aria-live="polite"
-              />
-              <form data-chat-form="">
-                <div data-chat-reply="" hidden />
-                <div className="flex items-end gap-2">
-                  <textarea
-                    className="flex-1"
-                    aria-label="Community message"
-                    name="text"
-                    maxLength={2000}
-                    required
-                    rows={2}
-                    placeholder="Write a message…"
-                  />
-                  <button
-                    type="submit"
-                    className="primary compact-action"
-                    aria-label="Send message"
-                    title="Send message"
-                  >
-                    <Send size={19} />
-                  </button>
-                </div>
-              </form>
-            </section>
-          )}
           {data.content && panel(data.content)}
         </div>
         {tab === "Home" && (
@@ -630,7 +613,9 @@ function Dashboard({ data }: { data: Data }) {
             {focus?.chat && (
               <a
                 className="flex items-center justify-center gap-2 min-h-12 mt-2 text-lime font-semibold text-sm"
-                href={taskUrl(focus) + "&discussion=1"}
+                href={
+                  "/workspace/community?item=" + encodeURIComponent(focus.id)
+                }
               >
                 <MessageCircle size={18} />
                 Chat
@@ -799,29 +784,7 @@ function Dashboard({ data }: { data: Data }) {
           </div>
         )}
       </main>
-      <nav
-        aria-label="Workspace"
-        className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-4xl grid-cols-4 border-t border-white/10 workspace-nav px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:rounded-t-3xl"
-      >
-        {[...main, "more"].map((key) => {
-          const Icon = icons[key];
-          const title = navLabels[key] || tabs[key];
-          return (
-            <a
-              href={path(key)}
-              key={title}
-              aria-current={selected === key ? "page" : undefined}
-              className={
-                "flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-semibold " +
-                (selected === key ? "bg-blue-400/15 text-lime" : "text-soft")
-              }
-            >
-              <Icon size={22} />
-              {title}
-            </a>
-          );
-        })}
-      </nav>
+      {navigation}
     </div>
   );
 }

@@ -25,7 +25,7 @@ import { skillTypes } from "./workspace-data.js";
 
 import { api, change, signOut } from "./workspace-cloud.js";
 import { authPath, currentPage } from "./auth-route.js";
-import { discussionMarkup, enableDiscussions } from "./task-discussion.js";
+
 import { submissionLimit, taskCurrency, taskMoney } from "./task-terms.js";
 import { taskAdministration } from "./task-operations.js";
 import { readiness, taskApplication } from "./task-readiness.js";
@@ -73,7 +73,7 @@ enableQuestionEditor(app);
 enableSharing(app);
 const adminTabs = {
   overview: "Overview",
-  community: "Community",
+  community: "Chats",
   projects: "Projects",
   tasks: "Tasks",
   reviews: "Reviews",
@@ -96,7 +96,7 @@ const clientTabs = {
 };
 const learnerTabs = {
   overview: "Overview",
-  community: "Community",
+  community: "Chats",
   tasks: "Tasks",
   learning: "My learning",
   certificates: "Certificates",
@@ -112,17 +112,13 @@ let editingTask = null,
   message = "",
   openTask = null,
   openedRecord = "";
-const openDiscussions = new Set();
-const loadDiscussion = enableDiscussions(app, (id, closed) =>
-  id ? openDiscussions.add(id) : openDiscussions.delete(closed),
-);
 const draftKey = (email, id, submission = "") =>
   "vetella-work-draft:" +
   email +
   ":" +
   id +
   (submission ? ":" + submission : "");
-function contribution(task, user, discussion) {
+function contribution(task, user) {
   if (!task || !canStart(task, user.email)) return null;
   const { id } = task,
     email = user.email,
@@ -158,7 +154,6 @@ function contribution(task, user, discussion) {
     remaining: active ? [] : readiness(task, email).remaining,
     approval: task.requiresApproval,
     questions: (task.questions ?? []).map(questionFields),
-    discussion: discussion || openDiscussions.has(id),
   };
 }
 function adminTasks(user) {
@@ -200,7 +195,10 @@ function adminTasks(user) {
           ),
       );
     const discussion = readLocal("taskDiscussionsEnabled", false)
-      ? discussionMarkup(task, true, openDiscussions.has(task.id))
+      ? link(
+          "/workspace/community?item=" + encodeURIComponent(task.id),
+          task.projectId ? "Project chat" : "Task chat",
+        )
       : "";
     const share =
       task.status === "published" && !task.assignee
@@ -302,13 +300,12 @@ function render() {
   const admin = user.role === "admin",
     learner = user.role === "contributor";
   const tabs = admin ? adminTabs : learner ? learnerTabs : clientTabs;
-  const { tab, path, record, discussion } = workspaceRoute(location, tabs);
+  const { tab, path, record } = workspaceRoute(location, tabs);
   if (location.pathname + location.search + location.hash !== path)
     history.replaceState(history.state, "", path);
   const focused = record && openedRecord !== tab + "/" + record;
   if (focused && tab === "tasks") {
     openTask = record;
-    if (discussion) openDiscussions.add(record);
   }
   const title =
     tab === "overview"
@@ -324,7 +321,6 @@ function render() {
       ? contribution(
           tasks().find((t) => t.id === record),
           user,
-          discussion,
         )
       : null;
   const person =
@@ -361,12 +357,11 @@ function render() {
     detail,
     person,
     skills,
+    chatApi: tab === "community" ? api : undefined,
     version: ++version,
     content: panel(user, tab, admin),
     message: missing ? "This task is unavailable for your account." : message,
   });
-  if (tab === "community")
-    loadDiscussion(app.querySelector("[data-community]"));
   prepareQuestionEditors(app);
   if (tab === "notifications") openInbox(app);
   if (focused) {
@@ -379,9 +374,7 @@ function render() {
       if (target.matches("details")) target.open = true;
       requestAnimationFrame(() => {
         if (target.isConnected) {
-          const chat = discussion && target.querySelector("[data-discussion]");
-          if (chat) chat.scrollIntoView({ block: "start" });
-          else if (!detail) target.scrollIntoView({ block: "center" });
+          if (!detail) target.scrollIntoView({ block: "center" });
         }
       });
     }

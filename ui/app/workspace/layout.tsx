@@ -1,3 +1,4 @@
+import "./chats.css";
 import "../theme.css";
 export const metadata = {
   manifest: "/workspace-manifest.json",

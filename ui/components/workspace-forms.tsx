@@ -1,11 +1,4 @@
-import {
-  RefreshCw,
-  MessageCircle,
-  Share2,
-  Link2,
-  ExternalLink,
-  Send,
-} from "lucide-react";
+import { MessageCircle, Share2, Link2, ExternalLink } from "lucide-react";
 type Question = {
   type: string;
   prompt: string;
@@ -35,7 +28,6 @@ export type Detail = {
   remaining: { title: string; url: string; label: string }[];
   approval: boolean;
   questions: Question[];
-  discussion: boolean;
 };
 type Summary = {
   skill: string;
@@ -124,50 +116,6 @@ function Apply({ task: t }: { task: Detail }) {
     </section>
   );
 }
-function Discussion({ task }: { task: Detail }) {
-  return (
-    <details
-      className="work-row task-discussion"
-      data-discussion={task.id}
-      open={task.discussion}
-    >
-      <summary>
-        <MessageCircle size={18} /> Workspace discussion
-      </summary>
-      <div className="discussion-body">
-        <p data-chat-status="" aria-live="polite" />
-        <div data-chat-page="">
-          <button
-            className="button outline"
-            data-chat-refresh=""
-            aria-label="Refresh messages"
-            title="Refresh messages"
-          >
-            <RefreshCw size={18} />
-          </button>
-        </div>
-        <ol className="discussion-messages" data-chat-feed="" />
-        <form data-chat-form="">
-          <div data-chat-reply="" hidden />
-          <label>
-            Message
-            <textarea name="text" required rows={3} maxLength={2000} />
-          </label>
-          <label data-chat-audience="">
-            Audience
-            <select name="visibility">
-              <option value="shared">Everyone in this discussion</option>
-              <option value="private">Only me and Vetella admins</option>
-            </select>
-          </label>
-          <button className="button primary" type="submit">
-            <Send size={17} /> Send
-          </button>
-        </form>
-      </div>
-    </details>
-  );
-}
 export function TaskDetail({
   task: t,
   job: j,
@@ -203,7 +151,14 @@ export function TaskDetail({
           </a>
         )}
       </div>
-      {j.chat && <Discussion task={t} />}
+      {j.chat && (
+        <a
+          className="button primary"
+          href={"/workspace/community?item=" + encodeURIComponent(t.id)}
+        >
+          <MessageCircle size={18} /> Open chat
+        </a>
+      )}
       {!t.active ? (
         <Apply task={t} />
       ) : (

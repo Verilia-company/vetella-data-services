@@ -42,6 +42,8 @@ test('route consolidation keeps record links and routes only to sections permitt
  assert.equal(resolve('/workspace#Learn'),'/workspace/learning');
  assert.equal(resolve('/workspace#More'),'/workspace/more');
  assert.equal(resolve('/workspace/tasks?item=abc&discussion=1'),'/workspace/tasks?item=abc&discussion=1');
+ assert.equal(resolve('/workspace/tasks?item=abc&discussion=1',{tasks:'Tasks',community:'Chats'}),'/workspace/community?item=abc');
+ assert.equal(resolve('/workspace/community?item=abc',{projects:'Projects'}),'/workspace');
  assert.equal(resolve('/workspace/users?item=123'),'/workspace');
  assert.equal(resolve('/workspace/users?item=123',{users:'Users'}),'/workspace/users?item=123');
  assert.equal(resolve('/workspace?course=foundations'),'/workspace?course=foundations');

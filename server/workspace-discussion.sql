@@ -75,7 +75,7 @@ begin
  end if;
 
  return (select jsonb_build_object('messages',coalesce(jsonb_agg(jsonb_build_object(
-   'id',page.id::text,'author',page.display_name,'admin',page.admin_author,
+   'id',page.id::text,'mine',page.author=actor,'author',page.display_name,'admin',page.admin_author,
    'private',page.recipient is not null,'parent',page.parent_id::text,
    'quote',page.quote,'text',page.message,'date',page.created_at
  ) order by page.id),'[]'::jsonb),'older',count(*)=50)

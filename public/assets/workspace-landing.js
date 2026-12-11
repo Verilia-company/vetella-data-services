@@ -17,6 +17,10 @@ export function workspaceRoute(url, tabs) {
   const query = new URLSearchParams(url.search);
   query.delete("ref");
   if (requested && tab !== requested) query.delete("item");
+  if (tab==="tasks" && query.get("item") && query.has("discussion") && Object.hasOwn(tabs,"community")) {
+    query.delete("discussion");
+    return {tab:"community",path:"/workspace/community?"+query,record:query.get("item")};
+  }
   const path =
     "/workspace" +
     (tab === "overview" ? "" : "/" + tab) +

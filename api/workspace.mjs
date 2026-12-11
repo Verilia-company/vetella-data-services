@@ -10,7 +10,7 @@ async function database(name,token,params){
  const response=await fetch(endpoint+name,{method:'POST',headers:{Authorization:token,'Content-Type':'application/json'},body:JSON.stringify({...params,service_key:process.env.WORKSPACE_SERVICE_KEY}),signal:AbortSignal.timeout(15000)});
  const body=await response.json();
  if(!response.ok){const conflict=body.code==='40001',rate=body.message?.startsWith('Too many enquiries');
- const discussionAccess=name==='workspace_discussion' && body.message==='Discussion access required';
+ const discussionAccess=['workspace_chats','workspace_discussion'].includes(name) && body.message==='Discussion access required';
  const discussionInput=name==='workspace_discussion' && body.code==='P0001';
  const error=Error(discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
  error.status=discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
@@ -54,6 +54,10 @@ export default async function handler(req,res){
    const state=stateFor(load);
    // Sign-in only needs the verified identity and onboarding status.
    return res.status(200).json(body.input.identityOnly===true?{user:state.user}:snapshot(state));
+ }
+ if(body.action==='chats'){
+   const rooms=await database('workspace_chats',token,{include_tasks:process.env.WORKSPACE_DISCUSSIONS==='enabled'});
+   return res.status(200).json(rooms);
  }
  if(body.action==='discussion' || body.action==='discussion-post'){
    const community=body.input.task==='@community';
