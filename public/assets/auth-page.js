@@ -4,7 +4,7 @@ import {api,signIn,workspaceSnapshot} from './workspace-cloud.js';
 import {emailAuth} from './email-auth.js';
 import {startOneTap,stopOneTap} from './google-one-tap.js';
 import {authPath,destination} from './auth-route.js';
-import {skillTypes} from './workspace-data.js';
+import {countries,languages,specialties} from './profile-options.js';
 import {esc} from './workspace-ui.js';
 const params=new URLSearchParams(location.search);
 const next=destination(params.get('next'),location.origin);
@@ -17,19 +17,15 @@ const title=document.querySelector('#auth-title'),description=document.querySele
 const alternate='<button class="alternate" type="button" data-switch>Use another account</button>';
 function onboardingForm({name='',role='contributor',roleChoice=true,button='Create workspace'}={}){
  const workspace=roleChoice?'<label>Workspace<select name="role"><option value="contributor"'+(role==='contributor'?' selected':'')+'>Contributor</option><option value="client"'+(role==='client'?' selected':'')+'>Client</option></select></label>':'<input type="hidden" name="role" value="contributor">';
- return '<form data-onboard><label>Full name<input name="name" value="'+esc(name)+'" autocomplete="name" required maxlength="80"></label>'+workspace+
-  '<fieldset class="contributor-onboarding" data-contributor-fields><legend>Contributor profile</legend>'+
-  '<label>Primary specialty<select name="skill"><option value="">Choose a specialty</option>'+skillTypes.map(skill=>'<option value="'+skill+'">'+skill+'</option>').join('')+'</select></label>'+
-  '<label>Working languages<input name="languages" maxlength="160" placeholder="English, Luganda"></label>'+
-  '<label>Availability<select name="availability"><option value="">Choose availability</option><option value="Open to work">Open to work</option><option value="Limited">Limited availability</option><option value="Unavailable">Unavailable</option></select></label>'+
-  '<label>Country<input name="country" autocomplete="country-name" maxlength="80"></label>'+
-  '<label>State / province / region<input name="region" autocomplete="address-level1" maxlength="100" placeholder="State, province, district or region"></label>'+
-  '<fieldset class="payment-details"><legend>Payment details (optional)</legend>'+
-  '<label>Mobile money number<input name="mobileMoneyNumber" data-optional type="tel" inputmode="tel" autocomplete="tel" maxlength="40"></label>'+
-  '<label>Bank account name<input name="paymentAccountName" data-optional autocomplete="off" maxlength="100"></label>'+
-  '<label>Bank account number<input name="paymentAccountNumber" data-optional inputmode="numeric" autocomplete="off" maxlength="60"></label>'+
-  '</fieldset>'+
-   '</fieldset>'+consentFields()+'<button class="button primary">'+button+'</button></form>';
+ const pick=(key,label,options,auto='off')=>'<label>'+label+'<select required name="'+key+'" autocomplete="'+auto+'"><option value="">Select…</option>'+options.map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>';
+ return '<form data-onboard><div class="setup-meter"><span data-step>1 of 2 · Basics</span><progress max="2" value="1"></progress></div>'+
+  '<div data-basics><label>Full name<input name="name" value="'+esc(name)+'" autocomplete="name" required maxlength="80"></label>'+workspace+
+  '<div data-contributor-fields>'+pick('country','Country of residence',Object.keys(countries),'country-name')+
+  pick('languages','Primary working language',languages)+pick('skill','Primary specialty',specialties)+
+  '<small>You can add more languages and skills in your profile.</small></div>'+
+  '<button type="button" class="button primary" data-next>Continue →</button></div>'+
+  '<div data-consent hidden><button type="button" class="alternate" data-back>← Back</button>'+consentFields()+
+  '<button type="submit" class="button primary">'+button+'</button></div></form>';
 }
 let generation=0;
 function show(heading,text,html){
@@ -42,7 +38,18 @@ function show(heading,text,html){
      fields.hidden=!contributor;
     fields.querySelectorAll('input,select').forEach(input=>{input.disabled=!contributor;input.required=contributor&&!input.hasAttribute('data-optional');});
    };
-   roleField?.addEventListener('change',sync);sync();
+   const basics=form.querySelector('[data-basics]'),terms=form.querySelector('[data-consent]');
+   const step=next=>{
+     if(next&&!Array.from(basics.querySelectorAll('input,select')).every(field=>field.reportValidity()))return;
+     basics.hidden=next;terms.hidden=!next;
+     terms.querySelectorAll('input').forEach(field=>field.disabled=!next);
+     form.querySelector('[data-step]').textContent=next?'2 of 2 · Consent':'1 of 2 · Basics';
+     form.querySelector('progress').value=next?2:1;
+     if(next)form.scrollIntoView({block:'start'});
+   };
+   roleField?.addEventListener('change',sync);sync();step(false);
+   form.querySelector('[data-next]').onclick=()=>step(true);
+   form.querySelector('[data-back]').onclick=()=>step(false);
  }
 }
 const email=emailAuth(controls,show,status,resume,new URL(authPath(next),location.origin).href);
@@ -81,7 +88,7 @@ async function resume(){
  }
  if(joining){
    if(user.role==='new'){
-     show('Finish your contributor profile','Add your specialty, working languages, and availability to set up your workspace.',
+     show('Finish your contributor profile','Choose your country, language and specialty. You can finish the rest later.',
        onboardingForm({name:user.name,roleChoice:false,button:'Create contributor profile'})+alternate);
    }else location.replace('/workspace');
    return;
@@ -107,7 +114,7 @@ controls.addEventListener('click',async event=>{
 });
 controls.addEventListener('submit',async event=>{
  if(!event.target.hasAttribute('data-onboard'))return;
- event.preventDefault();const form=event.target,button=form.querySelector('button');button.disabled=true;
+ event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]');if(!form.querySelector('[data-basics]').hidden){form.querySelector('[data-next]').click();return;}button.disabled=true;
  try{const input=Object.fromEntries(new FormData(form));if(referral)input.ref=referral;const result=await api('onboard',input);if(result?.task)location.replace(referralTarget(result.task));else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
 });
 email.render(joining||referral?'signup':'signin');

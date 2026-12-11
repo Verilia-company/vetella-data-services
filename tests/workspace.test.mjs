@@ -1,3 +1,4 @@
+import {completion} from "../public/assets/profile-options.js";
 import {policyVersion} from '../public/assets/workspace-consent.js';
 const accepted={consent:policyVersion,dataPolicy:policyVersion,privacyPolicy:policyVersion};
 import test from 'node:test';
@@ -36,7 +37,10 @@ test('registration binds verified Google identity and accepts only workspace rol
  run(withoutPayment,'onboard',{...accepted,name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',country:'Uganda',region:'Central'});
  assert.equal(withoutPayment.data['vetella-test-profiles'][0].paymentAccountNumber,'');
  assert.throws(()=>run(fixture('no-country@example.test','new'),'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',region:'Central'}),/required fields/);
- assert.throws(()=>run(fixture('no-region@example.test','new'),'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',country:'Uganda'}),/required fields/);
+ const quick=fixture('quick@example.test','new');
+ run(quick,'onboard',{...accepted,name:'Member',role:'contributor',skill:'Image annotation',languages:'English',country:'Uganda'});
+ assert.equal(quick.data['vetella-test-profiles'][0].region,'');
+ assert.equal(quick.data['vetella-test-profiles'][0].availability,'');
  assert.throws(()=>run(fixture(m,'new'),'onboard',{name:'Alice',role:'contributor',skill:'Image annotation',languages:'English',availability:'Ready'}),/valid availability/);
  assert.throws(()=>run(fixture(null),'profile',{name:'X'}));assert.throws(()=>run(fixture(m,'contributor',[],{paused:true}),'progress',{}));
 });
@@ -341,4 +345,34 @@ test('new clients must accept all three current notices before a profile is save
  }
  run(state,'onboard',input);
  assert.equal(state.data['vetella-test-profiles'][0].agreements.version,policyVersion);
+});
+
+test('progressive contributor profile validates choices and completes without payment details',()=>{
+ const s=fixture(m,'contributor'),p=s.data['vetella-test-profiles'][0];
+ p.agreements={version:policyVersion};
+ const save=(section,input)=>run(s,'profile',{section,...input});
+ assert.throws(()=>save('basics',{name:'Alice',country:'Invalid'}),/listed option/);
+ save('basics',{name:'Alice',country:'Uganda',email:c,role:'admin',agreements:null});
+ assert.equal(p.email,m);
+ assert.equal(p.role,'contributor');
+ assert.equal(p.agreements.version,policyVersion);
+ assert.equal(completion(p).next.id,'location');
+ assert.throws(()=>save('location',{country:'Uganda',region:'California'}),/listed option/);
+ save('location',{country:'Uganda',region:'Kampala',city:'Kampala',contact:'Email'});
+ const lang={name:'Luganda',proficiency:'Basic'};
+ assert.throws(()=>save('languages',{languageRows:[lang,lang]}),/only once/);
+ save('languages',{languageRows:[lang,{name:'English',proficiency:'Basic'}]});
+ assert.equal(p.languages,'Luganda, English');
+ save('skills',{skillRows:[{name:'Image annotation',level:'Beginner',paid:'Yes'}]});
+ save('background',{education:'Primary',occupation:'Student',industry:'Healthcare',experience:'New to this field'});
+ assert.throws(()=>save('equipment',{devices:['Unknown']}),/listed option/);
+ save('equipment',{devices:['Android phone'],connection:'Mobile data',camera:'No camera',quiet:'Yes',microphone:'Built-in'});
+ save('schedule',{availability:'Limited',hours:'Under 5',days:['Mon'],shifts:['Morning'],start:'Immediately'});
+ assert.equal(completion(p).percent,100);
+ save('basics',{name:'Alice',country:'Kenya'});
+ assert.equal(p.region,'');
+ assert.equal(p.city,'');
+ assert.equal(completion(p).next.id,'location');
+ assert.throws(()=>save('location',{country:'Uganda',region:'Kampala'}),/country changed/);
+ assert.throws(()=>run(fixture(c,'client'),'profile',{section:'schedule',availability:'Unavailable'}));
 });

@@ -3,7 +3,7 @@ import {readLocal, writeLocal, getSession} from './contributor-state.js';
 export const tasksKey='vetella-test-tasks';
 const submissionsKey='vetella-task-submissions';
 export const profilesKey='vetella-test-profiles';
-export const skillTypes=['Image annotation','Video collection','Speech and transcription','Text annotation','Model evaluation','Dataset QA'];
+export {specialties as skillTypes} from './profile-options.js';
 export const tasks=()=>readLocal(tasksKey,[]);
 export const entries=()=>readLocal(submissionsKey,[]);
 export const progressStatuses=['In progress','Blocked','Ready to submit'];

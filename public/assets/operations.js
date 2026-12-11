@@ -61,7 +61,12 @@ function directory() {
     const works=entries().filter(s=>s.email===p.email);
     const fields=p.role==='client'?[['Organisation',p.organisation],['Job title',p.jobTitle]]:
       [['Specialty',p.skill],['Languages',p.languages],['Availability',p.availability],
-        ['Country',p.country],['State / province / region',p.region],
+        ['Country',p.country],['State / province / region',p.region],['City',p.city],['Contact',p.contact],['Phone',p.phone],
+        ['Language levels',p.languageRows?.map(x=>x.name+' · '+x.proficiency).join(', ')],
+        ['Skills',p.skillRows?.map(x=>x.name+' · '+x.level+' · Paid work '+x.paid).join(', ')],
+        ['Education',p.education],['Institution',p.institution],['Field',p.industry],['Occupation',p.occupation],['Experience',p.experience],
+        ['Devices',p.devices?.join(', ')],['Operating systems',p.systems?.join(', ')],['Internet',p.connection],['Camera',p.camera],['Microphone',p.microphone],['Quiet room',p.quiet],
+        ['Weekly hours',p.hours],['Days',p.days?.join(', ')],['Times',p.shifts?.join(', ')],['Earliest start',p.start],['Payout method',p.payout],
         ['Mobile money number',p.mobileMoneyNumber],['Bank account name',p.paymentAccountName],['Bank account number',p.paymentAccountNumber]];
     return {search:[p.name,p.email,...fields.map(([,value])=>value)].join(' '),state,html:'<div class="row-top"><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.email)+' · '+(p.role==='client'?'Client':'Contributor')+'</p></div>'+status(state)+'</div>'+
       (p.role==='client'?'<p>'+projects().filter(item=>item.owner===p.email).length+' projects</p>':'<p>'+started+' courses started · '+works.length+' submissions</p>')+'<details><summary>Profile and account access</summary><dl class="work-definition">'+

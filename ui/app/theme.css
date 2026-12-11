@@ -570,3 +570,124 @@ p {
   background: #cdf36b;
   color: #102142;
 }
+
+.profile-nudge {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+  background: var(--color-panel);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 2px 8px #1425480a;
+}
+.profile-ring {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 100%;
+  flex: none;
+}
+.profile-ring b {
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  background: var(--color-panel);
+  width: 45px;
+  height: 45px;
+  font-size: 13px;
+}
+.profile-nudge small,
+.workspace-content .profile-link small {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--color-soft);
+  font-weight: 400;
+  margin-top: 4px;
+}
+.profile-intro {
+  padding: 18px;
+  background: linear-gradient(130deg, #245deb, #15358a);
+  color: white;
+  border-radius: 20px;
+  margin-bottom: 10px;
+}
+.workspace-content .profile-intro p {
+  color: #deeaff;
+  margin: 4px 0 16px;
+}
+.workspace-content .profile-intro progress {
+  display: block;
+  width: 100%;
+  margin: 9px 0 18px;
+}
+.workspace-content .profile-intro button.primary {
+  color: #102142;
+  background: #cdf36b;
+  min-height: 44px;
+}
+.workspace-content button.profile-link {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 70px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 6px;
+  font-size: 1rem;
+}
+.profile-link > span {
+  flex: 1;
+}
+.profile-link > svg {
+  color: var(--accent);
+  flex: none;
+}
+.profile-editor > p {
+  margin-block: 6px 16px;
+}
+.workspace-content .profile-editor .profile-back {
+  padding-inline: 0;
+  border: 0;
+  color: var(--accent);
+}
+.profile-editor legend {
+  font-size: 1rem;
+  font-weight: 650;
+}
+.profile-entry {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.profile-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.workspace-content .profile-chips label {
+  display: flex;
+  align-items: center;
+  background: var(--navy);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 8px 11px;
+  cursor: pointer;
+}
+.workspace-content .profile-chips label:has(input:checked) {
+  background: #cdf36b;
+  color: #102142;
+  border-color: transparent;
+}
+.workspace-content .profile-chips input {
+  margin-right: 6px;
+  accent-color: #2452be;
+}
+.workspace-content .profile-summary [role="status"] {
+  color: var(--accent);
+  padding-block: 8px;
+}

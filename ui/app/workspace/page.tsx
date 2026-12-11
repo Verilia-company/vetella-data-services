@@ -137,7 +137,9 @@ type Data = {
   record?: string;
   detail?: Detail;
   person?: Record<string, string>;
-  skills: string[];
+  step?: string;
+  saveSection?: import("../../components/contributor-profile").Save;
+  progress?: { percent: number; next?: { id: string; title: string } };
   name: string;
   unread: number;
   balances: string[];
@@ -497,7 +499,8 @@ function Dashboard({ data }: { data: Data }) {
             <Profile
               person={person}
               role={role}
-              skills={data.skills}
+              saveSection={data.saveSection}
+              step={data.step}
               email={data.email}
             />
           )}
@@ -563,6 +566,29 @@ function Dashboard({ data }: { data: Data }) {
                 </a>
               </div>
             </section>
+            {data.progress?.next && (
+              <a
+                className="profile-nudge"
+                href={"/workspace/profile?step=" + data.progress.next.id}
+              >
+                <span
+                  className="profile-ring"
+                  style={{
+                    background:
+                      "conic-gradient(#245ce2 " +
+                      data.progress.percent +
+                      "%, #b1c2df44 0)",
+                  }}
+                >
+                  <b>{data.progress.percent}%</b>
+                </span>
+                <span className="flex-1">
+                  <strong>Complete your profile</strong>
+                  <small>Next · {data.progress.next.title}</small>
+                </span>
+                <ChevronRight size={19} />
+              </a>
+            )}
             <div className="mt-5 grid grid-cols-4 gap-1">
               {(
                 [

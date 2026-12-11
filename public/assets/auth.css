@@ -154,3 +154,11 @@
 }
 .auth-panel form[data-onboard] { padding:0; border:none; }
 .auth-panel .consent-fields small { overflow-wrap:anywhere; }
+.auth-panel [data-onboard] {scroll-margin-top:6rem}
+.auth-panel [data-onboard] [hidden]{display:none!important}
+.auth-panel :is([data-basics],[data-consent],[data-contributor-fields],.setup-meter){display:grid;gap:1rem;min-width:0}
+.auth-panel [data-onboard] label {min-width:0}
+.auth-panel [data-onboard] select {text-overflow:ellipsis;max-width:100%}
+.auth-panel [data-onboard] .primary {background:#cdf36b;color:#102142;border:0;min-height:48px}
+.auth-panel .setup-meter {font-weight:650;font-size:.86rem;gap:.5rem}
+.auth-panel .setup-meter progress {width:100%;height:8px;accent-color:#245ce2}

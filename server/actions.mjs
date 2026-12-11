@@ -1,3 +1,4 @@
+import {basics,profileSection} from './profile.mjs';
 import {agreements,policyVersion} from '../public/assets/workspace-consent.js';
 import {certificateProof,issueCertificate,ownedCertificate} from './certificates.mjs';
 import {creditReferral,inviteToTask,recordReferralPayout,registerReferral,syncReferral} from './referrals.mjs';
@@ -195,12 +196,10 @@ export function perform(state,a,i){
    if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
    const member={name:required(i.name,1,80),email:u.email,role:i.role};
    if(i.role==='contributor'){
-     member.skill=required(i.skill,1,80);
-     member.languages=required(i.languages,1,160);
-     member.availability=required(i.availability,1,32);
-     if(!['Open to work','Limited','Unavailable'].includes(member.availability))throw Error('Choose a valid availability.');
-    member.country=required(i.country,1,80);
-    member.region=required(i.region,1,100);
+     required(i.skill,1,80);required(i.languages,1,160);
+     if(i.availability&&!['Open to work','Limited','Unavailable'].includes(i.availability))throw Error('Choose a valid availability.');
+     required(i.country,1,80);
+     Object.assign(member,basics(i));
     member.mobileMoneyNumber=optional(i.mobileMoneyNumber,40);
     member.paymentAccountName=optional(i.paymentAccountName,100);
     member.paymentAccountNumber=optional(i.paymentAccountNumber,60);
@@ -211,6 +210,13 @@ export function perform(state,a,i){
    const task=registerReferral(member,i.ref);
    people().push(member);
    if(task){syncReferral(member.email,task);return {task};}
+   return;
+ }
+ if(a==='profile' && i.section){
+   role('contributor');
+   const own=profile(u.email);
+   if(!own)throw Error('Finish creating your workspace.');
+   Object.assign(own,profileSection(own,i));
    return;
  }
  if(a==='profile'){
@@ -229,9 +235,10 @@ export function perform(state,a,i){
    }
    const availability=optional(i.availability??own.availability);
    if(!['','Open to work','Limited','Unavailable'].includes(availability))throw Error('Choose a valid availability.');
-   const country=required(i.country??own.country,1,80),region=required(i.region??own.region,1,100);
-   Object.assign(own,{name,skill:optional(i.skill??own.skill,80),languages:optional(i.languages??own.languages,160),availability,
-     country,region,
+   const updated=basics({...own,...i,availability},own);
+   if(updated.skill!==own.skill)delete own.skillRows;
+   if(updated.languages!==own.languages)delete own.languageRows;
+   Object.assign(own,{name,...updated,
      mobileMoneyNumber:optional(i.mobileMoneyNumber??own.mobileMoneyNumber,40),
      paymentAccountName:optional(i.paymentAccountName??own.paymentAccountName,100),
      paymentAccountNumber:optional(i.paymentAccountNumber??own.paymentAccountNumber,60)});

@@ -271,15 +271,22 @@ export function TaskDetail({
     </div>
   );
 }
+import dynamic from "next/dynamic";
+import type { Contributor, Save } from "./contributor-profile";
+const ContributorProfile = dynamic(() => import("./contributor-profile"), {
+  loading: () => <p role="status">Opening profile…</p>,
+});
 export function Profile({
   person: p,
   role,
-  skills,
+  saveSection,
+  step,
   email,
 }: {
   person: Record<string, string>;
   role: string;
-  skills: string[];
+  saveSection?: Save;
+  step?: string;
   email: string;
 }) {
   const field = (
@@ -301,50 +308,25 @@ export function Profile({
   );
   return (
     <div className="work-rows">
-      <form className="work-row" data-form="profile">
-        <h2>Personal details</h2>
-        <p>{email}</p>
-        {field("name", "Full name", 80, true)}
-        {role === "contributor" ? (
-          <>
-            <label>
-              Primary specialty
-              <select name="skill" defaultValue={p.skill || ""}>
-                <option value="">Choose a specialty</option>
-                {skills.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            {field("languages", "Working languages", 160)}
-            <label>
-              Availability
-              <select defaultValue={p.availability || ""} name="availability">
-                <option value="">Choose availability</option>
-                <option>Open to work</option>
-                <option value="Limited">Limited availability</option>
-                <option>Unavailable</option>
-              </select>
-            </label>
-            {field("country", "Country", 80, true)}
-            {field("region", "State, province or region", 100, true)}
-            <fieldset>
-              <legend>Payment details (optional)</legend>
-              {field("mobileMoneyNumber", "Mobile money number", 40)}
-              {field("paymentAccountName", "Bank account name", 100)}
-              {field("paymentAccountNumber", "Bank account number", 60)}
-            </fieldset>
-          </>
-        ) : (
-          <>
-            {role === "client" && field("organisation", "Organisation", 100)}
-            {field("jobTitle", "Job title", 100)}
-          </>
-        )}
-        <button type="submit" className="button primary">
-          Save profile
-        </button>
-      </form>
+      {role === "contributor" && saveSection ? (
+        <ContributorProfile
+          person={p as Contributor}
+          email={email}
+          save={saveSection}
+          start={step}
+        />
+      ) : (
+        <form className="work-row" data-form="profile">
+          <h2>Personal details</h2>
+          <p>{email}</p>
+          {field("name", "Full name", 80, true)}
+          {role === "client" && field("organisation", "Organisation", 100)}
+          {field("jobTitle", "Job title", 100)}
+          <button type="submit" className="button primary">
+            Save profile
+          </button>
+        </form>
+      )}
       <div className="work-row work-row-actions">
         <button className="button outline" data-action="app-icon">
           App icon

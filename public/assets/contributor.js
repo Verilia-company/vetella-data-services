@@ -22,7 +22,7 @@ import { inboxMarkup, openInbox } from "./workspace-inbox.js";
 import { workspaceRoute } from "./workspace-landing.js";
 import { mobileView } from "./mobile-view.js";
 import { questionFields } from "./eligibility-questions.js";
-import { skillTypes } from "./workspace-data.js";
+import { completion } from "./profile-options.js";
 
 import { api, change, signOut } from "./workspace-cloud.js";
 import { authPath, currentPage } from "./auth-route.js";
@@ -330,15 +330,6 @@ function render() {
           ? readLocal("staffProfiles", []).find((p) => p.email === user.email)
           : profile(user.email)) ?? user)
       : null;
-  const skills = person
-    ? [
-        ...new Set(
-          [...skillTypes, ...tasks().map((t) => t.skill), person.skill].filter(
-            Boolean,
-          ),
-        ),
-      ]
-    : [];
   const dashboard =
     learner && ["overview", "tasks", "learning"].includes(tab)
       ? mobileView(user)
@@ -357,7 +348,18 @@ function render() {
     record,
     detail,
     person,
-    skills,
+    step: new URLSearchParams(location.search).get("step"),
+    progress:
+      learner && tab === "overview"
+        ? completion(profile(user.email) ?? {})
+        : null,
+    saveSection:
+      learner && person
+        ? async (input) => {
+            await change("profile", input);
+            return profile(user.email);
+          }
+        : undefined,
     initialRooms:
       tab === "community"
         ? workspaceRooms(

@@ -1,5 +1,5 @@
 // Change this identifier whenever the notices or consent terms change.
-export const policyVersion = "2026-12-12";
+export const policyVersion = "2026-12-12.2";
 export const agreements = [
   ["consent", "I consent to Vetella using my account and profile information to run my workspace.", "Workspace consent", "/privacy#consent"],
   ["dataPolicy", "I agree to follow the data handling policy.", "Data handling policy", "/privacy#data"],
