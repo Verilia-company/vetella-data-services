@@ -1,0 +1,30 @@
+// Titles only, from the already authorised workspace. Each message request
+// still checks membership separately on the server.
+export function workspaceRooms(user, tasks, started, enabled) {
+  if (!user || user.paused || !["admin", "contributor"].includes(user.role))
+    return [];
+  const rooms = new Map();
+  rooms.set("community", {
+    tasks: [{ id: "@community", title: "Community" }],
+    project: false,
+  });
+  if (!enabled) return [...rooms.values()];
+  const joined = new Set(started);
+  for (const task of tasks) {
+    if (!task.id || task.id === "@community") continue;
+    if (
+      user.role !== "admin" &&
+      (task.status !== "published" ||
+        (task.assignee && task.assignee !== user.email) ||
+        !joined.has(task.id))
+    )
+      continue;
+    const key = task.projectId
+      ? "project:" + task.projectId
+      : "task:" + task.id;
+    if (!rooms.has(key))
+      rooms.set(key, { tasks: [], project: !!task.projectId });
+    rooms.get(key).tasks.push({ id: task.id, title: task.title || "Task" });
+  }
+  return [...rooms.values()];
+}

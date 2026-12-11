@@ -1,3 +1,4 @@
+import { workspaceRooms } from "./chat-rooms.js";
 import {
   certificateView,
   downloadCertificate,
@@ -357,6 +358,15 @@ function render() {
     detail,
     person,
     skills,
+    initialRooms:
+      tab === "community"
+        ? workspaceRooms(
+            user,
+            tasks(),
+            startedTasks(user.email),
+            readLocal("taskDiscussionsEnabled", false),
+          )
+        : undefined,
     chatApi: tab === "community" ? api : undefined,
     version: ++version,
     content: panel(user, tab, admin),

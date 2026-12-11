@@ -13,6 +13,7 @@ async function database(name,token,params){
  const discussionAccess=['workspace_chats','workspace_discussion'].includes(name) && body.message==='Discussion access required';
  const discussionInput=name==='workspace_discussion' && body.code==='P0001';
  const error=Error(discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
+ if(typeof body.code==='string' && /^[A-Z0-9]{5,9}$/.test(body.code))error.dbCode=body.code;
  error.status=discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
  return body;
 }
@@ -56,8 +57,14 @@ export default async function handler(req,res){
    return res.status(200).json(body.input.identityOnly===true?{user:state.user}:snapshot(state));
  }
  if(body.action==='chats'){
-   const rooms=await database('workspace_chats',token,{include_tasks:process.env.WORKSPACE_DISCUSSIONS==='enabled'});
-   return res.status(200).json(rooms);
+   try {
+     const rooms=await database('workspace_chats',token,{include_tasks:process.env.WORKSPACE_DISCUSSIONS==='enabled'});
+     if(!Array.isArray(rooms)) throw Object.assign(Error('Invalid chat response'),{status:503});
+     return res.status(200).json(rooms);
+   } catch(error) {
+     console.warn('Chat previews failed',error.status??503,error.dbCode??error.name);
+     throw error;
+   }
  }
  if(body.action==='discussion' || body.action==='discussion-post'){
    const community=body.input.task==='@community';

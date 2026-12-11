@@ -125,6 +125,7 @@ type Job = {
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
   chatApi?: ChatApi;
+  initialRooms?: import("../../components/chats").Room[];
   version: number;
   title: string;
   role: "contributor" | "admin" | "client";
@@ -346,6 +347,7 @@ function Dashboard({ data }: { data: Data }) {
   if (section === "community" && data.chatApi)
     return (
       <Chats
+        initialRooms={data.initialRooms || []}
         api={data.chatApi}
         item={data.record}
         admin={role === "admin"}

@@ -23,7 +23,7 @@ import {
   Video,
 } from "lucide-react";
 
-type Room = {
+export type Room = {
   tasks: { id: string; title: string }[];
   project: boolean;
   preview?: string;
@@ -86,19 +86,21 @@ function Avatar({ room }: { room: Room }) {
 }
 
 export function Chats({
+  initialRooms,
   api,
   item,
   admin,
   navigation,
 }: {
   api: ChatApi;
+  initialRooms: Room[];
   item?: string;
   admin: boolean;
   navigation: ReactNode;
 }) {
-  const [rooms, setRooms] = useState<Room[]>(),
+  const [rooms, setRooms] = useState<Room[]>(initialRooms),
     [query, setQuery] = useState(""),
-    [error, setError] = useState(false);
+    [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const shell = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -125,25 +127,41 @@ export function Chats({
       loading = true;
       try {
         const list = await api("chats");
+        if (
+          !Array.isArray(list) ||
+          !list.length ||
+          list.some((room) => !room?.tasks?.[0]?.id)
+        )
+          throw Error("Invalid chat list");
         if (active) {
           setRooms(list);
-          setError(false);
+          setError("");
         }
       } catch (failure) {
         if (active) {
-          if ([401, 403].includes((failure as { status: number })?.status))
+          const status = (failure as { status?: number })?.status;
+          if (status === 401 || status === 403) {
             setRooms([]);
-          setError(true);
+            setError(
+              status === 401
+                ? "Sign in again to open chats."
+                : "Chat access is unavailable.",
+            );
+          } else {
+            setError(navigator.onLine ? "Previews unavailable" : "Offline");
+          }
         }
       } finally {
         loading = false;
       }
     }
     sync();
+    window.addEventListener("online", sync);
     const timer = setInterval(() => {
       if (!document.hidden) sync();
     }, 30000);
     return () => {
+      window.removeEventListener("online", sync);
       active = false;
       clearInterval(timer);
     };
@@ -168,7 +186,9 @@ export function Chats({
       .toLowerCase()
       .includes(query.toLowerCase().trim()),
   );
-  const retry = (
+  const retry = error.startsWith("Sign in") ? (
+    <a href={"/auth?next=" + encodeURIComponent(url)}>Sign in</a>
+  ) : (
     <button className="chat-retry" onClick={() => setRefresh((x) => x + 1)}>
       <RefreshCw size={15} /> Retry
     </button>
@@ -202,7 +222,9 @@ export function Chats({
         </label>
         <div className="room-list">
           {error ? (
-            <div role="alert">Couldn't update chats. {retry}</div>
+            <div className="preview-status" role="status">
+              {error} {retry}
+            </div>
           ) : !rooms ? (
             <p role="status">Loading chats…</p>
           ) : null}
@@ -225,19 +247,26 @@ export function Chats({
                 </div>
                 <p>
                   {r.preview ||
-                    (r.project ? "Project chat" : "Start a conversation")}
+                    (r.project
+                      ? "Project chat"
+                      : r.tasks[0].id === "@community"
+                        ? "Contributors and admins"
+                        : "Task chat")}
                 </p>
               </div>
             </a>
           ))}
-          {shown?.length === 0 && <p>No matching chats</p>}
+          {!error && shown?.length === 0 && <p>No matching chats</p>}
         </div>
         {navigation}
       </aside>
       <section className="conversation">
         {selected ? (
           <Conversation
-            key={selected.tasks[0].id}
+            key={selected.tasks
+              .map((t) => t.id)
+              .sort()
+              .join("|")}
 
             room={selected}
             api={api}
@@ -247,7 +276,13 @@ export function Chats({
         ) : (
           <div className="chat-fallback">
             <MessagesSquare size={36} />
-            {error ? retry : !rooms ? "Loading…" : "This chat is unavailable."}
+            {error ? (
+              <>
+                {error} {retry}
+              </>
+            ) : (
+              "This chat is unavailable."
+            )}
             <a href={url}>Back to chats</a>
           </div>
         )}

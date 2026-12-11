@@ -420,3 +420,12 @@ body:has(.chats) {
     background: transparent;
   }
 }
+.room-list .preview-status {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 16px;
+ color:var(--sub);
+ font-size:13px;
+}
+.preview-status .chat-retry {gap:6px;color:var(--name)}

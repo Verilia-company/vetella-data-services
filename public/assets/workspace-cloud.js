@@ -12,6 +12,19 @@ async function token(session) {
   return dataApiToken(auth,session);
 }
 export async function api(action,input={},session) {
+  const read = action==='chats' || action==='discussion';
+  if (!read) return request(action,input,session);
+  const current=session??await auth.getSession();
+  if(!current.data?.user?.id)throw Object.assign(Error('Sign in again.'),{status:401});
+  try{return await request(action,input,current);}
+  catch(error){
+    if(error.status!==401)throw error;
+    const fresh=await auth.getSession({fetchOptions:{headers:{'X-Force-Fetch':'true'},cache:'no-store'}});
+    if(fresh.error||fresh.data?.user?.id!==current.data.user.id)throw error;
+    return request(action,input,fresh);
+  }
+}
+async function request(action,input,session) {
   const response=await fetch('/api/workspace',{method:'POST',cache:'no-store',
     headers:{Authorization:'Bearer '+await token(session),'Content-Type':'application/json'},
     body:JSON.stringify({action,input})});
