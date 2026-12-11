@@ -127,6 +127,7 @@ function JobCard({ job: j }: { job: Job }) {
 
 export default function Workspace() {
   const [data, setData] = useState<Data>();
+  const [review, setReview] = useState(false);
   const [error, setError] = useState(false);
   const [tab, setTab] = useState("Home");
   const [group, setGroup] = useState("All");
@@ -146,10 +147,13 @@ export default function Workspace() {
     window.addEventListener("pageshow", restore);
     window.addEventListener("hashchange", navigate);
     const url = "/assets/mobile-session.js";
-    import(/* webpackIgnore: true */ url)
-      .then((module) => module.load())
-      .then(setData)
-      .catch(() => setError(true));
+    const sample =
+      process.env.NEXT_PUBLIC_REVIEW === "yes" && location.search === "?sample";
+    setReview(sample);
+    const loading = sample
+      ? import("./example").then((m) => m.example)
+      : import(/* webpackIgnore: true */ url).then((module) => module.load());
+    loading.then(setData).catch(() => setError(true));
     return () => {
       window.removeEventListener("hashchange", navigate);
       window.removeEventListener("pageshow", restore);
@@ -198,7 +202,38 @@ export default function Workspace() {
   const featured =
     focus || jobs.find((j) => j.group === "Discover" && !j.window);
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8">
+    <div
+      onClickCapture={(event) => {
+        if (!review) return;
+        const link = (event.target as Element).closest("a");
+        if (link && !link.getAttribute("href")?.startsWith("#")) {
+          event.preventDefault();
+          const dialog =
+            document.querySelector<HTMLDialogElement>("#review-note");
+          dialog?.showModal();
+        }
+      }}
+      className="mx-auto max-w-4xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8"
+    >
+      {review && (
+        <>
+          <div className="pt-3 text-center text-xs text-lime">
+            Design preview · Sample data
+          </div>
+          <dialog
+            id="review-note"
+            className="m-auto max-w-xs rounded-2xl p-5 text-panel backdrop:bg-black/60"
+          >
+            <p className="mb-4">
+              This action opens the existing workspace with a signed-in account.
+              Sample data stays in this preview.
+            </p>
+            <form method="dialog">
+              <Button className="h-11 w-full">Back to preview</Button>
+            </form>
+          </dialog>
+        </>
+      )}
       <header className="flex items-center justify-between gap-2 py-5">
         <div>
           <p className="text-xs font-semibold tracking-wide text-soft">
@@ -484,7 +519,8 @@ export default function Workspace() {
               </a>
             ))}
             <button
-              disabled={signingOut}
+              hidden={review}
+              disabled={review || signingOut}
               className="flex items-center gap-3 min-h-15 w-full text-orange-200"
               onClick={async () => {
                 setSigningOut(true);
