@@ -17,6 +17,7 @@ async function database(name,token,params){
  return body;
 }
 export default async function handler(req,res){
+  if(process.env.VERCEL_ENV==="preview")return res.status(403).json({error:"Design preview only."});
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Authorization');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'POST required.'});}
  if(!process.env.WORKSPACE_SERVICE_KEY)return res.status(503).json({error:'Workspace service is unavailable.'});

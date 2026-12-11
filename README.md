@@ -40,12 +40,23 @@ Vercel builds pushes to `main` for the production site at https://vetella-data-s
 - Task rewards and billing default to USD, with UGX available for local work. Existing records without a currency are treated as UGX. Currency is fixed after work starts, and balances are shown separately by currency. Set contributor rewards per approved submission and choose a client billing rate per approval, once per contributor, or once per task. Each submission keeps the rate and reward in effect when it was sent for review. Task finances show approved billable work, contributor shares and payouts due, and Vetella's share before other costs. Reconcile actual receipts separately.
 - Started contributors can open a discussion from the task. Tasks linked to the same project share a discussion. A private thread is visible to its contributor and Vetella admins, and replies inherit that audience.
 
-## Mobile contributor workspace
+## Next.js frontend preview
 
-Run `npm ci`, `npm run build:mobile`, then `npm start`. Open
-http://localhost:3000/mobile with a development contributor account.
-Rebuild after React changes. This App Router static export shares the
-same origin, Neon session and API as the existing workspace. Home, Tasks,
-Learn and More are React screens. Detailed workflows still use existing
-deep links. Keep the classic workspace as the default until those flows
-and production sign-in have been tested. Vercel builds both via `npm run build`.
+Run `npm ci` with Node 24 and `npm run preview` in a POSIX shell. Open
+http://localhost:3000/ for public pages, /mobile for the new dashboard,
+/admin-portal for operations, /client-portal for clients, or /course-studio.
+Use the preview links to switch between sample roles. Run `npm test`
+after the build to include generated route and asset checks.
+
+Vercel preview builds replace the cloud adapters in dist with local example
+data and disable both API handlers. No credentials are needed. Discussion
+messages disappear on reload. Other server writes and verification are
+disabled. Use only sample information. The production entry points and
+authorization rules must be tested separately before switching over.
+
+The build compiles existing public HTML content into App Router pages with
+React navigation and shared layout. The workspace renderer retains the
+existing role-specific view builders and event handlers inside a React
+shell. The new contributor dashboard is a separate React route. Production
+still defaults to the existing dashboard until the migration is approved.
+The original site remains available locally through npm start.

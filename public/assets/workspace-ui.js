@@ -13,7 +13,7 @@ export const empty=(title,text,cta='')=>'<div class="work-empty"><h3>'+esc(title
 export const status=value=>'<span class="state-tag" data-tone="'+(['Approved','Published','Paid','Active','Completed','Awarded'].includes(value)?'good':['Revision requested','Paused','Due','Fresh task required'].includes(value)?'attention':'neutral')+'">'+esc(value)+'</span>';
 const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});
 export function dateLabel(value){const date=new Date(value);return value && Number.isFinite(date.getTime())?dateFormat.format(date):'';}
-export const metric=(label,value,target)=>'<a class="work-metric" href="#'+target+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></a>';
+export const metric=(label,value,target)=>'<a class="work-metric" href="'+tabPath(target)+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></a>';
 export function listing(items,{title,filters=[],placeholder='Search records',emptyTitle='No records yet',emptyText='',cta=''}) {
   if(!items.length) return empty(emptyTitle,emptyText,cta);
   return '<div class="work-list" data-list><div class="list-tools"><label>Search '+esc(title)+'<input type="search" data-search placeholder="'+esc(placeholder)+'"></label>'+

@@ -66,7 +66,7 @@
       "permanent": true
     }
   ],
-  "outputDirectory": "public",
+  "outputDirectory": "dist",
   "functions": {
     "api/workspace.mjs": {
       "includeFiles": "server/courses*.json",

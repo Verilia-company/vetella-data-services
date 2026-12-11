@@ -215,6 +215,17 @@ export default function Workspace() {
       }}
       className="mx-auto max-w-4xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8"
     >
+      {process.env.NEXT_PUBLIC_REVIEW === "yes" && !review && (
+        <div className="flex items-center gap-4 py-2 text-xs text-soft">
+          <a href="/" className="text-lime">
+            Website
+          </a>
+          <span>Preview · Sample data</span>
+          <a className="ml-auto text-lime" href="/admin-portal">
+            Admin
+          </a>
+        </div>
+      )}
       {review && (
         <>
           <div className="pt-3 text-center text-xs text-lime">

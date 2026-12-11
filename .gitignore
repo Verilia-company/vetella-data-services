@@ -10,3 +10,4 @@ ui/out/
 ui/next-env.d.ts
 public/_next/
 public/mobile.html
+dist/

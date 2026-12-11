@@ -99,6 +99,10 @@ function catalogueCards() {
   }
 }
 async function start() {
+  if(host && !id){
+    host.innerHTML='<section class="enrol-panel"><h1>Choose a course</h1><p>Open a course from the Academy to see its lessons and assignments.</p><a class="button primary" href="/academy">Browse courses</a></section>';
+    return;
+  }
   if(!root) {
     catalogueCards();
   } else {

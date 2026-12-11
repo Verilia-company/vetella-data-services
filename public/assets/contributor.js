@@ -185,7 +185,17 @@ function render() {
     admin?(tab==='tasks'?tasksView(user,true):operations(tabs[tab],tasks())):contributorView(tab,user);
   const missingTask=tab==='tasks' && record && !tasks().some(task=>task.id===record);
   const body=missingTask?'<p class="work-feedback">This task is unavailable for your account. Browse the tasks below.</p>'+content:content;
-  app.innerHTML=workspaceShell({user,tabs,tab,title,message,content:body,unread:readLocal('notificationUnread',0)});
+  const view={user,tabs,tab,title,message,content:body,unread:readLocal('notificationUnread',0)};
+  if(app.renderPortal)app.renderPortal(view);
+  else app.innerHTML=workspaceShell(view);
+  if(app.renderPortal && record && tab==='tasks' && user.role==='contributor'){
+    const selected=app.querySelector('[data-task-detail="'+CSS.escape(record)+'"]');
+    if(selected){
+      selected.open=true;
+      selected.closest('[data-record]').classList.add('vd-selected');
+      selected.closest('[data-list]').classList.add('vd-detail');
+    }
+  }
   prepareQuestionEditors(app);
   if(tab==='notifications')openInbox(app);
   if(focusRecord){
@@ -194,7 +204,13 @@ function render() {
     const target=app.querySelector('[data-task-detail="'+id+'"], [data-record-id="'+id+'"]');
     if(target){
       if(target.matches('details'))target.open=true;
-      requestAnimationFrame(()=>{if(target.isConnected)target.scrollIntoView({block:'center'});});
+      requestAnimationFrame(()=>{
+        if(!target.isConnected)return;
+        const focus=target.closest('.vd-selected');
+        if(focus && query.has('discussion'))(focus.querySelector('[data-discussion]')??focus).scrollIntoView({block:'start'});
+        else if(focus)window.scrollTo(0,0);
+        else target.scrollIntoView({block:'center'});
+      });
     }
   } else if(!record)openedRecord='';
 }

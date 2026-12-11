@@ -1,4 +1,3 @@
-import "./theme.css";
 export const metadata = {
   title: "My workspace · Vetella",
   robots: { index: false },

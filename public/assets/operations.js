@@ -109,7 +109,7 @@ export function operations(tab,tasks) {
   return '<div class="work-metrics">'+metric('Contributors',people().filter(p=>p.role!=='client').length,'users')+metric('Published tasks',tasks.filter(t=>t.status==='published').length,'tasks')+
     metric('Awaiting review',waiting.length,'reviews')+metric('Open courses',courses().filter(c=>c.published).length,'courses')+'</div>'+
     '<h2>Needs attention</h2><div class="work-rows">'+
-    (waiting.length?'<article class="work-row"><h3>'+waiting.length+' submissions to review</h3><p>Inspect the work and give contributors a decision.</p>'+link(tabPath('reviews'),'Open review queue')+'</article>':'')+
+    (waiting.length?'<article class="work-row"><h3>'+waiting.length+(waiting.length===1?' submission':' submissions')+' to review</h3><p>Inspect the work and give contributors a decision.</p>'+link(tabPath('reviews'),'Open review queue')+'</article>':'')+
     (drafts.length?'<article class="work-row"><h3>'+drafts.length+' unpublished tasks</h3>'+link(tabPath('tasks'),'Review task drafts')+'</article>':'')+
     (projectQueue.length?'<article class="work-row"><h3>'+projectQueue.length+' client projects in operations</h3>'+link(tabPath('projects'),'Open projects')+'</article>':'')+
     (assessorQueue.length?'<article class="work-row"><h3>'+assessorQueue.length+' specialty assessments need a reviewer</h3>'+link(tabPath('assessments'),'Open assessments')+'</article>':'')+

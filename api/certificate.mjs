@@ -1,6 +1,7 @@
 import {verifyCertificate} from '../server/certificates.mjs';
 
 export default function handler(req,res){
+  if(process.env.VERCEL_ENV==="preview")return res.status(403).json({error:"Design preview only."});
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('X-Robots-Tag','noindex, nofollow');
   if(req.method!=='GET'){
