@@ -9,6 +9,7 @@ import {
   UserPlus,
   Link2,
   Coins,
+  Send,
   Folder,
   Mail,
   Ticket,
@@ -146,6 +147,7 @@ const icons: Record<string, LucideIcon> = {
   overview: House,
   tasks: BriefcaseBusiness,
   learning: GraduationCap,
+  community: MessageCircle,
   more: Ellipsis,
   submissions: ClipboardCheck,
   earnings: Wallet,
@@ -361,35 +363,52 @@ function Dashboard({ data }: { data: Data }) {
           </h1>
         </div>
         <div className="flex gap-2">
-          <ThemeSwitch />
-          <a
-            href={path("notifications")}
-            aria-label={"Notifications, " + unread + " unread"}
-            className="relative grid size-11 place-items-center rounded-full bg-panel"
-          >
-            <Bell size={21} />
-            {
-              <span
-                data-inbox-badge=""
-                hidden={!unread}
-                className="absolute -right-1 -top-1 rounded-full bg-lime px-1.5 text-xs font-bold text-panel"
+          {section === "more" ? (
+            <button
+              type="button"
+              aria-label="Close More"
+              title="Close More"
+              data-close-more=""
+              className="grid size-11 place-items-center rounded-full bg-panel"
+            >
+              <X size={23} />
+            </button>
+          ) : (
+            <ThemeSwitch />
+          )}
+          {section !== "more" && (
+            <>
+              {" "}
+              <a
+                href={path("notifications")}
+                aria-label={"Notifications, " + unread + " unread"}
+                className="relative grid size-11 place-items-center rounded-full bg-panel"
               >
-                {unread > 99 ? "99+" : unread}
-              </span>
-            }
-          </a>
-          <a
-            href={path("profile")}
-            aria-label="My profile"
-            className="grid size-11 place-items-center rounded-full bg-[#364e80] text-white font-bold"
-          >
-            {name
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((n) => n[0])
-              .join("")
-              .toUpperCase()}
-          </a>
+                <Bell size={21} />
+                {
+                  <span
+                    data-inbox-badge=""
+                    hidden={!unread}
+                    className="absolute -right-1 -top-1 rounded-full bg-lime px-1.5 text-xs font-bold text-panel"
+                  >
+                    {unread > 99 ? "99+" : unread}
+                  </span>
+                }
+              </a>
+              <a
+                href={path("profile")}
+                aria-label="My profile"
+                className="grid size-11 place-items-center rounded-full bg-[#364e80] text-white font-bold"
+              >
+                {name
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((n) => n[0])
+                  .join("")
+                  .toUpperCase()}
+              </a>
+            </>
+          )}
         </div>
       </header>
       <main key={data.version}>
@@ -440,6 +459,62 @@ function Dashboard({ data }: { data: Data }) {
               skills={data.skills}
               email={data.email}
             />
+          )}
+          {section === "community" && (
+            <section
+              className="community work-row"
+              data-community=""
+              data-discussion="@community"
+            >
+              <div className="flex items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#cdf36b] text-[#102142]">
+                  <Users size={21} />
+                </span>
+                <div className="flex-1">
+                  <h2>Community chat</h2>
+                  <p className="text-xs">
+                    Contributors and admins · Your name is visible
+                  </p>
+                </div>
+                <div data-chat-page="" />
+              </div>
+              <p className="text-sm text-soft">
+                Keep client files and personal details out of chat.
+              </p>
+              <ol
+                className="discussion-messages"
+                data-chat-feed=""
+                aria-label="Community messages"
+                tabIndex={0}
+              />
+              <p
+                data-chat-status=""
+                className="text-xs empty:hidden"
+                aria-live="polite"
+              />
+              <form data-chat-form="">
+                <div data-chat-reply="" hidden />
+                <div className="flex items-end gap-2">
+                  <textarea
+                    className="flex-1"
+                    aria-label="Community message"
+                    name="text"
+                    maxLength={2000}
+                    required
+                    rows={2}
+                    placeholder="Write a message…"
+                  />
+                  <button
+                    type="submit"
+                    className="primary compact-action"
+                    aria-label="Send message"
+                    title="Send message"
+                  >
+                    <Send size={19} />
+                  </button>
+                </div>
+              </form>
+            </section>
           )}
           {data.content && panel(data.content)}
         </div>
@@ -705,6 +780,10 @@ function Dashboard({ data }: { data: Data }) {
             <a className="flex min-h-15 items-center gap-3" href="/academy">
               <GraduationCap size={20} />
               Browse Academy
+            </a>
+            <a className="flex min-h-15 items-center gap-3" href="/privacy">
+              <ClipboardCheck size={20} />
+              Data &amp; privacy
             </a>
             <a className="flex min-h-15 items-center gap-3" href="/">
               <House size={20} />

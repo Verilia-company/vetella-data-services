@@ -1,3 +1,4 @@
+import {agreements,policyVersion} from '../public/assets/workspace-consent.js';
 import {certificateProof,issueCertificate,ownedCertificate} from './certificates.mjs';
 import {creditReferral,inviteToTask,recordReferralPayout,registerReferral,syncReferral} from './referrals.mjs';
 import {saveQuestions} from '../public/assets/eligibility-questions.js';
@@ -204,6 +205,9 @@ export function perform(state,a,i){
     member.paymentAccountName=optional(i.paymentAccountName,100);
     member.paymentAccountNumber=optional(i.paymentAccountNumber,60);
    }
+   if(!agreements.every(([key])=>i[key]===policyVersion))
+     throw Error('Review and accept the current workspace consent, data handling and privacy policies.');
+   member.agreements={version:policyVersion,acceptedAt:new Date().toISOString(),items:agreements.map(([key])=>key)};
    const task=registerReferral(member,i.ref);
    people().push(member);
    if(task){syncReferral(member.email,task);return {task};}

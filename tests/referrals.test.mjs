@@ -1,3 +1,5 @@
+import {policyVersion} from '../public/assets/workspace-consent.js';
+const accepted={consent:policyVersion,dataPolicy:policyVersion,privacyPolicy:policyVersion};
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {perform} from '../server/actions.mjs';
@@ -43,7 +45,7 @@ test('task referrals survive onboarding and credit only approved referred-task w
   assert.equal(url.searchParams.get('item'),task.id);
   assert.ok(!path.includes(inviter));
   const ref=url.searchParams.get('ref');
-  const profile={name:'Member',role:'contributor',skill:'Speech and transcription',languages:'Luganda',availability:'Open to work',country:'Uganda',region:'Central'};
+  const profile={...accepted,name:'Member',role:'contributor',skill:'Speech and transcription',languages:'Luganda',availability:'Open to work',country:'Uganda',region:'Central'};
   assert.throws(()=>call(member,'onboard',{...profile,ref:'x'+ref}),/invalid/);
   assert.deepEqual(call(member,'onboard',{...profile,ref}),{task:task.id});
   assert.equal(view(inviter).referrals[0].status,'Signed up');

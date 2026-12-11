@@ -144,3 +144,13 @@
     font-size: clamp(2rem, 7vw, 3rem);
   }
 }
+
+.auth-panel .consent-fields { font-size:.94rem; line-height:1.45; }
+.auth-panel .consent-fields p { margin:0; }
+.auth-panel .consent-fields a { display:inline-block; font-weight:650; padding-block:.5rem; }
+.auth-panel .consent-fields label { grid-template-columns:22px minmax(0,1fr); align-items:start; cursor:pointer; }
+.auth-panel .consent-fields input[type="checkbox"] {
+  width:21px; height:21px; min-height:0; margin:1px 0; accent-color:#2452bf;
+}
+.auth-panel form[data-onboard] { padding:0; border:none; }
+.auth-panel .consent-fields small { overflow-wrap:anywhere; }

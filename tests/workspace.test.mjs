@@ -1,3 +1,5 @@
+import {policyVersion} from '../public/assets/workspace-consent.js';
+const accepted={consent:policyVersion,dataPolicy:policyVersion,privacyPolicy:policyVersion};
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stateFor,withState,flatten,changes} from '../server/state.mjs';
@@ -23,11 +25,15 @@ test('admin user management includes an administrator invitation form',()=>{
 test('registration binds verified Google identity and accepts only workspace roles',()=>{
  const s=fixture(m,'new');assert.throws(()=>run(s,'onboard',{name:'Alice',role:'admin'}));
  assert.throws(()=>run(s,'onboard',{name:'Alice',role:'contributor'}),/required fields/);
- run(s,'onboard',{name:' Alice ',role:'contributor',skill:'Speech and transcription',languages:' Luganda, English ',availability:'Open to work',country:' Uganda ',region:' Central ',mobileMoneyNumber:' +256700123456 ',paymentAccountName:' Alice Example ',paymentAccountNumber:' 001234500 '});
+ run(s,'onboard',{...accepted,name:' Alice ',role:'contributor',skill:'Speech and transcription',languages:' Luganda, English ',availability:'Open to work',country:' Uganda ',region:' Central ',mobileMoneyNumber:' +256700123456 ',paymentAccountName:' Alice Example ',paymentAccountNumber:' 001234500 '});
  assert.equal(s.data['vetella-test-profiles'][0].email,m);
- assert.deepEqual(s.data['vetella-test-profiles'][0],{name:'Alice',email:m,role:'contributor',skill:'Speech and transcription',languages:'Luganda, English',availability:'Open to work',country:'Uganda',region:'Central',mobileMoneyNumber:'+256700123456',paymentAccountName:'Alice Example',paymentAccountNumber:'001234500'});
+ const {agreements:receipt,...saved}=s.data['vetella-test-profiles'][0];
+ assert.equal(receipt.version,policyVersion);
+ assert.ok(Number.isFinite(Date.parse(receipt.acceptedAt)));
+ assert.deepEqual(receipt.items,Object.keys(accepted));
+ assert.deepEqual(saved,{name:'Alice',email:m,role:'contributor',skill:'Speech and transcription',languages:'Luganda, English',availability:'Open to work',country:'Uganda',region:'Central',mobileMoneyNumber:'+256700123456',paymentAccountName:'Alice Example',paymentAccountNumber:'001234500'});
  const withoutPayment=fixture('optional@example.test','new');
- run(withoutPayment,'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',country:'Uganda',region:'Central'});
+ run(withoutPayment,'onboard',{...accepted,name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',country:'Uganda',region:'Central'});
  assert.equal(withoutPayment.data['vetella-test-profiles'][0].paymentAccountNumber,'');
  assert.throws(()=>run(fixture('no-country@example.test','new'),'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',region:'Central'}),/required fields/);
  assert.throws(()=>run(fixture('no-region@example.test','new'),'onboard',{name:'Member',role:'contributor',skill:'Image annotation',languages:'English',availability:'Limited',country:'Uganda'}),/required fields/);
@@ -324,4 +330,15 @@ test('eligibility forms preserve legacy screening and validate each typed respon
  assert.deepEqual(member.data.taskEligibility[0].answers,[
    answers[0],{question:answers[1].question,answer:'English\nLuganda'},answers[3],answers[4]
  ]);
+});
+
+test('new clients must accept all three current notices before a profile is saved',()=>{
+ const state=fixture('newclient@example.test','new');
+ const input={...accepted,name:'Client',role:'client'};
+ for(const key of Object.keys(accepted)){
+   assert.throws(()=>run(state,'onboard',{...input,[key]:'old'}),/consent/);
+   assert.equal(state.data['vetella-test-profiles'].length,0);
+ }
+ run(state,'onboard',input);
+ assert.equal(state.data['vetella-test-profiles'][0].agreements.version,policyVersion);
 });

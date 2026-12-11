@@ -73,6 +73,7 @@ enableQuestionEditor(app);
 enableSharing(app);
 const adminTabs = {
   overview: "Overview",
+  community: "Community",
   projects: "Projects",
   tasks: "Tasks",
   reviews: "Reviews",
@@ -95,6 +96,7 @@ const clientTabs = {
 };
 const learnerTabs = {
   overview: "Overview",
+  community: "Community",
   tasks: "Tasks",
   learning: "My learning",
   certificates: "Certificates",
@@ -111,7 +113,7 @@ let editingTask = null,
   openTask = null,
   openedRecord = "";
 const openDiscussions = new Set();
-enableDiscussions(app, (id, closed) =>
+const loadDiscussion = enableDiscussions(app, (id, closed) =>
   id ? openDiscussions.add(id) : openDiscussions.delete(closed),
 );
 const draftKey = (email, id, submission = "") =>
@@ -267,7 +269,7 @@ function adminTasks(user) {
   );
 }
 function panel(user, tab, admin) {
-  if (tab === "more" || tab === "profile") return "";
+  if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
   if (tab === "referrals") return referralView(admin);
   if (tab === "projects") return projectView(user);
@@ -340,9 +342,10 @@ function render() {
         ),
       ]
     : [];
-  const dashboard = learner && ["overview", "tasks", "learning"].includes(tab)
-    ? mobileView(user)
-    : { jobs: [], learning: [], balances: [], pending: 0 };
+  const dashboard =
+    learner && ["overview", "tasks", "learning"].includes(tab)
+      ? mobileView(user)
+      : { jobs: [], learning: [], balances: [], pending: 0 };
   const missing =
     tab === "tasks" && record && !tasks().some((task) => task.id === record);
   app.renderWorkspace({
@@ -362,6 +365,8 @@ function render() {
     content: panel(user, tab, admin),
     message: missing ? "This task is unavailable for your account." : message,
   });
+  if (tab === "community")
+    loadDiscussion(app.querySelector("[data-community]"));
   prepareQuestionEditors(app);
   if (tab === "notifications") openInbox(app);
   if (focused) {
@@ -658,9 +663,24 @@ app.addEventListener("input", (event) => {
     }
   }
 });
+function closeMore() {
+  if (location.pathname !== "/workspace/more") return;
+  if (history.state?.fromWorkspace) history.back();
+  else {
+    history.replaceState(null, "", "/workspace");
+    onTabChange();
+  }
+}
+app.addEventListener("click", (event) => {
+  if (event.target.closest("[data-close-more]")) closeMore();
+});
+window.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !document.querySelector("dialog[open]"))
+    closeMore();
+});
 function navigate(path) {
   if (location.pathname + location.search !== path)
-    history.pushState(null, "", path);
+    history.pushState({ fromWorkspace: true }, "", path);
   onTabChange();
 }
 app.addEventListener("click", (event) => {

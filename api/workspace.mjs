@@ -56,9 +56,12 @@ export default async function handler(req,res){
    return res.status(200).json(body.input.identityOnly===true?{user:state.user}:snapshot(state));
  }
  if(body.action==='discussion' || body.action==='discussion-post'){
-   if(process.env.WORKSPACE_DISCUSSIONS!=='enabled')return res.status(503).json({error:'Task discussions are unavailable.'});
+   const community=body.input.task==='@community';
+   if(!community && process.env.WORKSPACE_DISCUSSIONS!=='enabled')return res.status(503).json({error:'Task discussions are unavailable.'});
    const {task,before,parent,text,visibility}=body.input;
    const post=body.action==='discussion-post';
+   if(community && post && visibility!=='shared')
+     return res.status(400).json({error:'Community messages are shared. Use a task discussion for private messages.'});
    const validId=value=>value==null || typeof value==='string' && /^[1-9][0-9]{0,17}$/.test(value);
    if(typeof task!=='string' || !task || task.length>160 || !validId(before) || !validId(parent) ||
       (post && (typeof text!=='string' || !text.trim() || [...text.trim()].length>2000 || !['shared','private'].includes(visibility))))

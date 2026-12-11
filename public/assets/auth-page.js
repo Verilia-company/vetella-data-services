@@ -1,3 +1,4 @@
+import {consentFields} from './workspace-consent.js';
 import {auth,rpc} from './studio-cloud.js';
 import {api,signIn,workspaceSnapshot} from './workspace-cloud.js';
 import {emailAuth} from './email-auth.js';
@@ -28,7 +29,7 @@ function onboardingForm({name='',role='contributor',roleChoice=true,button='Crea
   '<label>Bank account name<input name="paymentAccountName" data-optional autocomplete="off" maxlength="100"></label>'+
   '<label>Bank account number<input name="paymentAccountNumber" data-optional inputmode="numeric" autocomplete="off" maxlength="60"></label>'+
   '</fieldset>'+
-   '</fieldset><button class="button primary">'+button+'</button></form>';
+   '</fieldset>'+consentFields()+'<button class="button primary">'+button+'</button></form>';
 }
 let generation=0;
 function show(heading,text,html){

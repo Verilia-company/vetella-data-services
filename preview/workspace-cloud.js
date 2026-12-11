@@ -70,7 +70,8 @@ const data = {
   ["vetella-academy-progress-v1:" + email]: { foundations: { lessons: [0] } },
   notificationUnread: 0,
 };
-const messages = [
+const community = [];
+const taskMessages = [
   {
     id: "one",
     author: "Project team",
@@ -100,6 +101,7 @@ export async function api(action, input = {}) {
   }
   if (action === "notifications" || action === "notification-read")
     return inbox;
+  const messages = input.task==="@community"?community:taskMessages;
   if (action === "discussion") return { messages, older: false };
   if (action === "discussion-post") {
     const parent = messages.find((m) => m.id === input.parent);

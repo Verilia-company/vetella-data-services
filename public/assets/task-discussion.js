@@ -37,15 +37,18 @@ export function enableDiscussions(app,rememberOpen) {
     const buttons=isOlder?'<button type="button" class="button outline" data-chat-refresh>Latest messages</button>':refreshButton;
     const olderButton=
       (older?'<button type="button" class="button outline" data-chat-older="'+esc(messages[0].id)+'">Older messages</button>':'');
-    const html=messages.length?messages.map(item=>'<li><article><header><strong>'+esc(item.author)+'</strong>'+
+    const html=messages.length?messages.map(item=>'<li><article><header><strong>'+esc(item.author)+(item.admin?' · Admin':'')+'</strong>'+
       (item.private?'<span class="state-tag" data-tone="attention">Private to contributor and admins</span>':'')+
       '<time datetime="'+esc(item.date)+'">'+esc(new Date(item.date).toLocaleString())+'</time></header>'+
       (item.quote?'<blockquote>'+esc(item.quote)+'</blockquote>':'')+
       '<p class="work-text">'+esc(item.text)+'</p>'+
       '<button type="button" class="button outline" data-chat-parent="'+esc(item.id)+'" data-private="'+item.private+'" data-author="'+esc(item.author)+'">Reply</button></article></li>').join(''):
       '<li class="work-empty">No messages yet. Start the discussion.</li>';
+    const community=panel.hasAttribute('data-community');
+    const follow=community && !isOlder && (!feed.dataset.markup || panel.dataset.lastPage==='older' || feed.scrollHeight-feed.scrollTop-feed.clientHeight<60);
+    panel.dataset.lastPage=isOlder?'older':'latest';
     if(page.dataset.markup!==buttons+olderButton){page.innerHTML=buttons+olderButton;page.dataset.markup=buttons+olderButton;}
-    if(feed.dataset.markup!==html){feed.innerHTML=html;feed.dataset.markup=html;}
+    if(feed.dataset.markup!==html){feed.innerHTML=html;feed.dataset.markup=html;if(community)feed.scrollTop=follow?feed.scrollHeight:isOlder?0:feed.scrollTop;}
   }
   function reply(form,button) {
     const banner=form.querySelector('[data-chat-reply]');
@@ -92,6 +95,7 @@ export function enableDiscussions(app,rememberOpen) {
       panel.dataset.loaded='true';
       form.reset();
       reply(form,null);
+      panel.dataset.lastPage='older';
       display(panel,result);
       status.textContent='Message posted.';
     } catch(error){status.textContent=error.message;}
@@ -99,8 +103,9 @@ export function enableDiscussions(app,rememberOpen) {
   });
   setInterval(()=>{
     if(document.hidden)return;
-    for(const panel of app.querySelectorAll('[data-discussion][open][data-older="false"]')){
+    for(const panel of app.querySelectorAll('[data-discussion][open][data-older="false"],[data-community][data-older="false"]')){
       if(!panel.querySelector('[type=submit]').disabled)load(panel);
     }
   },20000);
+  return load;
 }
