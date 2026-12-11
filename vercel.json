@@ -4,7 +4,12 @@
   "headers": [
     {
       "source": "/assets/neon-sdk-0.7.0-beta.js",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
     },
     {
       "source": "/(.*)",
@@ -21,14 +26,38 @@
     }
   ],
   "rewrites": [
-    { "source": "/assets/neon-sdk.js", "destination": "/assets/neon-sdk-0.7.0-beta.js" },
-    { "source": "/workspace/:section", "destination": "/contributor-portal" },
-    { "source": "/admin-portal/:section", "destination": "/contributor-portal" },
-    { "source": "/client-portal/:section", "destination": "/contributor-portal" },
-    { "source": "/contributor-portal/:section", "destination": "/contributor-portal" },
-    { "source": "/workspace", "destination": "/contributor-portal" },
-    { "source": "/admin-portal", "destination": "/contributor-portal" },
-    { "source": "/client-portal", "destination": "/contributor-portal" }
+    {
+      "source": "/assets/neon-sdk.js",
+      "destination": "/assets/neon-sdk-0.7.0-beta.js"
+    },
+    {
+      "source": "/workspace/:section",
+      "destination": "/contributor-portal"
+    },
+    {
+      "source": "/admin-portal/:section",
+      "destination": "/contributor-portal"
+    },
+    {
+      "source": "/client-portal/:section",
+      "destination": "/contributor-portal"
+    },
+    {
+      "source": "/contributor-portal/:section",
+      "destination": "/contributor-portal"
+    },
+    {
+      "source": "/workspace",
+      "destination": "/contributor-portal"
+    },
+    {
+      "source": "/admin-portal",
+      "destination": "/contributor-portal"
+    },
+    {
+      "source": "/client-portal",
+      "destination": "/contributor-portal"
+    }
   ],
   "redirects": [
     {
@@ -44,5 +73,6 @@
       "maxDuration": 30
     }
   },
-  "buildCommand": "node server/build.mjs"
+  "buildCommand": "npm run build",
+  "framework": null
 }

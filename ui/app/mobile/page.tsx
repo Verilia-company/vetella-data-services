@@ -1,0 +1,529 @@
+"use client";
+import { useEffect, useState } from "react";
+import {
+  MessageCircle,
+  LogOut,
+  ArrowUpRight,
+  Award,
+  Bell,
+  BookOpen,
+  BriefcaseBusiness,
+  CheckCheck,
+  ChevronRight,
+  Clock3,
+  Ellipsis,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  House,
+  Images,
+  Layers,
+  Mic,
+  Search,
+  UserRound,
+  Users,
+  Wallet,
+  Video,
+  ClipboardCheck,
+  RefreshCw,
+  X,
+} from "lucide-react";
+import { Button } from "../../components/button";
+
+type Job = {
+  chat: boolean;
+  id: string;
+  title: string;
+  skill: string;
+  status: string;
+  group: string;
+  reward: string;
+  due?: string;
+  window?: string;
+  limit: number;
+  count: number;
+};
+type Data = {
+  name: string;
+  unread: number;
+  balances: string[];
+  pending: number;
+  jobs: Job[];
+  learning: { title: string; done: number; max: number; url: string }[];
+};
+const tabs = [
+  ["Home", House],
+  ["Tasks", BriefcaseBusiness],
+  ["Learn", GraduationCap],
+  ["More", Ellipsis],
+] as const;
+const shortcuts = [
+  ["Submissions", "submissions", ClipboardCheck],
+  ["Earnings", "earnings", Wallet],
+  ["Referrals", "referrals", Users],
+  ["Certificates", "certificates", Award],
+  ["Assessments", "assessments", CheckCheck],
+  ["Purchases", "purchases", BookOpen],
+  ["Notifications", "notifications", Bell],
+  ["My profile", "profile", UserRound],
+  ["Classic workspace", "", House],
+] as const;
+const path = (key: string) => "/workspace" + (key ? "/" + key : "");
+const surface = "rounded-2xl bg-panel border border-white/8";
+const groupNames = ["All", "Active", "Discover", "History"];
+const taskUrl = (job: Job) =>
+  "/workspace/tasks?item=" + encodeURIComponent(job.id);
+
+function JobCard({ job: j }: { job: Job }) {
+  const Icon = /video/i.test(j.skill)
+    ? Video
+    : /speech|audio/i.test(j.skill)
+      ? Mic
+      : /image/i.test(j.skill)
+        ? Images
+        : Layers;
+  return (
+    <a href={taskUrl(j)} className={surface + " block p-4 hover:bg-[#21385f]"}>
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-400/15 text-blue-200">
+          <Icon size={22} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-soft">{j.skill}</p>
+          <h3 className="mt-1 font-semibold leading-tight">{j.title}</h3>
+        </div>
+        <ChevronRight className="shrink-0 text-soft" size={18} />
+      </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span
+          className={
+            "rounded-lg px-2 py-1 font-medium " +
+            (j.status === "Revision requested"
+              ? "bg-orange-300/10 text-orange-200"
+              : "bg-white/7 text-blue-100")
+          }
+        >
+          {j.status}
+        </span>
+        <span className="text-soft">
+          <b className="text-sm text-lime">{j.reward}</b>
+          {j.reward !== "Unpaid" && " / approval"}
+        </span>
+      </div>
+      {(j.due || j.limit > 1 || j.window) && (
+        <p className="mt-3 border-t border-white/10 pt-3 text-xs text-soft">
+          {[
+            j.limit > 1 && j.count + " of " + j.limit + " submitted",
+            j.due && "Target " + j.due,
+            j.window,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+    </a>
+  );
+}
+
+export default function Workspace() {
+  const [data, setData] = useState<Data>();
+  const [error, setError] = useState(false);
+  const [tab, setTab] = useState("Home");
+  const [group, setGroup] = useState("All");
+  const [query, setQuery] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const navigate = () => {
+      const key = location.hash.slice(1);
+      setTab(tabs.find(([title]) => title === key)?.[0] || "Home");
+      window.scrollTo(0, 0);
+    };
+    navigate();
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) location.reload();
+    };
+    window.addEventListener("pageshow", restore);
+    window.addEventListener("hashchange", navigate);
+    const url = "/assets/mobile-session.js";
+    import(/* webpackIgnore: true */ url)
+      .then((module) => module.load())
+      .then(setData)
+      .catch(() => setError(true));
+    return () => {
+      window.removeEventListener("hashchange", navigate);
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
+  if (!data)
+    return (
+      <div className="mx-auto max-w-xl space-y-5 p-6" role="status">
+        {error ? (
+          <>
+            <h1>We couldn’t open your workspace.</h1>
+            <Button onClick={() => location.reload()} className="h-11">
+              <RefreshCw />
+              Try again
+            </Button>{" "}
+            <a href="/workspace">Classic workspace</a>
+          </>
+        ) : (
+          <>
+            <p>Opening your workspace…</p>
+            {[44, 28, 28].map((h, i) => (
+              <div
+                key={i}
+                style={{ height: h * 4 }}
+                className="rounded-2xl bg-panel motion-safe:animate-pulse"
+              />
+            ))}
+          </>
+        )}
+      </div>
+    );
+  const { jobs, name, unread, learning, pending, balances } = data;
+  const active = jobs.filter((j) => j.group === "Active");
+  const revision = active.find((j) => j.status === "Revision requested");
+  const focus =
+    revision || active.find((j) => !j.window && j.status !== "Submitted");
+  const course = learning.find((c) => c.done < c.max);
+  const shown = jobs.filter(
+    (j) =>
+      (group === "All" || group === j.group) &&
+      [j.title, j.skill, j.status]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const featured =
+    focus || jobs.find((j) => j.group === "Discover" && !j.window);
+  return (
+    <div className="mx-auto max-w-4xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8">
+      <header className="flex items-center justify-between gap-2 py-5">
+        <div>
+          <p className="text-xs font-semibold tracking-wide text-soft">
+            Vetella Workspace
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight">
+            {tab === "Home"
+              ? "Hello, " + name.trim().split(/\s+/)[0]
+              : tab === "Learn"
+                ? "My learning"
+                : tab}
+          </h1>
+        </div>
+        <div className="flex gap-2">
+          <a
+            href={path("notifications")}
+            aria-label={"Notifications, " + unread + " unread"}
+            className="relative grid size-11 place-items-center rounded-full bg-panel"
+          >
+            <Bell size={21} />
+            {unread > 0 && (
+              <span className="absolute -right-1 -top-1 rounded-full bg-lime px-1.5 text-xs font-bold text-panel">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </a>
+          <a
+            href={path("profile")}
+            aria-label="My profile"
+            className="grid size-11 place-items-center rounded-full bg-[#364e80] font-bold"
+          >
+            {name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((n) => n[0])
+              .join("")
+              .toUpperCase()}
+          </a>
+        </div>
+      </header>
+      <main key={tab}>
+        {tab === "Home" && (
+          <>
+            <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 shadow-lg sm:p-7">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 240 240"
+                className="absolute -right-16 -top-16 -z-10 size-64 text-blue-200/25"
+                fill="none"
+                stroke="currentColor"
+              >
+                {Array.from({ length: 19 }, (_, i) => (
+                  <ellipse
+                    key={i}
+                    cx="137"
+                    cy="110"
+                    rx={28 + i * 5}
+                    ry={52 + i * 3}
+                    transform={"rotate(" + i * 6 + " 137 110)"}
+                  />
+                ))}
+              </svg>
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Wallet size={18} />
+                Approved balance
+                <button
+                  onClick={() => setHidden(!hidden)}
+                  aria-label={hidden ? "Show balance" : "Hide balance"}
+                  className="grid size-11 place-items-center -my-2"
+                >
+                  {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
+              <a
+                href={path("earnings")}
+                className="mt-2 flex items-center justify-between gap-2 text-4xl font-bold tracking-tight"
+              >
+                <span>{hidden ? "••••" : balances.join(" · ")}</span>
+                <ArrowUpRight className="shrink-0" />
+              </a>
+              <div className="mt-5 grid grid-cols-2 border-t border-white/25 pt-3 text-sm">
+                <a
+                  className="flex min-h-11 items-center gap-2"
+                  href="#Tasks"
+                  onClick={() => {
+                    setGroup("Active");
+                    setQuery("");
+                  }}
+                >
+                  <BriefcaseBusiness size={17} />
+                  {active.length} active
+                </a>
+                <a
+                  className="flex min-h-11 items-center justify-end gap-2 border-l border-white/25"
+                  href={path("submissions")}
+                >
+                  <Clock3 size={17} />
+                  {pending} in review
+                </a>
+              </div>
+            </section>
+            <div className="mt-5 grid grid-cols-4 gap-1">
+              {(
+                [
+                  ["Find tasks", "#Tasks", Search],
+                  ["Refer", path("referrals"), Users],
+                  ["Certificates", path("certificates"), Award],
+                  ["Courses", "#Learn", BookOpen],
+                ] as const
+              ).map(([label, url, Icon]) => (
+                <a
+                  key={label}
+                  href={url}
+                  onClick={() => {
+                    setGroup("All");
+                    setQuery("");
+                  }}
+                  className="flex flex-col items-center gap-2 text-xs font-medium"
+                >
+                  <span className="grid size-12 place-items-center rounded-2xl bg-panel text-lime">
+                    <Icon size={22} />
+                  </span>
+                  {label}
+                </a>
+              ))}
+            </div>
+            <div className="mt-6 flex items-center justify-between">
+              <h2 className="text-lg font-bold">
+                {revision
+                  ? "Needs revision"
+                  : focus
+                    ? "Pick up where you left off"
+                    : "Explore tasks"}
+              </h2>
+              <a
+                className="py-3 text-sm text-lime"
+                href="#Tasks"
+                onClick={() => {
+                  setGroup("All");
+                  setQuery("");
+                }}
+              >
+                View all
+              </a>
+            </div>
+            {featured ? (
+              <JobCard job={featured} />
+            ) : (
+              <p className="text-soft">No new tasks to start right now.</p>
+            )}
+            {focus?.chat && (
+              <a
+                className="flex items-center justify-center gap-2 min-h-12 mt-2 text-lime font-semibold text-sm"
+                href={taskUrl(focus) + "&discussion=1"}
+              >
+                <MessageCircle size={18} />
+                Open task discussion
+              </a>
+            )}
+            {course && (
+              <h2 className="mb-3 mt-6 text-lg font-bold">Continue learning</h2>
+            )}
+          </>
+        )}
+        {tab === "Tasks" && (
+          <>
+            <label className={surface + " flex items-center gap-3 px-4"}>
+              <Search size={20} />
+              <input
+                type="search"
+                aria-label="Search tasks"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by task, skill or status"
+                className="h-13 min-w-0 flex-1 placeholder:text-soft"
+              />
+              {query && (
+                <button
+                  aria-label="Clear search"
+                  className="p-3"
+                  onClick={() => setQuery("")}
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </label>
+            <div className="my-4 flex flex-wrap gap-1">
+              {groupNames.map((g) => (
+                <Button
+                  key={g}
+                  aria-pressed={group === g}
+                  className={
+                    "h-11 rounded-full px-3 text-xs " +
+                    (group === g ? "" : "bg-panel text-white hover:bg-blue-900")
+                  }
+                  onClick={() => setGroup(g)}
+                >
+                  {g}
+                </Button>
+              ))}
+            </div>
+            <p role="status" className="mb-3 text-sm text-soft">
+              {shown.length
+                ? shown.length + " task" + (shown.length === 1 ? "" : "s")
+                : "No matching tasks"}
+            </p>
+            <div className="grid items-start gap-3 md:grid-cols-2">
+              {shown.map((j) => (
+                <JobCard job={j} key={j.id} />
+              ))}
+            </div>
+          </>
+        )}
+        {tab === "Learn" && (
+          <div className="mb-5 flex flex-wrap gap-3">
+            <Button asChild className="h-11 rounded-xl">
+              <a href="/academy">
+                <BookOpen />
+                Browse courses
+              </a>
+            </Button>
+            <Button
+              asChild
+              className="h-11 rounded-xl bg-panel text-white hover:bg-blue-900"
+            >
+              <a href={path("certificates")}>
+                <Award />
+                Certificates
+              </a>
+            </Button>
+          </div>
+        )}
+        {tab === "Learn" && !learning.length && (
+          <p className="text-soft">
+            Choose your first course to track your progress here.
+          </p>
+        )}
+        {(tab === "Learn"
+          ? learning
+          : tab === "Home" && course
+            ? [course]
+            : []
+        ).map((c) => (
+          <a key={c.url} href={c.url} className={surface + " mb-3 block p-4"}>
+            <h3 className="font-semibold">{c.title}</h3>
+            <progress
+              className="my-2 block h-2 w-full overflow-hidden rounded-full accent-lime"
+              max={c.max}
+              value={c.done}
+              aria-label={c.title}
+            />
+            <p className="text-sm text-soft">
+              {c.done} of {c.max} steps complete
+            </p>
+          </a>
+        ))}
+        {tab === "Home" &&
+          focus &&
+          jobs.some((j) => j.group === "Discover" && !j.window) && (
+            <section>
+              <h2 className="mb-3 mt-5 text-lg font-bold">Explore tasks</h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {jobs
+                  .filter((j) => j.group === "Discover" && !j.window)
+                  .slice(0, 2)
+                  .map((job) => (
+                    <JobCard job={job} key={job.id} />
+                  ))}
+              </div>
+            </section>
+          )}
+        {tab === "More" && (
+          <div className={surface + " divide-y divide-white/10 px-4"}>
+            {shortcuts.map(([label, key, Icon]) => (
+              <a
+                key={key}
+                className="flex min-h-15 items-center gap-3"
+                href={path(key)}
+              >
+                <Icon size={20} className="text-lime" />
+                {label}
+                <ChevronRight className="ml-auto text-soft" size={17} />
+              </a>
+            ))}
+            <button
+              disabled={signingOut}
+              className="flex items-center gap-3 min-h-15 w-full text-orange-200"
+              onClick={async () => {
+                setSigningOut(true);
+                try {
+                  const url = "/assets/workspace-cloud.js";
+                  await (await import(/* webpackIgnore: true */ url)).signOut();
+                } catch {
+                  setSigningOut(false);
+                  window.alert(
+                    "Sign out failed. Check your connection and try again.",
+                  );
+                }
+              }}
+            >
+              <LogOut size={20} />
+              {signingOut ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
+        )}
+      </main>
+      <nav
+        aria-label="Workspace"
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-4xl grid-cols-4 border-t border-white/10 bg-[#132443]/95 px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:rounded-t-3xl"
+      >
+        {tabs.map(([title, Icon]) => (
+          <a
+            href={"#" + title}
+            key={title}
+            aria-current={tab === title ? "page" : undefined}
+            className={
+              "flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-semibold " +
+              (tab === title ? "bg-white/8 text-lime" : "text-soft")
+            }
+          >
+            <Icon size={22} />
+            {title}
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}

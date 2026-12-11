@@ -1,0 +1,101 @@
+import { readLocal, progressKey } from "./contributor-state.js";
+import {
+  tasks,
+  entries,
+  canStart,
+  taskStatus,
+  startedTasks,
+  payoutTotals,
+  submissionsFor,
+  hasWorkSlot,
+} from "./workspace-data.js";
+import { readiness, taskApplication } from "./task-readiness.js";
+import {
+  byTaskCurrency,
+  taskMoney,
+  taskCurrency,
+  submissionLimit,
+  submissionWindow,
+} from "./task-terms.js";
+import { courses, owns } from "./commerce.js";
+import { alignedProgress, learningPath } from "./course-progress.js";
+import { coursePath } from "./course-view.mjs";
+
+export function mobileView({ email, name }) {
+  const mine = entries().filter((r) => r.email === email);
+  const rewards = readLocal("referralRewards", []).map((r) => ({
+    ...r,
+    status: "Approved",
+  }));
+  const balances = byTaskCurrency([
+    ...mine.filter((r) => r.status === "Approved" && r.reward > 0),
+    ...rewards,
+  ]).map(([currency, rows]) => taskMoney(payoutTotals(rows).due, currency));
+  const joined = new Set(startedTasks(email));
+  const jobs = tasks()
+    .filter((t) => canStart(t, email))
+    .map((t) => {
+      const active = joined.has(t.id);
+      const rows = submissionsFor(t.id, email, mine);
+      const revision = rows.some((r) => r.status === "Revision requested");
+      const application = active ? null : taskApplication(t, email);
+      const status = revision
+        ? "Revision requested"
+        : !active && !readiness(t, email).met
+          ? "Training required"
+          : ({
+              Pending: "Application pending",
+              Approved: "Eligible to start",
+              Declined: "Application declined",
+            }[application?.status] ?? taskStatus(t, email, rows));
+      const window = submissionWindow(t);
+      const group =
+        revision || (active && hasWorkSlot(t, email))
+          ? "Active"
+          : active ||
+              application?.status === "Pending" ||
+              application?.status === "Declined"
+            ? "History"
+            : "Discover";
+      return {
+        id: t.id,
+        chat: active && readLocal("taskDiscussionsEnabled", false),
+        title: t.title,
+        skill: t.skill || "Annotation",
+        status,
+        group,
+        reward: t.reward ? taskMoney(t.reward, taskCurrency(t)) : "Unpaid",
+        due: t.due,
+        window: revision ? "" : window,
+        limit: submissionLimit(t),
+        count: rows.length,
+      };
+    });
+  const records = readLocal(progressKey(), {});
+  const learning = courses().flatMap((c) => {
+    const owned = owns(email, c.id);
+    if (!owned && !records[c.id]) return [];
+    const { done, max, next } = learningPath(
+      alignedProgress(records[c.id], c),
+      c,
+    );
+    return [
+      {
+        title: c.title,
+        done,
+        max,
+        url:
+          coursePath(c.id) +
+          (owned || (c.published && !c.price) ? "#" + next : ""),
+      },
+    ];
+  });
+  return {
+    name: name || "Contributor",
+    unread: readLocal("notificationUnread", 0),
+    balances,
+    jobs,
+    learning,
+    pending: mine.filter((r) => r.status === "Submitted").length,
+  };
+}
