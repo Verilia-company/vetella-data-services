@@ -115,7 +115,7 @@ export function coursePage(course) {
   course.lessons.map((item,i)=>lesson(course,item,i,groups)).join('')+practiceDataset(course)+(course.id==='image-detection'?labMarkup():'')+
   practical(course)+exam(course,groups)+
   stage('completion','Completion record','<p id="academy-completion">Complete all lessons, save and self-review the practical, and pass all required assessments to unlock your record.</p>'+
-   '<button class="button primary" type="button" id="academy-record" hidden>Download completion record</button><p>This record documents self-paced learning. A specialty credential requires an independent review.</p>')+
+   '<button class="button primary" type="button" id="academy-record" hidden>Download completion record</button><p id="academy-certificate-status" role="status"></p><p>This record documents self-paced learning. A specialty credential requires an independent review.</p>')+
   (specialty?stage('review-evidence','Assessment evidence','<p>Finish the course to download an evidence packet for a Vetella reviewer. Include your practical output and any supporting files requested for the specialty.</p><button type="button" class="button primary" id="academy-evidence" hidden>Download review packet</button> '+btn('/workspace/assessments','Open reviewer assessments')+' '+btn('/academy/annotation-certification','View competency standard')+'<p>Course completion and publicly scored questions are prerequisites. A Vetella reviewer must make any credential decision after checking the work and independently assessing a fresh task.</p>'):'')+
   readingSection(course)+
   '</div></div><div class="course-classroom-footer">'+btn('#lesson-1','Continue to lessons',true)+'</div></div>';

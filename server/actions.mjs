@@ -1,3 +1,4 @@
+import {certificateProof,issueCertificate,ownedCertificate} from './certificates.mjs';
 import {creditReferral,inviteToTask,recordReferralPayout,registerReferral,syncReferral} from './referrals.mjs';
 import {saveQuestions} from '../public/assets/eligibility-questions.js';
 import {readFile} from 'node:fs/promises';
@@ -157,14 +158,18 @@ function courseProgress(i,quiz){
    const score=matches.filter(Boolean).length;
    previous.quizResults[group.id]={score:Math.max(previous.quizResults[group.id]?.score??0,score),version:group.version??0};
    Object.assign(previous,assessmentProgress(previous,c));
-   if(u?.role==='contributor'){records[i.id]=previous;writeLocal(progressKey(),records);}
+   if(u?.role==='contributor'){
+     records[i.id]=previous;
+     writeLocal(progressKey(),records);
+     issueCertificate(c);
+   }
    return {record:previous,score,matches,explanations:group.questions.map(q=>q.why)};
  }
  role('contributor');
  const edit=alignedProgress(i.edit,c),base=alignedProgress(i.base,c);
  const merged=mergeCourseEdit(base,edit,previous,c);
  Object.assign(merged,assessmentProgress(previous,c)); // Only graded answers establish quiz credit.
- records[i.id]=merged;writeLocal(progressKey(),records);return merged;
+ records[i.id]=merged;writeLocal(progressKey(),records);issueCertificate(c);return merged;
 }
 export function perform(state,a,i){
  const u=state.user;
@@ -261,6 +266,16 @@ export function perform(state,a,i){
    writeLocal('lab:'+u.email,boxes);break;
  }
  case 'progress':return courseProgress(i,false);
+ case 'course-certificate':{
+   const record=ownedCertificate(i.id)??issueCertificate(accessCourse(i.id));
+   if(!record)throw Error('Finish the lessons, practical and required assessments first.');
+   return {id:record.id};
+ }
+ case 'share-certificate':{
+   const record=ownedCertificate(i.id);
+   if(!record)throw Error('This certificate is unavailable.');
+   return {proof:certificateProof(record)};
+ }
  case 'quote':return quote(i.id,optional(i.code,24));
  case 'order':{
    const existing=orders().find(o=>o.email===u.email&&o.course===i.id&&['pending','paid'].includes(o.status));if(existing)return existing;

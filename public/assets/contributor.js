@@ -1,3 +1,4 @@
+import {certificateView,downloadCertificate,myCertificates,showCertificateShare} from './certificates-view.js';
 import {enableSharing,shareButton} from './share-link.js';
 import {referralBalances,referralView,showReferralLink} from './workspace-referrals.js';
 import {enableQuestionEditor,formAnswers,formQuestions,prepareQuestionEditors,questionInputs} from './eligibility-form.js';
@@ -28,7 +29,7 @@ enableQuestionEditor(app);
 enableSharing(app);
 const adminTabs={overview:'Overview',projects:'Projects',tasks:'Tasks',reviews:'Reviews',assessments:'Assessments',courses:'Courses',users:'Users',orders:'Orders',discounts:'Discounts',payouts:'Task finances',enquiries:'Enquiries',notifications:'Notifications',referrals:'Referrals',profile:'My profile'};
 const clientTabs={overview:'Overview',projects:'Projects',notifications:'Notifications',profile:'My profile'};
-const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',notifications:'Notifications',referrals:'Referrals',profile:'My profile'};
+const learnerTabs={overview:'Overview',tasks:'Tasks',learning:'My learning',certificates:'Certificates',submissions:'Submissions',assessments:'Assessments',earnings:'Earnings',purchases:'Purchases',notifications:'Notifications',referrals:'Referrals',profile:'My profile'};
 let editingTask=null, message='', openTask=null, openedRecord='';
 const openDiscussions=new Set();
 enableDiscussions(app,(id,closed)=>id?openDiscussions.add(id):openDiscussions.delete(closed));
@@ -129,11 +130,12 @@ function contributorView(tab,user) {
   const mine=entries().filter(s=>s.email===user.email);
   if(tab==='tasks')return tasksView(user);
   if(tab==='submissions')return reviewCards(mine);
+  if(tab==='certificates')return certificateView();
   if(tab==='earnings')return earnings(mine)+referralBalances()+link(tabPath('referrals'),'View referral rewards');
   if(tab==='purchases')return receipts(orders().filter(o=>o.email===user.email));
   const p=profile(user.email)??user;
   const learning=learningRows(user);
-  if(tab==='learning')return '<div class="work-toolbar">'+link('/academy','Browse Academy','primary')+'</div>'+listing(learning,{title:'learning',filters:['Enrolled','In progress','Completed'],emptyTitle:'Start your first course',emptyText:'Choose a course to follow its lessons and build a practical submission.',cta:link('/academy','Explore courses')});
+  if(tab==='learning')return '<div class="work-toolbar">'+link('/academy','Browse Academy','primary')+link(tabPath('certificates'),'My certificates')+'</div>'+listing(learning,{title:'learning',filters:['Enrolled','In progress','Completed'],emptyTitle:'Start your first course',emptyText:'Choose a course to follow its lessons and build a practical submission.',cta:link('/academy','Explore courses')});
   const awaiting=mine.filter(s=>s.status==='Submitted'),revision=mine.find(s=>s.status==='Revision requested' && tasks().some(t=>t.id===s.task && canStart(t,user.email)));
   const next=learning.find(c=>c.state!=='Completed');
   const ready=assessments().find(r=>r.email===user.email && r.status==='Task assigned');
@@ -264,6 +266,20 @@ app.addEventListener('click',async event=>{
       }
     }
     if(user?.role==='contributor') {
+      if(a==='claim-certificate'){
+        await change('course-certificate',{id});
+        message='Your certificate is ready.';
+      }
+      if(a==='download-certificate'||a==='share-certificate'){
+        const record=myCertificates().find(item=>item.id===id);
+        if(!record)return;
+        el.disabled=true;
+        try{
+          if(a==='download-certificate')await downloadCertificate(record);
+          else await showCertificateShare(record,el.closest('[data-record-id]').querySelector('[data-certificate-share]'));
+        }finally{el.disabled=false;}
+        return;
+      }
       if(a==='refer'){
         el.disabled=true;
         const feedback=el.parentElement.querySelector('[data-referral-status]');

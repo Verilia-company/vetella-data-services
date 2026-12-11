@@ -6,6 +6,7 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 const lists={
+ certificate:['courseCertificates','id','email'],
  referral:['referrals','id','referrer'],referralReward:['referralRewards','id','referrer'],
  notification:['notifications','id','email'],notificationRead:['notificationReads','id','email'],
  staffProfile:['staffProfiles','email','email'],
@@ -59,6 +60,8 @@ export function snapshot(state){
  const {user}=state,admin=user?.role==='admin' && !user.paused;
  const {'vetella-curriculum-v1':docs,notifications,notificationReads,...workspaceData}=state.data;
  const data=structuredClone(workspaceData);
+ data.courseCertificates=data.courseCertificates.filter(item=>user?.role==='contributor' && !user.paused && item.email===user.email)
+   .map(({email,...certificate})=>certificate);
  data.staffProfiles=admin?data.staffProfiles.filter(record=>record.email===user.email):[];
  data.notificationUnread=withState(state,()=>notificationInbox(state).unread);
  data.taskDiscussionsEnabled=process.env.WORKSPACE_DISCUSSIONS==='enabled';

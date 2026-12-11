@@ -168,3 +168,5 @@ button.google-sign-in::before{content:"";width:20px;height:20px;flex:none;backgr
   .site-theme-toggle { width:44px; padding-inline:0; }
   .site-theme-toggle [data-theme-label] { display:none; }
 }
+svg.certificate-art { display:block; width:100%; height:auto; max-width:1000px; margin-block:12px; }
+#academy-certificate-status:empty { display:none; }

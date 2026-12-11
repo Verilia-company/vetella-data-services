@@ -145,6 +145,7 @@ if (courseView) {
   const quizForms=[...document.querySelectorAll('[data-quiz-form]')];
   const completion = document.querySelector('#academy-completion');
   const record = document.querySelector('#academy-record');
+  const certificateStatus=document.querySelector('#academy-certificate-status');
   const evidence = document.querySelector('#academy-evidence');
   const status = document.createElement('p');
   status.setAttribute('role','status');
@@ -182,7 +183,11 @@ if (courseView) {
     review.checked = item.reviewed;
     completion.textContent = done ? 'Course complete. Your self-paced completion record is ready.'
       : 'Complete all lessons, save and self-review the practical, and pass all required assessments to unlock your record.';
-    record.hidden = !done;
+    if(signed){
+      completion.textContent=done?'Course complete. Your certificate is available in your workspace.':completion.textContent;
+      record.textContent='Get certificate';
+    }
+    record.hidden = !done || Boolean(preview);
     if (evidence) evidence.hidden = !done;
   }
   async function commit(){
@@ -263,8 +268,17 @@ if (courseView) {
     const packet = {course:id, title:meta.title, createdAt:new Date().toISOString(), practice:{completedLessons:item.lessons.length,bestScore:item.score,outOf:requiredQuestionCount(meta),selfReviewed:item.reviewed}, scenario:brief.querySelector('p').textContent, submission:item.work, reviewStatus:'Unverified learner evidence. Requires independently assessed fresh task.'};
     download(id+'-review-packet.json',JSON.stringify(packet,null,2),'application/json');
   });
-  record.addEventListener('click',()=>{
+  record.addEventListener('click',async()=>{
     if (!complete(item,meta)) return;
+    if(signed){
+      record.disabled=true;
+      certificateStatus.textContent='';
+      try{
+        const result=await api('course-certificate',{id});
+        location.assign('/workspace/certificates?'+new URLSearchParams({item:result.id}));
+      }catch(error){certificateStatus.textContent=error.message;record.disabled=false;}
+      return;
+    }
     download(id+'-completion-record.txt',[
       'VETELLA ACADEMY · SELF-PACED COMPLETION RECORD',
       meta.title,
