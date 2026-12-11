@@ -60,3 +60,18 @@ p {
     transition: none !important;
   }
 }
+
+.workspace-install[open] {
+  margin: auto;
+  width: min(92vw, 26rem);
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: var(--color-panel);
+  color: white;
+  border: 1px solid #ffffff30;
+}
+.workspace-install::backdrop { background: #060e23bb; }
+.workspace-install h2 { font-size: 1.3rem; font-weight: 700; }
+.workspace-install p { margin-block: 1rem; color: var(--color-soft); }
+.workspace-install button { min-height: 46px; padding: 0 1rem; border-radius: .85rem; }
+.workspace-install .primary { color: var(--color-panel); background: var(--color-lime); font-weight: 650; }

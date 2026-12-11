@@ -32,3 +32,14 @@ test('only same-origin mobile return URLs survive sign in',()=>{
   assert.equal(destination('/mobile#Tasks',origin),'/mobile#Tasks');
   assert.equal(destination('https://example.org/mobile',origin),'/workspace');
 });
+
+import {workspaceLanding} from '../public/assets/workspace-landing.js';
+test('production workspace preserves role, PWA and legacy destinations',()=>{
+  assert.equal(workspaceLanding('contributor','?welcome=contributor'),null);
+  assert.equal(workspaceLanding('contributor','','#Tasks'),null);
+  assert.equal(workspaceLanding('contributor','','#earnings'),'/contributor-portal/earnings');
+  assert.equal(workspaceLanding('contributor','?course=foundations'),'/contributor-portal?course=foundations');
+  assert.equal(workspaceLanding('admin'),'/admin-portal');
+  assert.equal(workspaceLanding('client','?area=client'),'/client-portal?area=client');
+  assert.equal(workspaceLanding('contributor','','#//other.example'),null);
+});

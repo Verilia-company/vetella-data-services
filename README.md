@@ -57,6 +57,5 @@ authorization rules must be tested separately before switching over.
 The build compiles existing public HTML content into App Router pages with
 React navigation and shared layout. The workspace renderer retains the
 existing role-specific view builders and event handlers inside a React
-shell. The new contributor dashboard is a separate React route. Production
-still defaults to the existing dashboard until the migration is approved.
+shell. The new contributor dashboard is a separate React route. The /workspace landing route opens the new dashboard for contributors and routes admins and clients to their own portals. The classic contributor overview remains at /contributor-portal.
 The original site remains available locally through npm start.

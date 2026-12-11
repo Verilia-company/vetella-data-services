@@ -68,7 +68,7 @@ const shortcuts = [
   ["My profile", "profile", UserRound],
   ["Classic workspace", "", House],
 ] as const;
-const path = (key: string) => "/workspace" + (key ? "/" + key : "");
+const path = (key: string) => key ? "/workspace/" + key : "/contributor-portal";
 const surface = "rounded-2xl bg-panel border border-white/8";
 const groupNames = ["All", "Active", "Discover", "History"];
 const taskUrl = (job: Job) =>
@@ -169,7 +169,7 @@ export default function Workspace() {
               <RefreshCw />
               Try again
             </Button>{" "}
-            <a href="/workspace">Classic workspace</a>
+            <a href="/contributor-portal">Classic workspace</a>
           </>
         ) : (
           <>

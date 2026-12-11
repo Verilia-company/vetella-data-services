@@ -3,6 +3,9 @@ import { refreshWorkspace } from "./workspace-cloud.js";
 import { authPath, currentPage } from "./auth-route.js";
 import { mobileView } from "./mobile-view.js";
 
+import { workspaceLanding } from "./workspace-landing.js";
+import { offerWorkspaceInstall } from "./workspace-install.js";
+
 export async function load() {
   const session = await auth.getSession();
   if (session.error && session.error.status !== 401)
@@ -12,6 +15,9 @@ export async function load() {
   const { user } = await refreshWorkspace(session);
   if (!user || user.paused || user.role === "new")
     return location.replace(authPath(currentPage()));
-  if (user.role !== "contributor") return location.replace("/workspace");
+  const destination = workspaceLanding(user.role, location.search, location.hash);
+  if (destination) return location.replace(destination);
+  if (user.role !== "contributor") return location.replace("/contributor-portal");
+  offerWorkspaceInstall(session.data.session?.id);
   return mobileView(user);
 }

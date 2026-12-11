@@ -16,7 +16,7 @@ http.createServer(async(req,res)=>{
    req.body=data;res.status=code=>{res.statusCode=code;return res;};res.json=v=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(v));};return await (pathname==='/api/certificate'?certificate:handler)(req,res);
  }
  let f=path.resolve(root,'.'+pathname);if(f!==path.resolve(root)&&!f.startsWith(root)){res.writeHead(403).end();return;}
- if(pathname==='/')f=path.join(root,'index.html');else if(/^\/(?:workspace|(?:admin|contributor|client)-portal)(?:\/[a-z-]+)?\/?$/.test(pathname))f=path.join(root,'contributor-portal.html');else if(!path.extname(f))f+='.html';
+ if(pathname==='/')f=path.join(root,'index.html');else if(process.env.SERVE_DIST&&pathname==='/workspace')f=path.join(root,'mobile.html');else if(/^\/(?:workspace|(?:admin|contributor|client)-portal)(?:\/[a-z-]+)?\/?$/.test(pathname))f=path.join(root,'contributor-portal.html');else if(!path.extname(f))f+='.html';
  await stat(f);res.setHeader('Content-Type',mime[path.extname(f)]??'application/octet-stream');res.end(await readFile(f));
  }catch{res.writeHead(404).end('Not found');}
 }).listen(3000,'127.0.0.1',()=>console.log('Open http://localhost:3000/workspace'));

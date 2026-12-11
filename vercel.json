@@ -48,7 +48,7 @@
     },
     {
       "source": "/workspace",
-      "destination": "/contributor-portal"
+      "destination": "/mobile"
     },
     {
       "source": "/admin-portal",
