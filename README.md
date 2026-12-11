@@ -43,8 +43,8 @@ Vercel builds pushes to `main` for the production site at https://vetella-data-s
 ## Next.js frontend preview
 
 Run `npm ci` with Node 24 and `npm run preview` in a POSIX shell. Open
-http://localhost:3000/ for public pages, /mobile for the new dashboard,
-/admin-portal for operations, /client-portal for clients, or /course-studio.
+http://localhost:3000/ for public pages, /workspace for the dashboard,
+or /course-studio for course editing.
 Use the preview links to switch between sample roles. Run `npm test`
 after the build to include generated route and asset checks.
 
@@ -55,7 +55,9 @@ disabled. Use only sample information. The production entry points and
 authorization rules must be tested separately before switching over.
 
 The build compiles existing public HTML content into App Router pages with
-React navigation and shared layout. The workspace renderer retains the
-existing role-specific view builders and event handlers inside a React
-shell. The new contributor dashboard is a separate React route. The /workspace landing route opens the new dashboard for contributors and routes admins and clients to their own portals. The classic contributor overview remains at /contributor-portal.
-The original site remains available locally through npm start.
+React navigation and shared layout. Contributors, admins and clients use
+one /workspace shell. The session determines the dashboard and available
+sections. Old portal URLs and /mobile redirect to /workspace. React renders
+the navigation, contributor dashboard, task details and profile forms.
+Specialist panels still use shared JavaScript view builders and handlers.
+Run npm start for the local Next.js export with development API handlers.

@@ -9,8 +9,8 @@ test(
     const routes = readdirSync("public", { recursive: true }).filter(
       (path) => path.endsWith(".html") && path !== "mobile.html",
     );
-    assert.ok(routes.length >= 52);
-    for (const path of [...routes, "mobile.html"]) {
+    assert.ok(routes.length >= 51);
+    for (const path of [...routes, "workspace.html"]) {
       const page = readFileSync("dist/" + path, "utf8");
       assert.match(page, /<title>.+?<\/title>/, path);
       assert.match(page, /_next\/static/, path);

@@ -33,13 +33,27 @@ test('only same-origin mobile return URLs survive sign in',()=>{
   assert.equal(destination('https://example.org/mobile',origin),'/workspace');
 });
 
-import {workspaceLanding} from '../public/assets/workspace-landing.js';
-test('production workspace preserves role, PWA and legacy destinations',()=>{
-  assert.equal(workspaceLanding('contributor','?welcome=contributor'),null);
-  assert.equal(workspaceLanding('contributor','','#Tasks'),null);
-  assert.equal(workspaceLanding('contributor','','#earnings'),'/contributor-portal/earnings');
-  assert.equal(workspaceLanding('contributor','?course=foundations'),'/contributor-portal?course=foundations');
-  assert.equal(workspaceLanding('admin'),'/admin-portal');
-  assert.equal(workspaceLanding('client','?area=client'),'/client-portal?area=client');
-  assert.equal(workspaceLanding('contributor','','#//other.example'),null);
+import {workspaceRoute} from '../public/assets/workspace-landing.js';
+import {tabPath} from '../public/assets/workspace-ui.js';
+import {readFileSync} from 'node:fs';
+test('route consolidation keeps record links and routes only to sections permitted for the session',()=>{
+ const resolve=(path,tabs={overview:'Home',tasks:'Tasks',learning:'Learn'})=>workspaceRoute(new URL(path,'https://vetelladata.com'),tabs).path;
+ assert.equal(resolve('/workspace#Tasks'),'/workspace/tasks');
+ assert.equal(resolve('/workspace#Learn'),'/workspace/learning');
+ assert.equal(resolve('/workspace#More'),'/workspace/more');
+ assert.equal(resolve('/workspace/tasks?item=abc&discussion=1'),'/workspace/tasks?item=abc&discussion=1');
+ assert.equal(resolve('/workspace/users?item=123'),'/workspace');
+ assert.equal(resolve('/workspace/users?item=123',{users:'Users'}),'/workspace/users?item=123');
+ assert.equal(resolve('/workspace?course=foundations'),'/workspace?course=foundations');
+ assert.equal(resolve('/workspace#//other.example'),'/workspace');
+ assert.equal(tabPath('overview'),'/workspace');
+ assert.equal(tabPath('profile'),'/workspace/profile');
+});
+test('old portals redirect to the same workspace and details resolve to its single shell',()=>{
+ const {redirects,rewrites}=JSON.parse(readFileSync('vercel.json','utf8'));
+ for(const from of ['admin-portal','contributor-portal','client-portal','mobile']){
+  assert.equal(redirects.find(r=>r.source==='/'+from).destination,'/workspace');
+  if(from!=='mobile')assert.equal(redirects.find(r=>r.source==='/'+from+'/:section').destination,'/workspace/:section');
+ }
+ assert.equal(rewrites.find(r=>r.source==='/workspace/:section').destination,'/workspace');
 });

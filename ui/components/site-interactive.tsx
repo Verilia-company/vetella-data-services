@@ -113,12 +113,7 @@ export function Header({ id }: { id: string }) {
         >
           <Moon size={19} />
         </button>
-        <a
-          className="vd-work"
-          href={
-            process.env.NEXT_PUBLIC_REVIEW === "yes" ? "/mobile" : "/workspace"
-          }
-        >
+        <a className="vd-work" href={"/workspace"}>
           <LayoutGrid size={16} /> Workspace
         </a>
       </div>
@@ -196,25 +191,23 @@ export function Example() {
     </div>
   );
 }
-export function PreviewTools({ workspace }: { workspace: boolean }) {
+export function PreviewTools() {
   return (
     <aside className="vd-preview">
       <span>Preview · Sample data</span>
       <a href="/">Website</a>
-      <a href="/mobile">Contributor</a>
-      <a href="/admin-portal">Admin</a>
-      <a href="/client-portal">Client</a>
-      {workspace && <a href="/course-studio">Studio</a>}
+      <a href="/workspace?previewRole=contributor">Contributor</a>
+      <a href="/workspace?previewRole=admin">Admin</a>
+      <a href="/workspace?previewRole=client">Client</a>
+      <a href="/course-studio">Studio</a>
     </aside>
   );
 }
 export function Enhance({
   scripts,
-  workspace,
   redirect,
 }: {
   scripts: string[];
-  workspace: boolean;
   redirect: boolean;
 }) {
   const [error, fail] = useState(false);
@@ -223,17 +216,17 @@ export function Enhance({
       location.replace("/africas-data");
       return;
     }
-    if (workspace) document.body.classList.add("workspace-page");
+
     async function boot() {
       const themeUrl = "/assets/theme.js";
       await import(/* webpackIgnore: true */ themeUrl);
-      if (workspace) (await import("./portal")).registerPortal();
+
       await Promise.all(
         scripts.map((url) => import(/* webpackIgnore: true */ url)),
       );
     }
     boot().catch(() => fail(true));
-  }, [scripts, workspace, redirect]);
+  }, [scripts, redirect]);
   return error ? (
     <div role="alert">
       Some controls could not load.{" "}

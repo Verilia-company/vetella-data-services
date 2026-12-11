@@ -52,13 +52,7 @@ export function meta(id: string) {
       index: !(
         review ||
         html.includes('name="robots"') ||
-        [
-          "404",
-          "certificate",
-          "partnerships/ict",
-          "course-studio",
-          "contributor-portal",
-        ].includes(id)
+        ["404", "certificate", "partnerships/ict", "course-studio"].includes(id)
       ),
     },
     ...(html.includes('rel="manifest"')
@@ -159,7 +153,7 @@ export function Site({ id }: { id: string }) {
     html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g),
     (m) => m[1],
   );
-  const workspace = id === "contributor-portal";
+
   const body = html.split(/<body[^>]*>/)[1].split("</body>")[0];
   const options: HTMLReactParserOptions = {
     replace(node) {
@@ -248,22 +242,18 @@ export function Site({ id }: { id: string }) {
         <link key={s} rel="stylesheet" href={s} precedence="default" />
       ))}
       <link rel="stylesheet" href="/assets/public-ui.css" precedence="last" />
-      {!workspace && (
+      {
         <>
           <a className="skip" href="#main">
             Skip to content
           </a>
           <Header id={id} />
         </>
-      )}
-      {review && <PreviewTools workspace={workspace} />}
+      }
+      {review && <PreviewTools />}
       {parse(body.replace(/<main(?![^>]* id=)/, '<main id="main"'), options)}
-      {!workspace && <Footer />}
-      <Enhance
-        scripts={scripts}
-        workspace={workspace}
-        redirect={id === "partnerships/ict"}
-      />
+      <Footer />
+      <Enhance scripts={scripts} redirect={id === "partnerships/ict"} />
     </>
   );
 }

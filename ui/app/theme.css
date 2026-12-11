@@ -70,8 +70,383 @@ p {
   color: white;
   border: 1px solid #ffffff30;
 }
-.workspace-install::backdrop { background: #060e23bb; }
-.workspace-install h2 { font-size: 1.3rem; font-weight: 700; }
-.workspace-install p { margin-block: 1rem; color: var(--color-soft); }
-.workspace-install button { min-height: 46px; padding: 0 1rem; border-radius: .85rem; }
-.workspace-install .primary { color: var(--color-panel); background: var(--color-lime); font-weight: 650; }
+.workspace-install::backdrop {
+  background: #060e23bb;
+}
+.workspace-install h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.workspace-install p {
+  margin-block: 1rem;
+  color: var(--color-soft);
+}
+.workspace-install button {
+  min-height: 46px;
+  padding: 0 1rem;
+  border-radius: 0.85rem;
+}
+.workspace-install .primary {
+  color: var(--color-panel);
+  background: var(--color-lime);
+  font-weight: 650;
+}
+
+/* Shared workspace panels, including the course and operations forms. */
+.workspace-content {
+  --ink: #f6f9ff;
+  --muted: #b6c8e5;
+  --line: #344971;
+  --accent: #cdf36b;
+  --navy: #0c1834;
+  --surface: #17294b;
+  --soft: #21375c;
+  --deep: #c7defe;
+  color-scheme: dark;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.workspace-content
+  :is(
+    .work-rows,
+    .work-list,
+    .profile-fields,
+    .discussion-body,
+    form,
+    fieldset,
+    .workspace-inbox,
+    .discussion-messages
+  ) {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.workspace-content
+  :is(
+    .work-row,
+    .work-empty,
+    .work-metric,
+    .work-create,
+    .work-focus,
+    .summary-strip > div,
+    .inbox-item,
+    .eligibility-card,
+    .task-finance > div
+  ) {
+  display: block;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--surface);
+  border: 1px solid #ffffff14;
+  border-radius: 20px;
+}
+.workspace-content form.work-row {
+  display: grid;
+}
+.workspace-content
+  :is(
+    .work-metrics,
+    .summary-strip,
+    .task-finance,
+    .form-grid,
+    .list-tools,
+    .task-grid,
+    .eligibility-main
+  ) {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  margin-bottom: 16px;
+}
+.workspace-content .work-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.workspace-content a.work-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.workspace-content .work-metric strong {
+  font-size: 1.7rem;
+  color: white;
+  line-height: 1.2;
+}
+.workspace-content :is(.work-metric:nth-child(3), .work-focus) {
+  background: linear-gradient(130deg, #245deb, #143285);
+  color: white;
+}
+.workspace-content :is(h2, h3, h4, legend) {
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+.workspace-content h2 {
+  font-size: 1.22rem;
+}
+.workspace-content h3 {
+  font-size: 1.08rem;
+}
+.workspace-content
+  :is(
+    .row-top,
+    .work-row-actions,
+    .work-toolbar,
+    .inbox-tools,
+    .inbox-filters,
+    .eligibility-controls,
+    .eligibility-move,
+    .share-link,
+    .eligibility-option,
+    .referral-share
+  ) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.workspace-content .row-top {
+  justify-content: space-between;
+}
+.workspace-content
+  :is(p, small, .row-meta, dt, time, .list-count, .inbox-meta) {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.workspace-content :is(.work-text, blockquote) {
+  white-space: pre-wrap;
+}
+.workspace-content
+  :is(
+    .work-row,
+    .work-focus,
+    .work-empty,
+    details,
+    section,
+    form,
+    .discussion-body,
+    article,
+    fieldset,
+    .vd-content
+  )
+  > :not(:first-child):not(input):not(button):not(option):not(.work-row):not(
+    [hidden]
+  ) {
+  margin-top: 10px;
+}
+.workspace-content > :not(:first-child),
+.workspace-content .work-toolbar {
+  margin-block: 16px;
+}
+.workspace-content a:not(.button, .work-metric, .inbox-item) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.workspace-content :is(.state-tag, .inbox-action-label) {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: #ffffff11;
+  font-size: 0.78rem;
+  color: #dbeafe;
+  font-weight: 600;
+}
+.workspace-content [data-tone="good"] {
+  color: var(--accent);
+}
+.workspace-content [data-tone="attention"],
+.workspace-content .work-feedback {
+  color: #fed7aa;
+}
+.workspace-content
+  :is(label, .inbox-item, .inbox-title, .inbox-detail, .inbox-meta) {
+  display: block;
+  font-weight: 550;
+  min-width: 0;
+}
+.workspace-content label {
+  font-size: 0.94rem;
+}
+.workspace-content
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+    textarea,
+    select
+  ) {
+  display: block;
+  background: var(--navy);
+  color: var(--ink);
+  border: 1px solid #536b92;
+  border-radius: 12px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 11px 12px;
+  margin-top: 7px;
+  min-height: 46px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.workspace-content :is(input, textarea, select):focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.workspace-content :is(input[type="radio"], input[type="checkbox"]) {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--accent);
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.workspace-content .choice {
+  padding: 10px 0;
+}
+.workspace-content :is(.button, button, summary, .vd-back) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  line-height: 1.3;
+  max-width: 100%;
+  padding: 10px 15px;
+  border-radius: 13px;
+  font-size: 0.91rem;
+  font-weight: 600;
+  border: 1px solid #ffffff35;
+  color: var(--ink);
+  cursor: pointer;
+}
+.workspace-content :is(.primary, button[aria-pressed="true"]) {
+  background: var(--accent);
+  color: var(--navy);
+  border-color: transparent;
+}
+.workspace-content button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.workspace-content summary {
+  justify-content: flex-start;
+  border: none;
+  font-size: 1rem;
+  padding-inline: 0;
+  width: 100%;
+}
+.workspace-content summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-left: auto;
+  margin-right: 6px;
+  flex: none;
+}
+.workspace-content details[open] > summary::after {
+  transform: rotate(225deg);
+}
+.workspace-content [hidden] {
+  display: none !important;
+}
+.workspace-content
+  :is(.table-scroll, .work-table, .table-wrap, .participant-scroll, table) {
+  display: block;
+  overflow: auto;
+  max-width: 100%;
+}
+.workspace-content :is(td, th) {
+  text-align: left;
+  min-width: 7rem;
+  border-bottom: 1px solid var(--line);
+  padding: 10px;
+}
+.workspace-content
+  :is(
+    .discussion-messages article,
+    blockquote,
+    .eligibility-card,
+    .task-finance > div
+  ) {
+  padding: 14px;
+  background: var(--navy);
+  border-radius: 15px;
+}
+.workspace-content .discussion-messages header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.workspace-content .discussion-messages button {
+  border: none;
+  color: var(--accent);
+  padding: 6px;
+}
+.workspace-content .inbox-dot {
+  background: var(--accent);
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+.workspace-content .certificate-art {
+  width: 100%;
+  height: auto;
+}
+.workspace-content [data-inbox-items] {
+  display: grid;
+  gap: 10px;
+}
+.workspace-content .inbox-detail {
+  margin-block: 6px;
+}
+.workspace-content .task-discussion {
+  scroll-margin-top: 14px;
+}
+.workspace-content .work-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace-content .work-row-actions > * {
+  max-width: 100%;
+}
+.workspace-content .work-row:has(.participant-table) {
+  overflow-x: auto;
+}
+.workspace-content .work-row .work-row {
+  background: #102141;
+}
+@media (min-width: 750px) {
+  .workspace-content .work-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 440px) {
+  .workspace-content .work-row {
+    padding: 15px;
+  }
+  .workspace-content .work-metric {
+    padding: 13px;
+  }
+  .workspace-content .work-row-actions .button {
+    flex: auto;
+  }
+}
+.workspace-content progress {
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #304363;
+  accent-color: #c9f461;
+}
+.workspace-content progress::-webkit-progress-bar { background: #304363; }
+.workspace-content progress::-webkit-progress-value { background: #c9f461; }
+.workspace-content progress::-moz-progress-bar { background: #c9f461; }

@@ -1,6 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
+  Folder,
+  Mail,
+  Ticket,
+  ShoppingBag,
+  ArrowLeft,
+  LayoutGrid,
+  type LucideIcon,
   MessageCircle,
   LogOut,
   ArrowUpRight,
@@ -30,6 +37,14 @@ import {
 } from "lucide-react";
 import { Button } from "../../components/button";
 
+import { flushSync } from "react-dom";
+import {
+  TaskDetail,
+  Profile,
+  type Detail,
+} from "../../components/workspace-forms";
+import parse from "html-react-parser";
+
 type Job = {
   chat: boolean;
   id: string;
@@ -44,6 +59,18 @@ type Job = {
   count: number;
 };
 type Data = {
+  version: number;
+  title: string;
+  role: "contributor" | "admin" | "client";
+  tab: string;
+  tabs: Record<string, string>;
+  content: string;
+  email: string;
+  message: string;
+  record?: string;
+  detail?: Detail;
+  person?: Record<string, string>;
+  skills: string[];
   name: string;
   unread: number;
   balances: string[];
@@ -51,24 +78,35 @@ type Data = {
   jobs: Job[];
   learning: { title: string; done: number; max: number; url: string }[];
 };
-const tabs = [
-  ["Home", House],
-  ["Tasks", BriefcaseBusiness],
-  ["Learn", GraduationCap],
-  ["More", Ellipsis],
-] as const;
-const shortcuts = [
-  ["Submissions", "submissions", ClipboardCheck],
-  ["Earnings", "earnings", Wallet],
-  ["Referrals", "referrals", Users],
-  ["Certificates", "certificates", Award],
-  ["Assessments", "assessments", CheckCheck],
-  ["Purchases", "purchases", BookOpen],
-  ["Notifications", "notifications", Bell],
-  ["My profile", "profile", UserRound],
-  ["Classic workspace", "", House],
-] as const;
-const path = (key: string) => key ? "/workspace/" + key : "/contributor-portal";
+const icons: Record<string, LucideIcon> = {
+  overview: House,
+  tasks: BriefcaseBusiness,
+  learning: GraduationCap,
+  more: Ellipsis,
+  submissions: ClipboardCheck,
+  earnings: Wallet,
+  referrals: Users,
+  certificates: Award,
+  assessments: CheckCheck,
+  purchases: ShoppingBag,
+  notifications: Bell,
+  profile: UserRound,
+  projects: Folder,
+  reviews: ClipboardCheck,
+  courses: BookOpen,
+  users: Users,
+  orders: ShoppingBag,
+  discounts: Ticket,
+  payouts: Wallet,
+  enquiries: Mail,
+};
+const primary = {
+  contributor: ["overview", "tasks", "learning"],
+  client: ["overview", "projects", "profile"],
+  admin: ["overview", "tasks", "reviews"],
+};
+const path = (key: string) =>
+  key === "overview" ? "/workspace" : "/workspace/" + key;
 const surface = "rounded-2xl bg-panel border border-white/8";
 const groupNames = ["All", "Active", "Discover", "History"];
 const taskUrl = (job: Job) =>
@@ -127,64 +165,74 @@ function JobCard({ job: j }: { job: Job }) {
 
 export default function Workspace() {
   const [data, setData] = useState<Data>();
-  const [review, setReview] = useState(false);
   const [error, setError] = useState(false);
-  const [tab, setTab] = useState("Home");
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const url = "/assets/workspace-entry.js";
+    import(/* webpackIgnore: true */ url)
+      .then((mod) =>
+        mod.openWorkspace((model: Data) => flushSync(() => setData(model))),
+      )
+      .catch(() => setError(true));
+  }, []);
+  return (
+    <div id="contributor-app">
+      {data ? (
+        <Dashboard data={data} />
+      ) : (
+        <div className="mx-auto max-w-xl space-y-5 p-6" role="status">
+          {error ? (
+            <>
+              <h1>We couldn’t open your workspace.</h1>
+              <Button onClick={() => location.reload()} className="h-11">
+                <RefreshCw />
+                Try again
+              </Button>{" "}
+              <a href="/auth">Sign in</a>
+            </>
+          ) : (
+            <>
+              <p>Opening your workspace…</p>
+              {[44, 28, 28].map((h, i) => (
+                <div
+                  key={i}
+                  style={{ height: h * 4 }}
+                  className="rounded-2xl bg-panel motion-safe:animate-pulse"
+                />
+              ))}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+function Dashboard({ data }: { data: Data }) {
   const [group, setGroup] = useState("All");
   const [query, setQuery] = useState("");
-  const [signingOut, setSigningOut] = useState(false);
   const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    const navigate = () => {
-      const key = location.hash.slice(1);
-      setTab(tabs.find(([title]) => title === key)?.[0] || "Home");
-      window.scrollTo(0, 0);
-    };
-    navigate();
-    const restore = (event: PageTransitionEvent) => {
-      if (event.persisted) location.reload();
-    };
-    window.addEventListener("pageshow", restore);
-    window.addEventListener("hashchange", navigate);
-    const url = "/assets/mobile-session.js";
-    const sample =
-      process.env.NEXT_PUBLIC_REVIEW === "yes" && location.search === "?sample";
-    setReview(sample);
-    const loading = sample
-      ? import("./example").then((m) => m.example)
-      : import(/* webpackIgnore: true */ url).then((module) => module.load());
-    loading.then(setData).catch(() => setError(true));
-    return () => {
-      window.removeEventListener("hashchange", navigate);
-      window.removeEventListener("pageshow", restore);
-    };
-  }, []);
-  if (!data)
-    return (
-      <div className="mx-auto max-w-xl space-y-5 p-6" role="status">
-        {error ? (
-          <>
-            <h1>We couldn’t open your workspace.</h1>
-            <Button onClick={() => location.reload()} className="h-11">
-              <RefreshCw />
-              Try again
-            </Button>{" "}
-            <a href="/contributor-portal">Classic workspace</a>
-          </>
-        ) : (
-          <>
-            <p>Opening your workspace…</p>
-            {[44, 28, 28].map((h, i) => (
-              <div
-                key={i}
-                style={{ height: h * 4 }}
-                className="rounded-2xl bg-panel motion-safe:animate-pulse"
-              />
-            ))}
-          </>
-        )}
-      </div>
-    );
+  const { role, detail, person, tab: section, tabs } = data;
+  const tab =
+    role === "contributor"
+      ? (
+          {
+            overview: "Home",
+            tasks: detail ? "Detail" : "Tasks",
+            learning: "Learn",
+          } as Record<string, string>
+        )[section]
+      : "";
+  const main = primary[role];
+  const selected = main.includes(section) ? section : "more";
+  const navLabels: Record<string, string> = {
+    overview: "Home",
+    learning: "Learn",
+    more: "More",
+    profile: "Profile",
+  };
+  const selectedJob = data.jobs.find((j) => j.id === detail?.id);
   const { jobs, name, unread, learning, pending, balances } = data;
   const active = jobs.filter((j) => j.group === "Active");
   const revision = active.find((j) => j.status === "Revision requested");
@@ -202,60 +250,35 @@ export default function Workspace() {
   const featured =
     focus || jobs.find((j) => j.group === "Discover" && !j.window);
   return (
-    <div
-      onClickCapture={(event) => {
-        if (!review) return;
-        const link = (event.target as Element).closest("a");
-        if (link && !link.getAttribute("href")?.startsWith("#")) {
-          event.preventDefault();
-          const dialog =
-            document.querySelector<HTMLDialogElement>("#review-note");
-          dialog?.showModal();
-        }
-      }}
-      className="mx-auto max-w-4xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8"
-    >
-      {process.env.NEXT_PUBLIC_REVIEW === "yes" && !review && (
-        <div className="flex items-center gap-4 py-2 text-xs text-soft">
-          <a href="/" className="text-lime">
-            Website
-          </a>
+    <div className="mx-auto max-w-4xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-8">
+      {process.env.NEXT_PUBLIC_REVIEW === "yes" && (
+        <div className="flex flex-wrap gap-4 py-2 text-xs text-lime">
           <span>Preview · Sample data</span>
-          <a className="ml-auto text-lime" href="/admin-portal">
-            Admin
-          </a>
+          {["admin", "contributor", "client"].map((r) => (
+            <a key={r} href={"/workspace?previewRole=" + r}>
+              {r}
+            </a>
+          ))}
         </div>
-      )}
-      {review && (
-        <>
-          <div className="pt-3 text-center text-xs text-lime">
-            Design preview · Sample data
-          </div>
-          <dialog
-            id="review-note"
-            className="m-auto max-w-xs rounded-2xl p-5 text-panel backdrop:bg-black/60"
-          >
-            <p className="mb-4">
-              This action opens the existing workspace with a signed-in account.
-              Sample data stays in this preview.
-            </p>
-            <form method="dialog">
-              <Button className="h-11 w-full">Back to preview</Button>
-            </form>
-          </dialog>
-        </>
       )}
       <header className="flex items-center justify-between gap-2 py-5">
         <div>
           <p className="text-xs font-semibold tracking-wide text-soft">
-            Vetella Workspace
+            {role === "admin"
+              ? "Vetella Operations"
+              : role === "client"
+                ? "Vetella Client"
+                : "Vetella Workspace"}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">
-            {tab === "Home"
-              ? "Hello, " + name.trim().split(/\s+/)[0]
-              : tab === "Learn"
-                ? "My learning"
-                : tab}
+            {detail ? (
+              <a className="flex items-center gap-2" href="/workspace/tasks">
+                <ArrowLeft size={20} />
+                Tasks
+              </a>
+            ) : (
+              data.title
+            )}
           </h1>
         </div>
         <div className="flex gap-2">
@@ -265,11 +288,15 @@ export default function Workspace() {
             className="relative grid size-11 place-items-center rounded-full bg-panel"
           >
             <Bell size={21} />
-            {unread > 0 && (
-              <span className="absolute -right-1 -top-1 rounded-full bg-lime px-1.5 text-xs font-bold text-panel">
+            {
+              <span
+                data-inbox-badge=""
+                hidden={!unread}
+                className="absolute -right-1 -top-1 rounded-full bg-lime px-1.5 text-xs font-bold text-panel"
+              >
                 {unread > 99 ? "99+" : unread}
               </span>
-            )}
+            }
           </a>
           <a
             href={path("profile")}
@@ -285,7 +312,28 @@ export default function Workspace() {
           </a>
         </div>
       </header>
-      <main key={tab}>
+      <main key={data.version}>
+        <p
+          className="workspace-status mb-4 text-lime empty:hidden"
+          role="status"
+          tabIndex={-1}
+        >
+          {data.message}
+        </p>
+        <div className="workspace-content empty:hidden">
+          {detail && selectedJob && (
+            <TaskDetail task={detail} job={selectedJob} />
+          )}
+          {person && (
+            <Profile
+              person={person}
+              role={role}
+              skills={data.skills}
+              email={data.email}
+            />
+          )}
+          {data.content && parse(data.content)}
+        </div>
         {tab === "Home" && (
           <>
             <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 shadow-lg sm:p-7">
@@ -328,7 +376,7 @@ export default function Workspace() {
               <div className="mt-5 grid grid-cols-2 border-t border-white/25 pt-3 text-sm">
                 <a
                   className="flex min-h-11 items-center gap-2"
-                  href="#Tasks"
+                  href="/workspace/tasks"
                   onClick={() => {
                     setGroup("Active");
                     setQuery("");
@@ -349,10 +397,10 @@ export default function Workspace() {
             <div className="mt-5 grid grid-cols-4 gap-1">
               {(
                 [
-                  ["Find tasks", "#Tasks", Search],
+                  ["Find tasks", "/workspace/tasks", Search],
                   ["Refer", path("referrals"), Users],
                   ["Certificates", path("certificates"), Award],
-                  ["Courses", "#Learn", BookOpen],
+                  ["Courses", "/workspace/learning", BookOpen],
                 ] as const
               ).map(([label, url, Icon]) => (
                 <a
@@ -381,7 +429,7 @@ export default function Workspace() {
               </h2>
               <a
                 className="py-3 text-sm text-lime"
-                href="#Tasks"
+                href="/workspace/tasks"
                 onClick={() => {
                   setGroup("All");
                   setQuery("");
@@ -516,38 +564,47 @@ export default function Workspace() {
               </div>
             </section>
           )}
-        {tab === "More" && (
+        {section === "more" && (
           <div className={surface + " divide-y divide-white/10 px-4"}>
-            {shortcuts.map(([label, key, Icon]) => (
+            {Object.entries(tabs)
+              .filter(([key]) => !main.includes(key))
+              .map(([key, label]) => {
+                const Icon = icons[key] || LayoutGrid;
+                return (
+                  <a
+                    key={key}
+                    href={path(key)}
+                    className="flex min-h-15 items-center gap-3"
+                  >
+                    <Icon className="text-lime" size={20} />
+                    {label}
+                    <ChevronRight className="ml-auto text-soft" size={17} />
+                  </a>
+                );
+              })}
+            {role === "admin" && (
               <a
-                key={key}
                 className="flex min-h-15 items-center gap-3"
-                href={path(key)}
+                href="/course-studio"
               >
-                <Icon size={20} className="text-lime" />
-                {label}
-                <ChevronRight className="ml-auto text-soft" size={17} />
+                <BookOpen size={20} />
+                Course Studio
               </a>
-            ))}
+            )}
+            <a className="flex min-h-15 items-center gap-3" href="/academy">
+              <GraduationCap size={20} />
+              Browse Academy
+            </a>
+            <a className="flex min-h-15 items-center gap-3" href="/">
+              <House size={20} />
+              Vetella website
+            </a>
             <button
-              hidden={review}
-              disabled={review || signingOut}
-              className="flex items-center gap-3 min-h-15 w-full text-orange-200"
-              onClick={async () => {
-                setSigningOut(true);
-                try {
-                  const url = "/assets/workspace-cloud.js";
-                  await (await import(/* webpackIgnore: true */ url)).signOut();
-                } catch {
-                  setSigningOut(false);
-                  window.alert(
-                    "Sign out failed. Check your connection and try again.",
-                  );
-                }
-              }}
+              className="flex min-h-15 w-full items-center gap-3 text-orange-200"
+              data-action="logout"
             >
               <LogOut size={20} />
-              {signingOut ? "Signing out…" : "Sign out"}
+              Sign out
             </button>
           </div>
         )}
@@ -556,20 +613,24 @@ export default function Workspace() {
         aria-label="Workspace"
         className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-4xl grid-cols-4 border-t border-white/10 bg-[#132443]/95 px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:rounded-t-3xl"
       >
-        {tabs.map(([title, Icon]) => (
-          <a
-            href={"#" + title}
-            key={title}
-            aria-current={tab === title ? "page" : undefined}
-            className={
-              "flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-semibold " +
-              (tab === title ? "bg-white/8 text-lime" : "text-soft")
-            }
-          >
-            <Icon size={22} />
-            {title}
-          </a>
-        ))}
+        {[...main, "more"].map((key) => {
+          const Icon = icons[key];
+          const title = navLabels[key] || tabs[key];
+          return (
+            <a
+              href={path(key)}
+              key={title}
+              aria-current={selected === key ? "page" : undefined}
+              className={
+                "flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-semibold " +
+                (selected === key ? "bg-white/8 text-lime" : "text-soft")
+              }
+            >
+              <Icon size={22} />
+              {title}
+            </a>
+          );
+        })}
       </nav>
     </div>
   );

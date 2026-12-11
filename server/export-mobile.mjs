@@ -9,7 +9,7 @@ await cp("ui/out/_next", out + "/_next", { recursive: true });
 const sources = (await readdir("public", { recursive: true })).filter(
   (p) => p.endsWith(".html") && p !== "mobile.html" && !p.startsWith("_next/"),
 );
-for (const page of new Set([...sources, "mobile.html"])) {
+for (const page of new Set([...sources, "workspace.html"])) {
   await mkdir(dirname(out + "/" + page), { recursive: true });
   await copyFile("ui/out/" + page, out + "/" + page);
 }

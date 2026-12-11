@@ -32,37 +32,48 @@
     },
     {
       "source": "/workspace/:section",
-      "destination": "/contributor-portal"
-    },
-    {
-      "source": "/admin-portal/:section",
-      "destination": "/contributor-portal"
-    },
-    {
-      "source": "/client-portal/:section",
-      "destination": "/contributor-portal"
-    },
-    {
-      "source": "/contributor-portal/:section",
-      "destination": "/contributor-portal"
-    },
-    {
-      "source": "/workspace",
-      "destination": "/mobile"
-    },
-    {
-      "source": "/admin-portal",
-      "destination": "/contributor-portal"
-    },
-    {
-      "source": "/client-portal",
-      "destination": "/contributor-portal"
+      "destination": "/workspace"
     }
   ],
   "redirects": [
     {
       "source": "/partnerships/ict",
       "destination": "/africas-data",
+      "permanent": true
+    },
+    {
+      "source": "/admin-portal",
+      "destination": "/workspace",
+      "permanent": true
+    },
+    {
+      "source": "/admin-portal/:section",
+      "destination": "/workspace/:section",
+      "permanent": true
+    },
+    {
+      "source": "/client-portal",
+      "destination": "/workspace",
+      "permanent": true
+    },
+    {
+      "source": "/client-portal/:section",
+      "destination": "/workspace/:section",
+      "permanent": true
+    },
+    {
+      "source": "/contributor-portal",
+      "destination": "/workspace",
+      "permanent": true
+    },
+    {
+      "source": "/contributor-portal/:section",
+      "destination": "/workspace/:section",
+      "permanent": true
+    },
+    {
+      "source": "/mobile",
+      "destination": "/workspace",
       "permanent": true
     }
   ],
