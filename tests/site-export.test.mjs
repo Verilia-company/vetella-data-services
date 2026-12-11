@@ -29,3 +29,18 @@ test(
     }
   },
 );
+
+test(
+  "workspace starts one versioned module before hydration",
+  { skip: !existsSync("dist/workspace.html") },
+  () => {
+    const page = readFileSync("dist/workspace.html", "utf8");
+    const path = page.match(
+      /id="workspace-boot" src="(\/assets\/workspace-[A-Z0-9]+\.js)"/,
+    )?.[1];
+    assert.ok(path && existsSync("dist" + path));
+    assert.ok(page.includes('rel="modulepreload" href="' + path + '"'));
+    assert.equal(page.split('id="workspace-boot"').length, 2);
+    assert.ok(page.indexOf('id="workspace-boot"') < page.indexOf("</head>"));
+  },
+);

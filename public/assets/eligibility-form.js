@@ -2,7 +2,7 @@ import {answerLimit,isChoice,maxOptions,maxQuestions,questionFields,questionType
 import {esc} from './workspace-ui.js';
 
 const optionRow=(value='')=>'<div class="eligibility-option"><label>Choice<input data-option-text maxlength="150" required value="'+esc(value)+'"></label>'+
-  '<button class="button outline" type="button" data-question-edit="remove-option" aria-label="Remove choice">Remove</button></div>';
+  '<button class="button outline" type="button" data-question-edit="remove-option" aria-label="Remove choice" title="Remove choice">×</button></div>';
 function questionCard(question={prompt:'',type:'short',required:true}) {
   const {prompt,type,required,options}=questionFields(question);
   return '<fieldset class="eligibility-card" data-question-card><legend data-question-number>Question</legend>'+
@@ -15,7 +15,7 @@ function questionCard(question={prompt:'',type:'short',required:true}) {
     '<div class="eligibility-controls"><label><input type="checkbox" data-question-required'+(required?' checked':'')+'>Required</label>'+
     '<div class="eligibility-move"><button class="button outline" type="button" data-question-edit="up" aria-label="Move question up">↑</button>'+
     '<button class="button outline" type="button" data-question-edit="down" aria-label="Move question down">↓</button>'+
-    '<button class="button outline" type="button" data-question-edit="remove">Remove</button></div></div></fieldset>';
+    '<button class="button outline" type="button" data-question-edit="remove" aria-label="Remove question" title="Remove question"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button></div></div></fieldset>';
 }
 export function questionEditor(questions=[]) {
   return '<section class="eligibility-editor" data-question-editor aria-label="Eligibility questions"><h3>Eligibility questions <small>(optional)</small></h3>'+

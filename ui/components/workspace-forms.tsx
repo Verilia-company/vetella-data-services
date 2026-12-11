@@ -1,4 +1,11 @@
-import { MessageCircle, Share2, Link2, ExternalLink, Send } from "lucide-react";
+import {
+  RefreshCw,
+  MessageCircle,
+  Share2,
+  Link2,
+  ExternalLink,
+  Send,
+} from "lucide-react";
 type Question = {
   type: string;
   prompt: string;
@@ -130,8 +137,13 @@ function Discussion({ task }: { task: Detail }) {
       <div className="discussion-body">
         <p data-chat-status="" aria-live="polite" />
         <div data-chat-page="">
-          <button className="button outline" data-chat-refresh="">
-            Refresh messages
+          <button
+            className="button outline"
+            data-chat-refresh=""
+            aria-label="Refresh messages"
+            title="Refresh messages"
+          >
+            <RefreshCw size={18} />
           </button>
         </div>
         <ol className="discussion-messages" data-chat-feed="" />
@@ -149,7 +161,7 @@ function Discussion({ task }: { task: Detail }) {
             </select>
           </label>
           <button className="button primary" type="submit">
-            <Send size={16} /> Post message
+            <Send size={17} /> Send
           </button>
         </form>
       </div>
@@ -278,7 +290,7 @@ export function TaskDetail({
               data-share-title={t.title}
             >
               <Share2 size={16} />
-              Share task
+              Share
             </button>
             <label data-share-fallback="" hidden>
               Link to copy
@@ -290,7 +302,7 @@ export function TaskDetail({
             <div className="referral-share">
               <button className="button outline" data-action={"refer:" + t.id}>
                 <Link2 size={16} />
-                Copy referral link
+                Referral link
               </button>
               <label data-referral-link="" hidden>
                 Referral link

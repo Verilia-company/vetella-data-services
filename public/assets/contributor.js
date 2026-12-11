@@ -340,7 +340,7 @@ function render() {
         ),
       ]
     : [];
-  const dashboard = learner
+  const dashboard = learner && ["overview", "tasks", "learning"].includes(tab)
     ? mobileView(user)
     : { jobs: [], learning: [], balances: [], pending: 0 };
   const missing =

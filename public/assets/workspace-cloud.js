@@ -20,9 +20,9 @@ export async function api(action,input={},session) {
   if(!response.ok) throw Object.assign(Error(result.error || 'Request failed. Please retry.'),{status:response.status});
   return result;
 }
-export async function workspaceSnapshot(session){
+export async function workspaceSnapshot(session,options={}){
   session ??= await auth.getSession();
-  return signedInSnapshot(auth,session,current=>api('snapshot',{},current));
+  return signedInSnapshot(auth,session,current=>api('snapshot',options,current));
 }
 export async function refreshWorkspace(session){const view=await workspaceSnapshot(session);hydrate(view);return view;}
 export async function change(action,input={}){const result=await api(action,input);await refreshWorkspace();return result;}

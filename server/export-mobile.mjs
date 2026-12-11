@@ -1,4 +1,12 @@
-import { cp, copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import {
+  cp,
+  copyFile,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { dirname } from "node:path";
 const out = "dist";
 await rm(out, { recursive: true, force: true });
@@ -31,4 +39,37 @@ if (process.env.VERCEL_ENV === "preview") {
 }
 console.log(
   "Exported Next pages including all " + sources.length + " source entries.",
+);
+
+// Start fetching workspace code in parallel with Next hydration. Keep the
+// versioned Neon SDK shared with sign-in and the public course player.
+import { build } from "esbuild";
+const result = await build({
+  entryPoints: ["dist/assets/workspace-entry.js"],
+  outdir: "dist/assets",
+  entryNames: "workspace-[hash]",
+  bundle: true,
+  minify: true,
+  format: "esm",
+  target: "es2020",
+  external: ["./neon-sdk-0.7.0-beta.js"],
+  metafile: true,
+});
+const bundle = Object.keys(result.metafile.outputs)[0].slice(out.length);
+const sdk =
+  process.env.VERCEL_ENV === "preview"
+    ? ""
+    : '<link rel="modulepreload" href="/assets/neon-sdk-0.7.0-beta.js">';
+const workspace = await readFile("dist/workspace.html", "utf8");
+await writeFile(
+  "dist/workspace.html",
+  workspace.replace(
+    "</head>",
+    sdk +
+      '<link rel="modulepreload" href="' +
+      bundle +
+      '"><script type="module" id="workspace-boot" src="' +
+      bundle +
+      '"></script></head>',
+  ),
 );

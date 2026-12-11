@@ -51,7 +51,9 @@ export default async function handler(req,res){
  }
  if(body.action==='snapshot'){
    const load=await database('workspace_load',token,{});
-   return res.status(200).json(snapshot(stateFor(load)));
+   const state=stateFor(load);
+   // Sign-in only needs the verified identity and onboarding status.
+   return res.status(200).json(body.input.identityOnly===true?{user:state.user}:snapshot(state));
  }
  if(body.action==='discussion' || body.action==='discussion-post'){
    if(process.env.WORKSPACE_DISCUSSIONS!=='enabled')return res.status(503).json({error:'Task discussions are unavailable.'});

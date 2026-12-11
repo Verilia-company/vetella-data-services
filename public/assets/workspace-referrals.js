@@ -1,6 +1,6 @@
 import {readLocal} from './contributor-state.js';
 import {byTaskCurrency,minorAmount,taskCurrency,taskMoney} from './task-terms.js';
-import {dateLabel,esc,hidden,link,listing,status,submit,tabPath} from './workspace-ui.js';
+import {dateLabel,esc,hidden,listing,status,submit,tabPath} from './workspace-ui.js';
 
 const allRewards=()=>readLocal('referralRewards',[]);
 const total=rows=>rows.reduce((sum,row)=>sum+minorAmount(row.reward),0)/100;
@@ -28,8 +28,6 @@ export function referralView(admin=false){
     grouped.get(row.referral).push(row);
   }
   const referrals=readLocal('referrals',[]);
-  const header=admin?'':'<p>Invite a new contributor from an open paid task. You earn 10% of their reward for each approved submission on that task.</p>'+
-    '<div class="work-toolbar">'+link(tabPath('tasks'),'Browse paid tasks')+'</div>';
   const rows=referrals.map(row=>{
     const amounts=grouped.get(row.id)??[];
     return {id:row.id,search:[row.title,row.name,admin?row.referrer:''].join(' '),state:row.status,html:
@@ -37,7 +35,8 @@ export function referralView(admin=false){
       '<p>'+row.submitted+' submitted · '+row.approved+' approved · Joined '+dateLabel(row.joinedAt)+'</p>'+
       (amounts.length?'<p>Earned '+byTaskCurrency(amounts).map(([currency,group])=>taskMoney(total(group),currency)).join(' · ')+'</p>':'')};
   });
-  return header+referralBalances(rewards)+'<h2>Referral activity</h2>'+listing(rows,{title:'referrals',
+  if(!admin && !rows.length && !rewards.length)return '';
+  return referralBalances(rewards)+'<h2>Referral activity</h2>'+listing(rows,{title:'referrals',
     filters:['Signed up','Application pending','Eligible to start','Application declined','Started','Under review','Revision requested','Approved'],
     emptyTitle:'No referrals yet',emptyText:admin?'New accounts attributed to task links will appear here.':'Share an invite link from a paid task to make your first referral.'})+
     '<h2>Reward history</h2>'+rewardList(rewards,admin);

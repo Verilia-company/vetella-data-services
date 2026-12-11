@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
 import {
+  Sun,
+  Moon,
+  Pencil,
+  Download,
+  Share2,
+  UserPlus,
+  Link2,
+  Coins,
   Folder,
   Mail,
   Ticket,
@@ -43,7 +51,63 @@ import {
   Profile,
   type Detail,
 } from "../../components/workspace-forms";
-import parse from "html-react-parser";
+import parse, { Element, attributesToProps } from "html-react-parser";
+
+const compactActions: Record<string, LucideIcon> = {
+  edit: Pencil,
+  "download-certificate": Download,
+  "share-certificate": Share2,
+  credential: Download,
+  "export-orders": Download,
+};
+function panel(html: string) {
+  return parse(html, {
+    replace(node) {
+      if (!(node instanceof Element) || node.name !== "button") return;
+      const action = node.attribs["data-action"]?.split(":")[0];
+      const Icon = compactActions[action];
+      const text = node.children[0];
+      if (!Icon || !text || text.type !== "text") return;
+      return (
+        <button
+          {...attributesToProps(node.attribs)}
+          className="button compact-action"
+          aria-label={text.data}
+          title={text.data}
+        >
+          <Icon size={19} />
+        </button>
+      );
+    },
+  });
+}
+
+function ThemeSwitch() {
+  const [dark, setDark] = useState(false);
+  useEffect(
+    () => setDark(document.documentElement.dataset.theme === "dark"),
+    [],
+  );
+  const label = dark ? "Switch to light theme" : "Switch to dark theme";
+  return (
+    <button
+      type="button"
+      className="grid size-11 shrink-0 place-items-center rounded-full bg-panel"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        const next = dark ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem("vetella-theme", next);
+        } catch {}
+        setDark(!dark);
+      }}
+    >
+      {dark ? <Sun size={20} /> : <Moon size={20} />}
+    </button>
+  );
+}
 
 type Job = {
   chat: boolean;
@@ -121,7 +185,10 @@ function JobCard({ job: j }: { job: Job }) {
         ? Images
         : Layers;
   return (
-    <a href={taskUrl(j)} className={surface + " block p-4 hover:bg-[#21385f]"}>
+    <a
+      href={taskUrl(j)}
+      className={surface + " block p-4 hover:bg-blue-400/10"}
+    >
       <div className="flex items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-400/15 text-blue-200">
           <Icon size={22} />
@@ -170,7 +237,9 @@ export default function Workspace() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const url = "/assets/workspace-entry.js";
+    const url =
+      document.querySelector<HTMLScriptElement>("#workspace-boot")?.src ||
+      "/assets/workspace-entry.js";
     import(/* webpackIgnore: true */ url)
       .then((mod) =>
         mod.openWorkspace((model: Data) => flushSync(() => setData(model))),
@@ -194,8 +263,18 @@ export default function Workspace() {
             </>
           ) : (
             <>
-              <p>Opening your workspace…</p>
-              {[44, 28, 28].map((h, i) => (
+              <span className="sr-only">Opening your workspace…</span>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/assets/workspace-192.png"
+                  alt=""
+                  width="40"
+                  height="40"
+                  className="rounded-xl"
+                />
+                <p className="text-lg font-bold">Vetella Workspace</p>
+              </div>
+              {[40, 24, 24].map((h, i) => (
                 <div
                   key={i}
                   style={{ height: h * 4 }}
@@ -282,6 +361,7 @@ function Dashboard({ data }: { data: Data }) {
           </h1>
         </div>
         <div className="flex gap-2">
+          <ThemeSwitch />
           <a
             href={path("notifications")}
             aria-label={"Notifications, " + unread + " unread"}
@@ -301,7 +381,7 @@ function Dashboard({ data }: { data: Data }) {
           <a
             href={path("profile")}
             aria-label="My profile"
-            className="grid size-11 place-items-center rounded-full bg-[#364e80] font-bold"
+            className="grid size-11 place-items-center rounded-full bg-[#364e80] text-white font-bold"
           >
             {name
               .split(/\s+/)
@@ -320,6 +400,35 @@ function Dashboard({ data }: { data: Data }) {
         >
           {data.message}
         </p>
+        {section === "referrals" && role === "contributor" && (
+          <section className="mb-5 rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 text-white">
+            <UserPlus size={26} aria-hidden />
+            <h2 className="mt-4 text-2xl font-bold">Invite a contributor</h2>
+            <p className="mt-2 text-sm">
+              Earn <strong className="text-[#cdf36b]">10%</strong> of each
+              reward they earn on the task you share.
+            </p>
+            <a
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#cdf36b] px-4 text-sm font-semibold text-[#102142]"
+              href="/workspace/tasks"
+            >
+              Find a paid task <ChevronRight size={18} />
+            </a>
+          </section>
+        )}
+        {section === "referrals" && role === "contributor" && !data.content && (
+          <section className={surface + " p-5"}>
+            <h2 className="text-lg font-semibold">No referrals yet</h2>
+            <div className="mt-4 flex gap-3 text-sm text-soft">
+              <Link2 className="shrink-0 text-lime" size={20} />
+              Share the task’s referral link with a new contributor.
+            </div>
+            <div className="mt-4 flex gap-3 text-sm text-soft">
+              <Coins className="shrink-0 text-lime" size={20} />
+              Track their progress here. Rewards appear after approval.
+            </div>
+          </section>
+        )}
         <div className="workspace-content empty:hidden">
           {detail && selectedJob && (
             <TaskDetail task={detail} job={selectedJob} />
@@ -332,11 +441,11 @@ function Dashboard({ data }: { data: Data }) {
               email={data.email}
             />
           )}
-          {data.content && parse(data.content)}
+          {data.content && panel(data.content)}
         </div>
         {tab === "Home" && (
           <>
-            <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 shadow-lg sm:p-7">
+            <section className="relative isolate text-white overflow-hidden rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 shadow-lg sm:p-7">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 240 240"
@@ -449,7 +558,7 @@ function Dashboard({ data }: { data: Data }) {
                 href={taskUrl(focus) + "&discussion=1"}
               >
                 <MessageCircle size={18} />
-                Open task discussion
+                Chat
               </a>
             )}
             {course && (
@@ -486,7 +595,9 @@ function Dashboard({ data }: { data: Data }) {
                   aria-pressed={group === g}
                   className={
                     "h-11 rounded-full px-3 text-xs " +
-                    (group === g ? "" : "bg-panel text-white hover:bg-blue-900")
+                    (group === g
+                      ? ""
+                      : "bg-panel text-inherit hover:bg-blue-400/15")
                   }
                   onClick={() => setGroup(g)}
                 >
@@ -516,7 +627,7 @@ function Dashboard({ data }: { data: Data }) {
             </Button>
             <Button
               asChild
-              className="h-11 rounded-xl bg-panel text-white hover:bg-blue-900"
+              className="h-11 rounded-xl bg-panel text-inherit hover:bg-blue-400/15"
             >
               <a href={path("certificates")}>
                 <Award />
@@ -611,7 +722,7 @@ function Dashboard({ data }: { data: Data }) {
       </main>
       <nav
         aria-label="Workspace"
-        className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-4xl grid-cols-4 border-t border-white/10 bg-[#132443]/95 px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:rounded-t-3xl"
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto grid max-w-4xl grid-cols-4 border-t border-white/10 workspace-nav px-2 pt-2 pb-[calc(.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl sm:rounded-t-3xl"
       >
         {[...main, "more"].map((key) => {
           const Icon = icons[key];
@@ -623,7 +734,7 @@ function Dashboard({ data }: { data: Data }) {
               aria-current={selected === key ? "page" : undefined}
               className={
                 "flex flex-col items-center gap-1 rounded-2xl py-2 text-xs font-semibold " +
-                (selected === key ? "bg-white/8 text-lime" : "text-soft")
+                (selected === key ? "bg-blue-400/15 text-lime" : "text-soft")
               }
             >
               <Icon size={22} />

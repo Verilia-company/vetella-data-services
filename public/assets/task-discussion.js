@@ -1,3 +1,4 @@
+const refreshButton='<button type="button" class="button compact-action" data-chat-refresh title="Refresh messages" aria-label="Refresh messages"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 3v6h-6M3 21v-6h6M21 9a9 9 0 0 0-17-1m-1 7a9 9 0 0 0 17 1"/></svg></button>';
 import {api} from './workspace-cloud.js';
 import {esc,option,submit} from './workspace-ui.js';
 
@@ -5,7 +6,7 @@ export function discussionMarkup(task,admin,open=false) {
   return '<details class="task-discussion" data-discussion="'+esc(task.id)+'" '+(open?'open':'')+'>'+
     '<summary>'+(task.projectId?'Project discussion':'Task discussion')+'</summary>'+
     '<div class="discussion-body"><p data-chat-status aria-live="polite"></p>'+
-    '<div data-chat-page><button type="button" class="button outline" data-chat-refresh>Refresh messages</button></div><ol class="discussion-messages" data-chat-feed></ol>'+
+    '<div data-chat-page>'+refreshButton+'</div><ol class="discussion-messages" data-chat-feed></ol>'+
     '<form data-chat-form><div data-chat-reply hidden></div>'+
     '<label>Message<textarea name="text" rows="3" maxlength="2000" required></textarea></label>'+
     (admin?'':'<label data-chat-audience>Audience<select name="visibility">'+option('shared',task.projectId?'Everyone on this project':'Everyone on this task','shared')+
@@ -33,8 +34,8 @@ export function enableDiscussions(app,rememberOpen) {
     panel.dataset.older=String(isOlder);
     const page=panel.querySelector('[data-chat-page]');
     const feed=panel.querySelector('[data-chat-feed]');
-    const buttons='<button type="button" class="button outline" data-chat-refresh>'+
-      (isOlder?'Latest messages':'Refresh messages')+'</button>'+
+    const buttons=isOlder?'<button type="button" class="button outline" data-chat-refresh>Latest messages</button>':refreshButton;
+    const olderButton=
       (older?'<button type="button" class="button outline" data-chat-older="'+esc(messages[0].id)+'">Older messages</button>':'');
     const html=messages.length?messages.map(item=>'<li><article><header><strong>'+esc(item.author)+'</strong>'+
       (item.private?'<span class="state-tag" data-tone="attention">Private to contributor and admins</span>':'')+
@@ -43,7 +44,7 @@ export function enableDiscussions(app,rememberOpen) {
       '<p class="work-text">'+esc(item.text)+'</p>'+
       '<button type="button" class="button outline" data-chat-parent="'+esc(item.id)+'" data-private="'+item.private+'" data-author="'+esc(item.author)+'">Reply</button></article></li>').join(''):
       '<li class="work-empty">No messages yet. Start the discussion.</li>';
-    if(page.dataset.markup!==buttons){page.innerHTML=buttons;page.dataset.markup=buttons;}
+    if(page.dataset.markup!==buttons+olderButton){page.innerHTML=buttons+olderButton;page.dataset.markup=buttons+olderButton;}
     if(feed.dataset.markup!==html){feed.innerHTML=html;feed.dataset.markup=html;}
   }
   function reply(form,button) {

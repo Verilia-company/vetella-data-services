@@ -57,7 +57,7 @@ async function resume(){
  if(session.error)throw Error(session.error.message||'Sign-in service unavailable.');
  if(!session.data?.user){login();if(params.has('error'))status.textContent='Sign-in was interrupted. You can try again.';return;}
  let user;
- try {({user}=await workspaceSnapshot(session));}
+ try {({user}=await workspaceSnapshot(session,{identityOnly:true}));}
  catch(error){
    if(current!==generation)return;
    show('Could not open your workspace',error.message,'<button class="button primary" type="button" data-retry>Try again</button>'+alternate);
