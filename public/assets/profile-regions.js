@@ -1,8 +1,9 @@
-import { allCountries } from "country-region-data";
+// Read the JSON export directly so Node and the browser build use the same data.
+import allCountries from "country-region-data/data.json" with { type: "json" };
 import { countries } from "./profile-options.js";
 export function regions(country) {
-  const row = allCountries.find(([, code]) => code === countries[country]);
-  const names = row?.[2].map(([name]) => name) ?? [];
+  const row = allCountries.find(({ countryShortCode: code }) => code === countries[country]);
+  const names = row?.regions.map(({ name }) => name) ?? [];
   if (country === "Uganda")
     names.splice(
       0,
