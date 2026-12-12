@@ -164,6 +164,15 @@ if (courseView) {
       const group=specs.find(g=>g.id===link.hash.slice('#quiz-'.length));
       link.toggleAttribute('data-done',Boolean(group && hasPassingScore(item.quizResults[group.id],group)));
     }
+    const percent=Math.round(100*path.done/path.max);
+    courseView.querySelectorAll('[data-step-progress]').forEach(bar=>{bar.max=path.max;bar.value=path.done});
+    courseView.querySelectorAll('[data-step-percent]').forEach(label=>label.textContent=percent+'%');
+    const next=courseView.querySelector('[data-next-step]');
+    if(next){
+      next.href='#'+path.next;
+      next.querySelector('span').textContent=path.label;
+    }
+    courseView.style.setProperty('--reader-progress',percent+'%');
     meter.max=path.max;
     meter.value=path.done;
     progressLabel.textContent=path.done+' of '+path.max+' steps complete';
@@ -179,6 +188,8 @@ if (courseView) {
     }
     document.querySelectorAll('.course-steps a[href="#capstone"]').forEach(link=>link.toggleAttribute('data-done',item.reviewed));
     document.querySelectorAll('.course-steps a[href="#assessment"]').forEach(link=>link.toggleAttribute('data-done',assessmentPassed));
+    courseView.querySelectorAll('.course-steps a[href="#completion"]').forEach(link=>link.toggleAttribute('data-done',done));
+    courseView.querySelectorAll('.step-done').forEach(check=>{check.hidden=!check.parentElement.hasAttribute('data-done')});
     rubric.hidden = workDownload.hidden = item.work.length < 40;
     review.checked = item.reviewed;
     completion.textContent = done ? 'Course complete. Your self-paced completion record is ready.'
@@ -444,20 +455,31 @@ if (reader) {
   reader.addEventListener('close', () => {notes.replaceChildren();trigger?.focus({preventScroll: true});});
 }
 
-const classroomMenu = document.querySelector('.course-classroom-header details');
-if (classroomMenu) {
-  classroomMenu.addEventListener('click', event => {
-    if (event.target.closest('a')) classroomMenu.open = false;
-  });
-  document.addEventListener('click', event => {
-    if (!classroomMenu.contains(event.target)) classroomMenu.open = false;
-  });
-  classroomMenu.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && classroomMenu.open) {
-      classroomMenu.open = false;
-      classroomMenu.querySelector('summary').focus();
+const drawer=document.querySelector('#course-drawer');
+if(drawer){
+  const anchors=[...document.querySelectorAll('.course-steps a[href^="#"]')];
+  const sections=[...new Set(anchors.map(a=>document.getElementById(a.hash.slice(1))).filter(Boolean))];
+  let pending=false;
+  function highlight(){
+    pending=false;
+    const current=sections.filter(s=>s.getBoundingClientRect().top<=Math.min(190,innerHeight*.32)).at(-1)??sections[0];
+    for(const a of anchors){
+      if(a.hash==='#'+current?.id)a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
     }
+  }
+  highlight();
+  window.addEventListener('scroll',()=>{if(!pending){pending=true;requestAnimationFrame(highlight)}},{passive:true});
+  document.querySelectorAll('[data-open-outline]').forEach(button=>button.addEventListener('click',()=>{
+    highlight();
+    drawer.showModal();
+    const nav=drawer.querySelector('nav'),current=nav.querySelector('[aria-current]');
+    nav.scrollTop=current&&current.offsetTop+current.offsetHeight>nav.clientHeight?current.offsetTop-nav.clientHeight/2:0;
+  }));
+  drawer.addEventListener('click',event=>{
+    if(event.target===drawer || event.target.closest('a,[data-close-outline]'))drawer.close();
   });
+  matchMedia('(min-width:841px)').addEventListener('change',e=>{if(e.matches)drawer.close()});
 }
 
 const boxLab=document.querySelector('[data-box-lab]');

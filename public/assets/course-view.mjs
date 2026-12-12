@@ -97,16 +97,43 @@ function readingSection(course) {
   '<div class="reader-switch" role="group" aria-label="Reading view" hidden><button type="button" class="button outline" data-view="notes" aria-pressed="true">Study notes</button><button type="button" class="button outline" data-view="source" aria-pressed="false">Original resource</button></div><div class="reader-notes"></div><div class="reader-footer"><a class="button outline" data-reader-original target="_blank" rel="noopener">Open publisher in a new tab ↗</a></div></div></dialog>');
 }
 
+const symbols={
+ menu:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
+ close:'M6 6l12 12M18 6 6 18',
+ arrow:'M4 12h16m-7-7 7 7-7 7',
+ dashboard:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ video:'M3 6h18v15H3zM6 3h12M10 10l5 3.5-5 3.5z',
+ overview:'M4 4q4-2 8 1 4-3 8-1v15q-4-2-8 1-4-3-8-1zM12 5v15',
+ quiz:'M8 3h8v4H8zM8 5H5v16h14V5h-3M9 14l2 2 4-5',
+ lab:'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M8 8h8v8H8z',
+ data:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',
+ work:'M3 7h18v13H3zM8 7V4h8v3M3 12q9 4 18 0M12 13v3',
+ award:'M5 9a7 7 0 1 0 14 0A7 7 0 1 0 5 9M9 9l2 2 4-4M7 14 6 22l6-3 6 3-1-8',
+ file:'M6 3h8l5 5v13H6zM14 3v6h5M9 13h7M9 17h4',
+ books:'M4 4v16M8 4v16M12 4v16M16 5l4 14',
+ check:'M5 12l5 5L20 7'
+};
+const mark = name => '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[name]+'"/></svg>';
+function courseOutline(course,groups,mobile){
+ const row=(href,title,icon,number)=>'<a href="'+esc(href)+'"'+(href.startsWith('#quiz-')?' class="outline-checkpoint"':'')+'><span class="step-symbol">'+(number||mark(icon))+'</span><span>'+esc(title)+'</span><span class="step-done" hidden>'+mark('check')+'<span>Complete</span></span></a>';
+ return '<nav class="course-steps '+(mobile?'mobile-outline':'desktop-outline')+'" aria-label="Course sections">'+
+ '<div class="outline-banner"><div><strong>Course outline</strong>'+(mobile?'<button type="button" aria-label="Close course outline" data-close-outline>'+mark('close')+'</button>':'')+'</div><p>'+esc(course.title)+'</p><div><progress aria-label="Course progress" data-step-progress value="0" max="1"></progress><span data-step-percent>0%</span></div></div>'+
+ row('/workspace/learning','My dashboard','dashboard')+
+ '<h3>Course</h3>'+ (course.media.videos.length?row('#videos',course.media.playlistTitle?.trim()||'Video playlist','video'):'')+row('#course-intro','Overview','overview')+
+ '<h3>Lessons</h3>'+course.lessons.map((lesson,i)=>row('#lesson-'+(i+1),lesson.title,null,i+1)+groups.filter(g=>g.lessonKey===lesson.key).map(g=>row('#quiz-'+g.id,g.title,'quiz')).join('')).join('')+
+ '<h3>Practice &amp; assessment</h3>'+
+ (course.id==='image-detection'?row('#box-lab','Interactive box lab','lab'):'')+(course.practice?row('#practice-dataset','Practice dataset','data'):'')+
+ row('#capstone','Practical','work')+row('#assessment','Assessment','quiz')+row('#completion','Completion','award')+
+ (course.specialty?row('#review-evidence','Assessment evidence','file'):'')+(course.media.readings.length?row('#references','Course reader','books'):'')+'</nav>'
+}
+
 export function coursePage(course) {
  const specialty = course.specialty;
  const groups=courseAssessments(course);
- const nav = '<nav class="course-steps" aria-label="Course sections"><a href="/workspace/learning">My dashboard</a>'+ (course.media.videos.length?'<a href="#videos">'+esc(course.media.playlistTitle?.trim()||'Video playlist')+'</a>':'')+'<a href="#course-intro">Overview</a>'+
-   course.lessons.map((item,i)=>'<a href="#lesson-'+(i+1)+'">'+esc(item.title)+'</a>'+
-     groups.filter(g=>g.lessonKey===item.key).map(g=>'<a class="outline-checkpoint" href="#quiz-'+esc(g.id)+'">'+esc(g.title)+'</a>').join('')).join('')+
-   (course.id==='image-detection'?'<a href="#box-lab">Interactive box lab</a>':'')+(course.practice?'<a href="#practice-dataset">Practice dataset</a>':'')+'<a href="#capstone">Practical</a><a href="#assessment">Assessment</a><a href="#completion">Completion</a>'+(specialty?'<a href="#review-evidence">Assessment evidence</a>':'')+(course.media.readings.length?'<a href="#references">Course reader</a>':'')+'</nav>';
  return '<div class="academy-root" data-academy-course="'+course.id+'" data-course-title="'+esc(course.title)+'" data-lessons="'+course.lessons.length+'" data-questions="'+courseAssessments(course).reduce((n,g)=>n+g.questions.length,0)+'">'+
-  '<div class="course-classroom-header"><details><summary aria-label="Course contents"><span aria-hidden="true">☰</span></summary>'+nav.replace('class="course-steps"','class="course-steps mobile-outline"')+'</details><strong>'+ (course.media.videos.length?'Video':'Classroom') +'</strong><a href="/academy">All courses</a></div>'+
-  '<div class="wrap course-layout"><div class="course-desktop-outline">'+nav+'</div><div class="course-content" id="academy-content">'+
+  '<div class="course-classroom-header"><button type="button" data-open-outline aria-label="Course contents" aria-haspopup="dialog" aria-controls="course-drawer">'+mark('menu')+'</button><strong>'+esc(course.title)+'</strong><a href="/academy" aria-label="All courses">'+mark('dashboard')+'<span>Courses</span></a></div>'+
+  '<dialog id="course-drawer" aria-label="Course contents">'+courseOutline(course,groups,true)+'</dialog>'+
+  '<div class="wrap course-layout"><div class="course-desktop-outline">'+courseOutline(course,groups,false)+'</div><div class="course-content" id="academy-content">'+
   videoSection(course)+
   '<section class="page-hero" id="course-intro"><div class="wrap"><a href="/academy">Vetella Academy</a>'+heading(course.category.toUpperCase(),course.title,course.summary)+
   '<p class="course-facts">'+course.lessons.length+' lessons · '+course.media.videos.length+' video sessions · Approx. '+course.minutes+' minutes including practice · Self-paced</p>'+
@@ -118,5 +145,5 @@ export function coursePage(course) {
    '<button class="button primary" type="button" id="academy-record" hidden>Download completion record</button><p id="academy-certificate-status" role="status"></p><p>This record documents self-paced learning. A specialty credential requires an independent review.</p>')+
   (specialty?stage('review-evidence','Assessment evidence','<p>Finish the course to download an evidence packet for a Vetella reviewer. Include your practical output and any supporting files requested for the specialty.</p><button type="button" class="button primary" id="academy-evidence" hidden>Download review packet</button> '+btn('/workspace/assessments','Open reviewer assessments')+' '+btn('/academy/annotation-certification','View competency standard')+'<p>Course completion and publicly scored questions are prerequisites. A Vetella reviewer must make any credential decision after checking the work and independently assessing a fresh task.</p>'):'')+
   readingSection(course)+
-  '</div></div><div class="course-classroom-footer">'+btn('#lesson-1','Continue to lessons',true)+'</div></div>';
+  '</div></div><div class="course-classroom-footer"><button type="button" data-open-outline aria-label="Course contents" aria-haspopup="dialog" aria-controls="course-drawer"><span data-step-percent>0%</span></button><a class="button primary" href="#lesson-1" data-next-step><span>Continue to lessons</span>'+mark('arrow')+'</a></div></div>';
 }
