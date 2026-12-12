@@ -1,3 +1,4 @@
+import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
 import {createHmac} from 'node:crypto';
@@ -10,8 +11,8 @@ async function database(name,token,params){
  const response=await fetch(endpoint+name,{method:'POST',headers:{Authorization:token,'Content-Type':'application/json'},body:JSON.stringify({...params,service_key:process.env.WORKSPACE_SERVICE_KEY}),signal:AbortSignal.timeout(15000)});
  const body=await response.json();
  if(!response.ok){const conflict=body.code==='40001',rate=body.message?.startsWith('Too many enquiries');
- const discussionAccess=['workspace_chats','workspace_discussion'].includes(name) && body.message==='Discussion access required';
- const discussionInput=name==='workspace_discussion' && body.code==='P0001';
+ const discussionAccess=['workspace_chats','workspace_discussion','workspace_media'].includes(name) && body.message==='Discussion access required';
+ const discussionInput=name==='workspace_media' && body.code==='P0001';
  const error=Error(discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
  if(typeof body.code==='string' && /^[A-Z0-9]{5,9}$/.test(body.code))error.dbCode=body.code;
  error.status=discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
@@ -26,7 +27,7 @@ export default async function handler(req,res){
  if(typeof token!=='string'||!/^Bearer [A-Za-z0-9_.-]{16,12000}$/.test(token))return res.status(401).json({error:'A valid session is required.'});
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
- if(!body||JSON.stringify(body).length>150000||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(!body||JSON.stringify(body).length>(body.action==='discussion-post'?2850000:150000)||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
  if(body.action==='admin-invite'){
    const address=typeof body.input.address==='string'?body.input.address.trim().toLowerCase():'';
    if(address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return res.status(400).json({error:'Enter a valid email address.'});
@@ -66,19 +67,24 @@ export default async function handler(req,res){
      throw error;
    }
  }
- if(body.action==='discussion' || body.action==='discussion-post'){
+ if(body.action==='discussion' || body.action==='discussion-post' || body.action==='chat-file'){
    const community=body.input.task==='@community';
    if(!community && process.env.WORKSPACE_DISCUSSIONS!=='enabled')return res.status(503).json({error:'Task discussions are unavailable.'});
    const {task,before,parent,text,visibility}=body.input;
    const post=body.action==='discussion-post';
+   const download=body.action==='chat-file';
+   const upload=post && body.input.file!=null?chatFile(body.input.file):null;
+   if(download && (!body.input.id || !validMessageId(body.input.id)))return res.status(400).json({error:'Invalid message.'});
    if(community && post && visibility!=='shared')
      return res.status(400).json({error:'Community messages are shared. Use a task discussion for private messages.'});
-   const validId=value=>value==null || typeof value==='string' && /^[1-9][0-9]{0,17}$/.test(value);
+   function validMessageId(value){return typeof value==='string' && /^[1-9][0-9]{0,17}$/.test(value);}
+   const validId=value=>value==null || validMessageId(value);
    if(typeof task!=='string' || !task || task.length>160 || !validId(before) || !validId(parent) ||
-      (post && (typeof text!=='string' || !text.trim() || [...text.trim()].length>2000 || !['shared','private'].includes(visibility))))
+      (post && (typeof text!=='string' || (!text.trim() && !upload) || [...text.trim()].length>2000 || !['shared','private'].includes(visibility))))
      return res.status(400).json({error:'Check the message and discussion details.'});
-   const result=await database('workspace_discussion',token,{
-     task_id:task,before_id:post?null:before??null,post_body:post?text.trim():null,
+   const result=await database('workspace_media',token,{
+     upload,download_id:download?body.input.id:null,
+     task_id:task,before_id:post?null:before??null,post_body:post?(text.trim()||upload.name):null,
      reply_to:post?parent??null:null,private_thread:post && visibility==='private'
    });
    return res.status(200).json(result);

@@ -143,6 +143,7 @@ export async function api(action, input = {}) {
   if (!feeds.has(input.task)) feeds.set(input.task, []);
   const messages = feeds.get(input.task);
   if (action === "discussion") return { messages, older: false };
+  if (action === "chat-file") return messages.find(m=>m.id===input.id)?.file;
   if (action === "discussion-post") {
     const parent = messages.find((m) => m.id === input.parent);
     messages.push({
@@ -150,7 +151,8 @@ export async function api(action, input = {}) {
       mine: true,
       author: person.name,
       date: new Date().toISOString(),
-      text: input.text,
+      text: input.text || input.file?.name,
+      file: input.file,
       private: parent?.private || input.visibility === "private",
       quote: parent?.text,
     });

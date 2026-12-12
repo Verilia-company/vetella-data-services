@@ -12,7 +12,7 @@ async function token(session) {
   return dataApiToken(auth,session);
 }
 export async function api(action,input={},session) {
-  const read = action==='chats' || action==='discussion';
+  const read = action==='chat-file' || action==='chats' || action==='discussion';
   if (!read) return request(action,input,session);
   const current=session??await auth.getSession();
   if(!current.data?.user?.id)throw Object.assign(Error('Sign in again.'),{status:401});

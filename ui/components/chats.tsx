@@ -1,4 +1,6 @@
 "use client";
+import { Paperclip, LoaderCircle } from "lucide-react";
+import {ChatFile,PendingFile,prepare,accept,type Attachment,type Upload} from "./chat-files";
 import { TopicArt } from "./topic-art";
 import {
   useState,
@@ -31,6 +33,7 @@ export type Room = {
   date?: string;
 };
 type Message = {
+  file?: Attachment;
   id: string;
   mine: boolean;
   admin: boolean;
@@ -42,6 +45,7 @@ type Message = {
 };
 type Page = { messages: Message[]; older: boolean };
 export type ChatApi = {
+  (action:"chat-file",params:{task:string;id:string}): Promise<{data:string}>;
   (action: "chats"): Promise<Room[]>;
   (
     action: "discussion" | "discussion-post",
@@ -416,25 +420,36 @@ function Conversation({
       setOlderBusy(false);
     }
   }
+  const [file,setFile]=useState<Upload>();
+  const [reading,setReading]=useState(false);
+  const picker=useRef<HTMLInputElement>(null);
+  async function choose(selected:File){
+    setError("");
+    setReading(true);
+    try {setFile(await prepare(selected))}
+    catch(err){setError(err instanceof Error?err.message:"Couldn’t attach file.")}
+    finally{setReading(false)}
+  }
   async function send() {
-    if (!draft.trim() || posting || !loaded) return;
+    if ((!draft.trim() && !file) || reading || posting || !loaded) return;
     setPosting(true);
     setError("");
     try {
       const result = await api("discussion-post", {
         task,
-        text: draft.trim(),
+        text: draft.trim(),file,
         parent: parent?.id ?? null,
         visibility: privacy ? "private" : "shared",
       });
       merge(result);
       scroll.current = "end";
       setDraft("");
+      setFile(undefined);
       setParent(undefined);
       onSent();
       requestAnimationFrame(() => input.current?.focus());
-    } catch {
-      setError("Couldn’t send. Your message is still here.");
+    } catch (err) {
+      setError((err as {status?:number}).status===400 ? (err as Error).message : "Couldn’t send. Your message is still here.");
     } finally {
       setPosting(false);
     }
@@ -512,12 +527,13 @@ function Conversation({
                   </div>
                 )}
                 {m.quote && <blockquote>{m.quote}</blockquote>}
-                <p>{m.text}</p>
+                {m.file && <ChatFile file={m.file} task={task} id={m.id} api={api}/> }
+                {m.text!==m.file?.name && <p>{m.text}</p>}
                 <time dateTime={m.date}>{clock(m.date)}</time>
               </article>
               <button
                 aria-label={"Reply to " + m.author}
-                disabled={posting || (!!draft.trim() && privacy !== m.private)}
+                disabled={posting || ((!!draft.trim() || !!file || reading) && privacy !== m.private)}
                 title="Reply"
                 onClick={() => {
                   setParent(m);
@@ -585,15 +601,24 @@ function Conversation({
             )}
           </button>
         )}
+        {file && <PendingFile file={file} remove={()=>{setFile(undefined);setError("")}} disabled={posting || reading}/>}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             send();
           }}
         >
+          <input hidden ref={picker} type="file" accept={accept} onChange={e=>{
+            const selected=e.target.files?.[0];
+            e.target.value="";
+            if(selected)void choose(selected);
+          }}/>
+          <button type="button" className="attach" aria-label="Attach photo or file" title="Attach photo or file (2 MB)" disabled={posting||reading} onClick={()=>picker.current?.click()}>
+            {reading?<LoaderCircle className="animate-spin"/>:<Paperclip size={21}/>}
+          </button>
           <textarea
             aria-label="Message"
-            placeholder={privacy ? "Private message to admins…" : "Message"}
+            placeholder={file ? "Add a caption…" : privacy ? "Private message to admins…" : "Message"}
             value={draft}
             ref={input}
             disabled={posting}
@@ -616,9 +641,9 @@ function Conversation({
             type="submit"
             title="Send"
             aria-label="Send message"
-            disabled={!loaded || posting || !draft.trim()}
+            disabled={!loaded || posting || reading || (!file && !draft.trim())}
           >
-            <Send size={20} />
+            {posting?<LoaderCircle className="animate-spin"/>:<Send size={20} />}
           </button>
         </form>
       </footer>

@@ -398,7 +398,7 @@
   width: 100%;
   margin: 0;
 }
-.chats .chat-line button:disabled {
+.chats .chat-line > button:disabled {
   visibility: hidden;
 }
 .chats .composer textarea:focus {
@@ -429,3 +429,17 @@ body:has(.chats) {
  font-size:13px;
 }
 .preview-status .chat-retry {gap:6px;color:var(--name)}
+
+.chats .attach { background:var(--paper); border-radius:50%; align-self:flex-end; margin-bottom:2px }
+.pending-file,.chat-file a,.chat-file button,.photo-loading {
+  display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:14px;
+  background:var(--paper); color:inherit; text-align:left; text-decoration:none;
+}
+.pending-file { margin-bottom:6px; }
+.pending-file img { width:52px; height:52px; object-fit:cover; border-radius:10px }
+.pending-file span,.chat-file span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; font-size:14px }
+.pending-file small,.chat-file small { display:block; color:var(--sub); font-weight:400 }
+.chat-file { width:min(58vw,265px); margin:4px 0 }
+.chats .chat-file :is(a,button) { width:100%; background:color-mix(in srgb,var(--sub) 10%,transparent) }
+.chat-file img,.photo-loading { width:100%; height:min(52vw,228px); object-fit:contain; justify-content:center }
+.chat-file a:has(img) { padding:0; overflow:hidden; margin-bottom:4px }

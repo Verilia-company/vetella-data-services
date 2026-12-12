@@ -12,7 +12,7 @@ http.createServer(async(req,res)=>{
  const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(pathname==='/api/workspace'||pathname==='/api/certificate'){
    if(process.env.SERVE_DIST){res.writeHead(403).end('Design preview only');return;}
-   let data='';for await(const b of req){data+=b;if(data.length>150000){res.writeHead(413).end();return;}}
+   let data='';for await(const b of req){data+=b;if(data.length>2850000){res.writeHead(413).end();return;}}
    req.body=data;res.status=code=>{res.statusCode=code;return res;};res.json=v=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(v));};return await (pathname==='/api/certificate'?certificate:handler)(req,res);
  }
  const alias=pathname.match(/^\/(?:mobile|(?:admin|client|contributor)-portal)(?:\/([a-z-]+))?\/?$/);
