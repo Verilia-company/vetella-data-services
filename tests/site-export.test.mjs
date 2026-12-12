@@ -36,7 +36,7 @@ test(
   () => {
     const page = readFileSync("dist/workspace.html", "utf8");
     const path = page.match(
-      /id="workspace-boot" src="(\/assets\/workspace-[A-Z0-9]+\.js)"/,
+      /id="workspace-boot" src="(\/assets\/v\/workspace-entry-[A-Z0-9]+\.js)"/,
     )?.[1];
     assert.ok(path && existsSync("dist" + path));
     assert.ok(page.includes('rel="modulepreload" href="' + path + '"'));
@@ -44,3 +44,12 @@ test(
     assert.ok(page.indexOf('id="workspace-boot"') < page.indexOf("</head>"));
   },
 );
+
+test("versioned public assets are preloaded and private API routes are excluded", {skip:!existsSync("dist/academy.html")},()=>{
+  const html=readFileSync("dist/academy.html","utf8");
+  assert.match(html,/rel="modulepreload" href="\/assets\/v\/academy-entry-[A-Z0-9]+\.js"/);
+  assert.match(html,/\/assets\/v\/academy-[a-f0-9]{16}\.css/);
+  const rules=JSON.parse(readFileSync("vercel.json","utf8")).headers;
+  const immutable=rules.filter(rule=>rule.headers.some(h=>h.key==="Cache-Control"&&h.value.includes("immutable")));
+  assert.deepEqual(immutable.map(rule=>rule.source).sort(),["/_next/static/:path*","/assets/neon-sdk-0.7.0-beta.js","/assets/v/:path*"]);
+});

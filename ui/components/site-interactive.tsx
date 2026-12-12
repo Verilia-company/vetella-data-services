@@ -236,8 +236,6 @@ export function Enhance({
     }
 
     async function boot() {
-      const themeUrl = "/assets/theme.js";
-      await import(/* webpackIgnore: true */ themeUrl);
 
       await Promise.all(
         scripts.map((url) => import(/* webpackIgnore: true */ url)),

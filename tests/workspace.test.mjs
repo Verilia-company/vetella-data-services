@@ -425,3 +425,14 @@ test('publication, screening, quotas and revisions are enforced across separate 
  run(member,'deliver',{task:id,submission:entry.id,work:'revised'});
  assert.equal(member.data['vetella-test-tasks'][0].received,1);
 });
+
+test('course snapshots avoid a second fetch while enforcing enrolment and answer privacy',()=>{
+ const guest=fixture(null);
+ assert.equal(run(guest,'snapshot').course,undefined);
+ const unlocked=run(guest,'snapshot',{course:'foundations'});
+ assert.deepEqual(unlocked.course,run(guest,'document',{id:'foundations'}));
+ assert.equal(unlocked.course.questions[0].answer,undefined);
+ assert.equal(run(guest,'snapshot',{course:'annotation'}).course,undefined);
+ assert.equal(run(guest,'snapshot',{course:'missing'}).course,undefined);
+ assert.equal(run(fixture(m,'contributor',[],{paused:true}),'snapshot',{course:'foundations'}).course,undefined);
+});

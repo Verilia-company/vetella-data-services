@@ -1,7 +1,7 @@
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
 import {createHmac} from 'node:crypto';
-import {stateFor,withState,flatten,changes,snapshot} from '../server/state.mjs';
+import {stateFor,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
 const development=process.env.WORKSPACE_ENV==='development';
 const branch=development?'ep-little-rain-bh47xjwo':'ep-damp-morning-bh9j0g3u';
@@ -54,7 +54,7 @@ export default async function handler(req,res){
    const load=await database('workspace_load',token,{});
    const state=stateFor(load);
    // Sign-in only needs the verified identity and onboarding status.
-   return res.status(200).json(body.input.identityOnly===true?{user:state.user}:snapshot(state));
+   return res.status(200).json(body.input.identityOnly===true?{user:state.user}:withState(state,()=>perform(state,"snapshot",body.input)));
  }
  if(body.action==='chats'){
    try {

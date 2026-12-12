@@ -36,9 +36,14 @@ const optional=(v,n=160)=>typeof v==='string'?v.trim().slice(0,n):'';
 function required(value,min,max){if(typeof value!=='string'||value.trim().length<min||value.trim().length>max)throw Error('Check the required fields and text lengths.');return value.trim();}
 function role(who){const u=getSession();if(!u||u.paused||u.role!==who)throw Error('This action requires an active '+who+' account.');return u;}
 function courseDoc(id){if(!Object.hasOwn(catalogIndex(true),id))throw Error('Course unavailable.');return readLocal('vetella-curriculum-v1',{})[id]?.live??docs[id];}
-function accessCourse(id){
+function accessibleCourse(id){
  const u=getSession(),c=courses().find(c=>c.id===id);
- if(!c||u?.paused||!(u?.role==='admin'||owns(u?.email,id)||(c.published&&!c.draftOnly&&!c.price)))throw Error('Enrolment is required to open this course.');
+ if(!c||u?.paused||!(u?.role==='admin'||owns(u?.email,id)||(c.published&&!c.draftOnly&&!c.price)))return null;
+ return c;
+}
+function accessCourse(id){
+ const c=accessibleCourse(id);
+ if(!c)throw Error('Enrolment is required to open this course.');
  return c;
 }
 function taskDate(value){
@@ -178,7 +183,13 @@ function courseProgress(i,quiz){
 }
 export function perform(state,a,i){
  const u=state.user;
- if(a==='snapshot')return snapshot(state);
+ if(a==='snapshot'){
+   const view=snapshot(state);
+   // Only include a lesson through the normal document authorisation and redaction path.
+   if(typeof i?.course==='string' && accessibleCourse(i.course))
+     view.course=perform(state,'document',{id:i.course});
+   return view;
+ }
  if(a==='enquiry'){
    const email=required(i.email,3,254).toLowerCase();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Enter a valid email.');

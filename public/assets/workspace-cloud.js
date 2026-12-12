@@ -37,7 +37,7 @@ export async function workspaceSnapshot(session,options={}){
   session ??= await auth.getSession();
   return signedInSnapshot(auth,session,current=>api('snapshot',options,current));
 }
-export async function refreshWorkspace(session){const view=await workspaceSnapshot(session);hydrate(view);return view;}
+export async function refreshWorkspace(session,options){const view=await workspaceSnapshot(session,options);hydrate(view);return view;}
 export async function change(action,input={}){const result=await api(action,input);await refreshWorkspace();return result;}
 export const signIn=async(callbackURL)=>{const r=await auth.signIn.social({provider:'google',callbackURL});if(r.error)throw Error(r.error.message);};
 export const signOut=async()=>{const r=await auth.signOut();if(r.error)throw Error(r.error.message);location.replace('/auth');};

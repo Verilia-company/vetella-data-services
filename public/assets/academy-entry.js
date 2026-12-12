@@ -6,19 +6,24 @@ import {getSession} from './contributor-state.js';
 import {refreshEditions,revisions,metaFor} from './curriculum.js';
 import {coursePage,coursePath,esc} from './course-view.mjs';
 
-try {await refreshWorkspace();} catch(e){
+const params=new URLSearchParams(location.search);
+const host=document.querySelector('#course-host');
+const staticRoot=document.querySelector('[data-academy-course]');
+const id=host?(host.dataset.course||params.get('course')):staticRoot?.dataset.academyCourse;
+let initialCourse;
+try {
+  const view=await refreshWorkspace(undefined,id && params.get('preview')!=='draft'?{course:id}:{});
+  initialCourse=view.course;
+} catch(e){
   const target=document.querySelector('main');target.textContent='The academy could not connect. Refresh to retry.';throw e;
 }
 const user=getSession();
-const params=new URLSearchParams(location.search);
+
 let verifiedPreview=false;
 if(params.get('preview')==='draft' && user?.role==='admin') {
   await refreshEditions(true);verifiedPreview=true;
 }
 const authored=revisions();
-const host=document.querySelector('#course-host');
-const staticRoot=document.querySelector('[data-academy-course]');
-const id=host?(host.dataset.course||params.get('course')):staticRoot?.dataset.academyCourse;
 const admin=user?.role==='admin';
 const draft=verifiedPreview && params.get('preview')==='draft' && authored[id]?.draft;
 const catalog=courses(Boolean(draft));
@@ -109,7 +114,7 @@ async function start() {
     const canRead=draft || course && !course.draftOnly && !user?.paused && !suspended(user?.email) &&
       (admin || owns(user?.email,id) || course.published && !course.price);
     if(!canRead) {checkout();return;}
-    const doc=draft || await api('document',{id});
+    const doc=draft || initialCourse || await api('document',{id});
     if(doc) {
       const shell=document.createElement('div');
       shell.innerHTML=coursePage(doc);

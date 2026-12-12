@@ -41,35 +41,77 @@ console.log(
   "Exported Next pages including all " + sources.length + " source entries.",
 );
 
-// Start fetching workspace code in parallel with Next hydration. Keep the
-// versioned Neon SDK shared with sign-in and the public course player.
+// Only fingerprint static files. Page HTML, session checks and API responses
+// remain outside the long-lived cache so a new deployment can replace them.
 import { build } from "esbuild";
-const result = await build({
-  entryPoints: ["dist/assets/workspace-entry.js"],
-  outdir: "dist/assets",
-  entryNames: "workspace-[hash]",
+import { createHash } from "node:crypto";
+const assets = out + "/assets";
+const entries = ["workspace-entry", "academy-entry", "auth-page", "site",
+  "theme", "course-studio", "certificate-page", "workspace-install"];
+// Bundle each app entry separately to avoid a waterfall of tiny shared chunks.
+// The public site keeps just theme and the on-demand contact form split out.
+const groups = [["site","theme"], ...entries.filter(x=>x!=="site"&&x!=="theme").map(name=>[name])];
+const results = await Promise.all(groups.map(group=>build({
+  entryPoints: group.map(name => assets + "/" + name + ".js"),
+  outdir: assets + "/v",
+  entryNames: "[name]-[hash]",
+  chunkNames: "shared-[hash]",
   bundle: true,
+  splitting: group.length>1,
   minify: true,
   format: "esm",
-  target: "es2020",
-  external: ["./neon-sdk-0.7.0-beta.js"],
+  target: "es2022",
+  plugins: [{
+    name: "shared-neon-sdk",
+    setup(builder) {
+      builder.onResolve({filter: /^\.\/neon-sdk-0\.7\.0-beta\.js$/}, () => ({
+        path: "/assets/neon-sdk-0.7.0-beta.js", external: true,
+      }));
+    },
+  }],
   metafile: true,
-});
-const bundle = Object.keys(result.metafile.outputs)[0].slice(out.length);
-const sdk =
-  process.env.VERCEL_ENV === "preview"
-    ? ""
-    : '<link rel="modulepreload" href="/assets/neon-sdk-0.7.0-beta.js">';
-const workspace = await readFile("dist/workspace.html", "utf8");
-await writeFile(
-  "dist/workspace.html",
-  workspace.replace(
-    "</head>",
-    sdk +
-      '<link rel="modulepreload" href="' +
-      bundle +
-      '"><script type="module" id="workspace-boot" src="' +
-      bundle +
-      '"></script></head>',
-  ),
-);
+})));
+const outputs = Object.assign({},...results.map(r=>r.metafile.outputs));
+const versions = new Map();
+for (const [file, info] of Object.entries(outputs)) {
+  if (info.entryPoint) versions.set(info.entryPoint.slice(out.length),file.slice(out.length));
+}
+for (const name of await readdir(assets)) {
+  if (!name.endsWith(".css")) continue;
+  const bytes = await readFile(assets + "/" + name);
+  const hash = createHash("sha256").update(bytes).digest("hex").slice(0,16);
+  const url = "/assets/v/" + name.slice(0,-4) + "-" + hash + ".css";
+  await writeFile(out + url, bytes);
+  versions.set("/assets/" + name, url);
+}
+// Preload this route's dependency graph while React hydrates. Lazy features
+// like the contact form's API client still wait until the user needs them.
+function preload(url, urls) {
+  if (urls.has(url)) return;
+  urls.add(url);
+  for (const dep of outputs[out + url]?.imports ?? []) {
+    if (dep.kind === "dynamic-import") continue;
+    preload(dep.external ? dep.path : dep.path.slice(out.length),urls);
+  }
+}
+for (const page of new Set([...sources, "workspace.html"])) {
+  const path = out + "/" + page;
+  let html = await readFile(path,"utf8");
+  const urls = new Set();
+  for (const [source, version] of versions) {
+    if (!html.includes(source)) continue;
+    html = html.replaceAll(source, version);
+    if (page !== "workspace.html" && version.endsWith(".js")) preload(version,urls);
+  }
+  let boot = "";
+  if (page === "workspace.html") {
+    const url = versions.get("/assets/workspace-entry.js");
+    preload(url,urls);
+    boot = '<script type="module" id="workspace-boot" src="' + url + '"></script>';
+  }
+  const connect = process.env.VERCEL_ENV==="production" && urls.has("/assets/neon-sdk-0.7.0-beta.js")
+    ? '<link rel="preconnect" href="https://ep-damp-morning-bh9j0g3u.neonauth.c-10.eu-central-1.aws.neon.tech" crossorigin>'
+    : "";
+  const hints = [...urls].map(url=>'<link rel="modulepreload" href="'+url+'">').join("");
+  await writeFile(path,html.replace("</head>", connect + hints + boot + "</head>"));
+}

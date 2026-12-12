@@ -163,6 +163,7 @@ export function Site({ id }: { id: string }) {
     html.matchAll(/<script type="module" src="([^"]+)"/g),
     (m) => m[1],
   );
+  if (!scripts.includes("/assets/theme.js")) scripts.unshift("/assets/theme.js");
   const styles = Array.from(
     html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g),
     (m) => m[1],
