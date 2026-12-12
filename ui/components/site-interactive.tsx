@@ -2,6 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Menu,
+  BriefcaseBusiness,
+  BookOpen,
+  Globe2,
+  Building2,
+  Handshake,
+  Mail,
   X,
   Moon,
   ChevronDown,
@@ -22,6 +28,14 @@ const services = [
   ["Dataset quality", "dataset-validation"],
   ["Prototype evaluation", "ai-prototyping"],
   ["Media preparation", "creative-media"],
+];
+const navIcons = [
+  BriefcaseBusiness,
+  BookOpen,
+  Globe2,
+  Building2,
+  Handshake,
+  Mail,
 ];
 const links = [
   ["Our work", "work"],
@@ -96,15 +110,19 @@ export function Header({ id }: { id: string }) {
               ))}
             </div>
           </details>
-          {links.map(([label, key]) => (
-            <a
-              key={key}
-              aria-current={id.split("/")[0] === key ? "page" : undefined}
-              href={"/" + key}
-            >
-              {label}
-            </a>
-          ))}
+          {links.map(([label, key], i) => {
+            const Icon = navIcons[i];
+            return (
+              <a
+                key={key}
+                aria-current={id.split("/")[0] === key ? "page" : undefined}
+                href={"/" + key}
+              >
+                <Icon size={18} aria-hidden className="vd-nav-symbol" />
+                {label}
+              </a>
+            );
+          })}
         </nav>
         <button
           className="vd-icon"

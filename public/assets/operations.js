@@ -38,9 +38,11 @@ function courseManagement() {
   const editions=revisions();
   const items=courses(true).map(c=>{
     const state=c.draftOnly || !c.published?'Draft':'Published';
-    return {search:c.title+' '+c.category,state,html:'<div class="row-top"><div><p class="row-meta">'+esc(c.category)+' · '+c.lessons+' lessons</p><h3>'+esc(c.title)+'</h3></div>'+status(state)+'</div>'+
-      '<p>'+(c.price?money(c.price):'Free')+' · Position '+c.position+(editions[c.id]?.draft?' · Curriculum draft saved':'')+'</p>'+
-      '<p>'+c.videos+' video sessions ('+(c.playlists??0)+' playlists) · '+(c.readings??0)+' readings · '+(c.assessments?.length??1)+' assessments · '+c.questions+' questions</p>'+
+    const counts=[['videos',c.videos],['playlists',c.playlists],['readings',c.readings],['assessments',c.assessments?.length??1],['questions',c.questions]];
+    return {search:c.title+' '+c.category,state,html:'<div class="course-heading"><span data-art="'+esc(c.id)+'"></span><div><div class="course-byline"><span>'+esc(c.category)+'</span>'+status(state)+'</div><h3>'+esc(c.title)+'</h3></div></div>'+
+      '<div class="course-info"><span>'+(c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>Position '+c.position+'</span></div>'+
+      (editions[c.id]?.draft?'<p>Curriculum draft saved</p>':'')+
+      '<div class="course-resources">'+counts.filter(([key,count])=>key!=='playlists'||count).map(([key,count])=>'<span data-resource="'+key+'">'+(count??0)+'</span>').join('')+'</div>'+
       '<div class="work-row-actions">'+link('/course-studio?course='+encodeURIComponent(c.id),'Edit curriculum')+
       (!c.draftOnly?link(coursePath(c.id),'View course'):'')+'</div>'+
       '<details><summary>Pricing and visibility</summary><form data-form="course">'+hidden('id',c.id)+field('position','Catalogue position',c.position,'type="number" min="1" max="999" required')+
@@ -48,7 +50,7 @@ function courseManagement() {
       select('published','Enrolment',[['yes','Open enrolment'],['no','Close enrolment']],c.published?'yes':'no')+
       (c.draftOnly?'<p>The course becomes available after the curriculum is published.</p>':'')+submit('Save settings')+'</form></details>'};
   });
-  return '<div class="work-toolbar">'+link('/course-studio?new=1','Create course','primary')+link('/academy','View catalogue')+action('export-catalogue','Download inventory CSV')+'</div>'+
+  return '<div class="work-toolbar course-tools">'+link('/course-studio?new=1','Create course','primary')+link('/academy','View catalogue')+action('export-catalogue','Download inventory CSV')+'</div>'+
     listing(items,{title:'courses',filters:['Published','Draft'],placeholder:'Course title or specialty'});
 }
 function directory() {

@@ -657,3 +657,15 @@ body .auth-layout .google-sign-in {
     border-bottom: 1px solid var(--line);
   }
 }
+
+.vd-nav-symbol{display:none}
+.vd-footer strong,.page-hero .vd-topic{display:flex;align-items:center;gap:10px}
+.vd-footer strong svg{color:var(--blue)}
+.page-hero:has(.vd-topic){background-image:radial-gradient(ellipse at 92% 10%,color-mix(in srgb,var(--blue) 8%,transparent),transparent 58%)}
+.page-hero .vd-topic{margin-bottom:14px}
+.course-card>.topic-art{margin-bottom:14px}
+a.button>svg{flex-shrink:0;margin-inline-start:5px}
+@media(max-width:1080px){
+ .vd-bar nav a:has(.vd-nav-symbol){display:flex;gap:12px;align-items:center}
+ .vd-nav-symbol{display:block;color:var(--blue)}
+}

@@ -1,4 +1,19 @@
-import { MessageCircle, Share2, Link2, ExternalLink } from "lucide-react";
+import {
+  Save as SaveIcon,
+  ImagePlus,
+  LogOut,
+  UserRound,
+  ListChecks,
+  CircleUser,
+  Send,
+  ChartNoAxesCombined,
+  UserPlus,
+  LockKeyhole,
+  MessageCircle,
+  Share2,
+  Link2,
+  ExternalLink,
+} from "lucide-react";
 type Question = {
   type: string;
   prompt: string;
@@ -16,9 +31,14 @@ export type Detail = {
   title: string;
   description: string;
   criteria?: string;
-  fit:{failed:string[];missing:string[];preferred:string[];eligible:boolean};
-  full:string;
-  specs?:Record<string,string>;
+  fit: {
+    failed: string[];
+    missing: string[];
+    preferred: string[];
+    eligible: boolean;
+  };
+  full: string;
+  specs?: Record<string, string>;
   instructions?: string;
   url?: string;
   active: boolean;
@@ -84,12 +104,41 @@ function Answer({ question: q, index }: { question: Question; index: number }) {
   );
 }
 function Apply({ task: t }: { task: Detail }) {
-  if(t.full)return <section className="work-row"><h2>At capacity</h2><p>{t.full}</p></section>
-  if(!t.fit.eligible)return <section className="work-row"><h2>Profile requirements</h2>{t.fit.failed.map(s=><p key={s}>Required · {s}</p>)}{t.fit.missing.map(s=><p key={s}>Missing · {s}</p>)}<a href="/workspace/profile" className="button outline">Review profile</a></section>
+  if (t.full)
+    return (
+      <section className="work-row">
+        <h2>
+          <LockKeyhole size={19} aria-hidden />
+          At capacity
+        </h2>
+        <p>{t.full}</p>
+      </section>
+    );
+  if (!t.fit.eligible)
+    return (
+      <section className="work-row">
+        <h2>
+          <CircleUser size={19} aria-hidden />
+          Profile requirements
+        </h2>
+        {t.fit.failed.map((s) => (
+          <p key={s}>Required · {s}</p>
+        ))}
+        {t.fit.missing.map((s) => (
+          <p key={s}>Missing · {s}</p>
+        ))}
+        <a href="/workspace/profile" className="button outline">
+          Review profile
+        </a>
+      </section>
+    );
   const approved = t.application?.status === "Approved";
   return (
     <section className="work-row">
-      <h2>{t.remaining.length ? "Required training" : "Eligibility"}</h2>
+      <h2>
+        <ListChecks size={19} aria-hidden />
+        {t.remaining.length ? "Required training" : "Eligibility"}
+      </h2>
       {t.criteria && <p className="work-text">{t.criteria}</p>}
       {t.remaining.length ? (
         t.remaining.map((r) => (
@@ -144,8 +193,14 @@ export function TaskDetail({
           {j.due ? " · Target " + j.due : ""}
         </p>
         {j.window && <p>{j.window}</p>}
-        {Object.entries(t.specs??{}).map(([key,value])=><p key={key}><strong>{key}</strong> · {value}</p>)}
-        {t.fit.preferred.length>0 && <p>{t.fit.preferred.length} preferred matches</p>}
+        {Object.entries(t.specs ?? {}).map(([key, value]) => (
+          <p key={key}>
+            <strong>{key}</strong> · {value}
+          </p>
+        ))}
+        {t.fit.preferred.length > 0 && (
+          <p>{t.fit.preferred.length} preferred matches</p>
+        )}
         {t.instructions && <p className="work-text">{t.instructions}</p>}
         {t.url && /^https?:\/\//i.test(t.url) && (
           <a
@@ -171,7 +226,10 @@ export function TaskDetail({
       ) : (
         <>
           <section className="work-row">
-            <h2>Your progress</h2>
+            <h2>
+              <ChartNoAxesCombined size={19} aria-hidden />
+              Your progress
+            </h2>
             <p>
               {j.count} of {j.limit} submitted
             </p>
@@ -215,7 +273,10 @@ export function TaskDetail({
           </section>
           {t.deliveries.map((d) => (
             <form key={d.key} className="work-row" data-form="deliver">
-              <h2>{d.key ? "Revise submission " + d.number : "Submit work"}</h2>
+              <h2>
+                <Send size={19} aria-hidden />
+                {d.key ? "Revise submission " + d.number : "Submit work"}
+              </h2>
               {d.feedback && <p>{d.feedback}</p>}
               <input type="hidden" name="task" value={t.id} />
               <input type="hidden" name="submission" value={d.key} />
@@ -242,7 +303,10 @@ export function TaskDetail({
       )}
       {t.share && (
         <section className="work-row">
-          <h2>Invite others</h2>
+          <h2>
+            <UserPlus size={19} aria-hidden />
+            Invite others
+          </h2>
           <div className="share-link">
             <button
               className="button outline"
@@ -324,22 +388,25 @@ export function Profile({
         />
       ) : (
         <form className="work-row" data-form="profile">
-          <h2>Personal details</h2>
+          <h2>
+            <UserRound size={19} aria-hidden />
+            Personal details
+          </h2>
           <p>{email}</p>
           {field("name", "Full name", 80, true)}
           {role === "client" && field("organisation", "Organisation", 100)}
           {field("jobTitle", "Job title", 100)}
           <button type="submit" className="button primary">
-            Save profile
+            <SaveIcon size={17} aria-hidden /> Save profile
           </button>
         </form>
       )}
       <div className="work-row work-row-actions">
         <button className="button outline" data-action="app-icon">
-          App icon
+          <ImagePlus size={17} aria-hidden /> App icon
         </button>
         <button className="button outline" data-action="logout">
-          Sign out
+          <LogOut size={17} aria-hidden /> Sign out
         </button>
       </div>
     </div>

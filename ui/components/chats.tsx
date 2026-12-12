@@ -1,4 +1,5 @@
 "use client";
+import { TopicArt } from "./topic-art";
 import {
   useState,
   useEffect,
@@ -201,7 +202,10 @@ export function Chats({
     >
       <aside className="threads">
         <div className="thread-top">
-          <h1>Chats</h1>
+          <h1 className="flex items-center gap-2">
+            <MessagesSquare size={24} aria-hidden />
+            Chats
+          </h1>
           <button
             aria-label="Refresh conversations"
             title="Refresh conversations"
@@ -256,7 +260,12 @@ export function Chats({
               </div>
             </a>
           ))}
-          {!error && shown?.length === 0 && <p>No matching chats</p>}
+          {!error && shown?.length === 0 && (
+            <div className="flex flex-col items-center gap-3 py-10">
+              <TopicArt topic="chat" size={66} />
+              <p>No matching chats</p>
+            </div>
+          )}
         </div>
         {navigation}
       </aside>

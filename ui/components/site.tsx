@@ -1,12 +1,17 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
+import { TopicArt } from "./topic-art";
 import parse, {
+  attributesToProps,
   Element,
   domToReact,
   type DOMNode,
   type HTMLReactParserOptions,
 } from "html-react-parser";
 import {
+  Building2,
+  Users,
+  LifeBuoy,
   ArrowUpRight,
   ScanLine,
   AudioLines,
@@ -131,7 +136,16 @@ function Footer() {
           ],
         }).map(([label, items]) => (
           <div key={label}>
-            <strong>{label}</strong>
+            <strong>
+              {label === "Company" ? (
+                <Building2 size={17} aria-hidden />
+              ) : label === "Community" ? (
+                <Users size={17} aria-hidden />
+              ) : (
+                <LifeBuoy size={17} aria-hidden />
+              )}
+              {label}
+            </strong>
             {items.map(([name, path]) => (
               <a key={path} href={"/" + path}>
                 {name}
@@ -166,6 +180,42 @@ export function Site({ id }: { id: string }) {
         node.name === "footer"
       )
         return <></>;
+      if (
+        node.name === "p" &&
+        cls === "eyebrow" &&
+        node.parent instanceof Element &&
+        node.parent.parent instanceof Element &&
+        node.parent.parent.attribs.class === "page-hero"
+      ) {
+        return (
+          <p {...attributesToProps(node.attribs)} className="eyebrow vd-topic">
+            <TopicArt topic={id} size={44} />
+            {domToReact(node.children as DOMNode[], options)}
+          </p>
+        );
+      }
+      if (node.name === "article" && node.attribs["data-course-card"])
+        return (
+          <article {...attributesToProps(node.attribs)}>
+            <TopicArt topic={node.attribs["data-course-card"]} size={56} />
+            {domToReact(node.children as DOMNode[], options)}
+          </article>
+        );
+      if (
+        node.name === "a" &&
+        cls.split(" ").includes("button") &&
+        node.children.length === 1 &&
+        node.children[0]?.type === "text" &&
+        node.attribs.href?.startsWith("/") &&
+        !node.attribs.id
+      ) {
+        return (
+          <a {...attributesToProps(node.attribs)}>
+            {node.children[0].data}
+            <ArrowUpRight size={17} aria-hidden />
+          </a>
+        );
+      }
       if (cls === "home-hero")
         return (
           <section className="vd-hero">

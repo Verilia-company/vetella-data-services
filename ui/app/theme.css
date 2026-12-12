@@ -751,3 +751,78 @@ p {
  .tb .tb-mobile{display:none}
  .tb-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Workspace collections and actions */
+.workspace-content .list-tools{display:flex;align-items:center;margin:0;gap:8px}
+.workspace-content .list-tools label{position:relative;display:flex;align-items:center;min-width:0;margin:0}
+.workspace-content .list-tools svg{position:absolute;left:13px;color:var(--muted);pointer-events:none}
+.workspace-content .find-box{flex:1}
+.workspace-content .filter-box{width:clamp(98px,32%,170px)}
+.workspace-content .filter-box:has(option:not(:first-child):checked){width:min(48%,205px)}
+.workspace-content .list-tools :is(input,select){margin:0;padding:0 10px 0 38px;min-height:46px;min-width:0;width:100%;border-radius:15px;background:var(--surface);font-size:15px;font-weight:500;text-overflow:ellipsis}
+.workspace-content .work-list{gap:10px}
+.workspace-content .work-list .list-count{font-size:13px;margin:0;padding:0 3px;color:var(--muted);font-weight:550}
+.workspace-content .work-toolbar{gap:8px;margin:0 0 14px}
+.workspace-content .course-tools :is(a,button){padding-inline:11px;font-size:14px;gap:7px;white-space:nowrap}
+.workspace-content .button svg,.workspace-content summary svg{flex-shrink:0}
+.workspace-content .outline, .workspace-content .compact-action{background:var(--surface)}
+.workspace-content .outline svg,.workspace-content .compact-action svg,.workspace-content summary svg{color:var(--accent)}
+.workspace-content .course-heading{display:flex;align-items:center;gap:12px}
+.workspace-content .course-heading>div{flex:1;min-width:0}
+.workspace-content .course-byline,.workspace-content .course-info{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted);font-weight:550}
+.workspace-content .course-byline{justify-content:space-between}
+.workspace-content .course-heading h3{margin:4px 0 0;font-size:17px;line-height:1.28;letter-spacing:-.02em}
+.workspace-content .course-info span+span::before{content:'·';margin-right:6px}
+.workspace-content .course-info span:first-child{color:var(--accent);font-weight:700}
+.workspace-content .course-resources{display:flex;align-items:center;justify-content:space-evenly;gap:4px;padding:12px 4px;background:var(--navy);border-radius:13px}
+.workspace-content .course-resources span{display:grid;justify-items:center;gap:4px;line-height:1.15}
+.workspace-content .course-resources b{display:flex;align-items:center;gap:5px;font-size:14px}
+.workspace-content .course-resources svg{color:var(--accent)}
+.workspace-content .course-resources small{font-size:11px}
+.workspace-content [data-kind=courses] .work-row-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}
+.workspace-content [data-kind=courses] .button{font-size:14px;padding:9px 5px}
+.workspace-content [data-kind=courses] .work-row-actions .button:first-child{color:var(--accent);background:var(--soft);border-color:transparent}
+.workspace-content [data-kind=courses] details{margin-top:5px}
+.workspace-content [data-kind=courses] .work-row{padding-bottom:6px}
+.workspace-content .state-tag{gap:4px;font-size:11px;padding:5px 8px;line-height:1.25}
+.workspace-content .state-tag svg{flex:none}
+.workspace-content .visual-row>div{flex:1;min-width:100px}
+.workspace-content .visual-row .topic-art{align-self:flex-start}
+.workspace-content .work-empty{text-align:center;padding:36px 16px}
+.workspace-content .work-empty .topic-art{margin:0 auto 15px}
+.workspace-content .work-empty p{max-width:38ch;margin:6px auto 16px}
+.workspace-content .work-metric{position:relative}
+.workspace-content .work-metric>svg:last-child{position:absolute;right:13px;top:15px}
+.workspace-content .work-metric:nth-child(3){background:linear-gradient(125deg,#215be4,#13348a)}
+.workspace-content summary{font-size:14px;padding-inline:4px}
+.workspace-content :is(.button,summary,.work-metric){transition:background-color .15s,transform .15s}
+.workspace-content :is(.button,summary,.work-metric):active{transform:scale(.98)}
+@media(max-width:375px){
+.workspace-content .course-tools a.button{flex:1;padding-inline:4px;font-size:13px;gap:4px}
+.workspace-content .course-heading{gap:8px}
+.workspace-content .course-heading svg.topic-art{width:44px}
+.workspace-content .course-resources small{font-size:10px}
+}
+@media(min-width:775px){
+.workspace-content [data-kind=courses]>.work-rows{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+.workspace-content h2:has(>svg){display:flex;align-items:center;gap:9px}
+.workspace-content h2>svg{flex:none;color:var(--accent)}
+.workspace-content .summary-strip>div>.topic-art{margin-bottom:10px}
+.workspace-content .inbox-empty{text-align:center;padding:26px 8px}
+.workspace-content .inbox-item{position:relative;padding-left:44px}
+.workspace-content .inbox-item::before,.workspace-content .inbox-empty::before{content:"";width:21px;height:21px;background:var(--accent);display:block;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linejoin='round' stroke-linecap='round' stroke-width='1.8'%3E%3Cpath d='M18 8a6 6 0 1 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21q2 2 4 0'/%3E%3C/svg%3E") center/contain no-repeat}
+.workspace-content .inbox-item::before{position:absolute;left:13px;top:17px}
+.workspace-content .inbox-empty::before{width:37px;height:37px;margin:0 auto 12px}
+@media(max-width:480px){.workspace-title{font-size:clamp(20px,5.6vw,24px)}}
+.workspace-content .summary-strip, .workspace-content .task-finance{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));align-items:stretch;gap:10px}
+.workspace-content .summary-strip>div,.workspace-content .task-finance>div{display:flex;flex-direction:column;align-items:flex-start;padding:14px;gap:7px;line-height:1.35}
+.workspace-content .summary-strip>div>.topic-art{margin:0}
+.workspace-content .summary-strip span,.workspace-content .task-finance dt{font-size:13px;font-weight:550;color:var(--muted)}
+.workspace-content .task-finance dt svg{display:block;color:var(--accent);margin-bottom:8px}
+.workspace-content .summary-strip strong,.workspace-content .task-finance dd{font-size:19px;font-weight:720;letter-spacing:-.02em;color:var(--ink);margin-top:auto}
+.workspace-content .work-row.work-row-actions{display:flex;gap:10px}
+.workspace-content .work-row.work-row-actions button{flex:1}
+@media(min-width:335px) and (max-width:550px){
+.workspace-content .task-finance>div:nth-child(odd):last-child{grid-column:1/-1}
+}

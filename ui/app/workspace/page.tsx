@@ -1,6 +1,27 @@
 "use client";
+import { TopicArt } from "../../components/topic-art";
+import {
+  Plus,
+  SlidersHorizontal,
+  CircleHelp,
+  ListVideo,
+  Copy,
+  Save,
+  Send,
+  Settings2,
+  BookMarked,
+  FileText,
+  CircleCheck,
+  ExternalLink,
+  ImagePlus,
+  Archive,
+  CloudUpload,
+} from "lucide-react";
 import dynamic from "next/dynamic";
-const TaskBuilder=dynamic(()=>import("../../components/task-builder"),{ssr:false,loading:()=> <p className="p-5">Opening task editor…</p>});
+const TaskBuilder = dynamic(() => import("../../components/task-builder"), {
+  ssr: false,
+  loading: () => <p className="p-5">Opening task editor…</p>,
+});
 import { useEffect, useState, useRef } from "react";
 import {
   Sun,
@@ -53,7 +74,13 @@ import {
   Profile,
   type Detail,
 } from "../../components/workspace-forms";
-import parse, { Element, attributesToProps } from "html-react-parser";
+import parse, {
+  Element,
+  attributesToProps,
+  domToReact,
+  type DOMNode,
+  type HTMLReactParserOptions,
+} from "html-react-parser";
 
 const compactActions: Record<string, LucideIcon> = {
   edit: Pencil,
@@ -62,26 +89,221 @@ const compactActions: Record<string, LucideIcon> = {
   credential: Download,
   "export-orders": Download,
 };
-function panel(html: string) {
-  return parse(html, {
+const resources: Record<string, [LucideIcon, string]> = {
+  videos: [Video, "Videos"],
+  playlists: [ListVideo, "Playlists"],
+  readings: [BookOpen, "Readings"],
+  assessments: [ClipboardCheck, "Tests"],
+  questions: [CircleHelp, "Questions"],
+};
+const verbs: [RegExp, LucideIcon][] = [
+  [/^create|^add|^new /i, Plus],
+  [/^edit/i, Pencil],
+  [/^save|^update/i, Save],
+  [/^duplicate|^copy/i, Copy],
+  [/^refresh/i, RefreshCw],
+  [/^mark|^approve|^complete/i, CheckCheck],
+  [/^export|^download/i, Download],
+  [/^publish/i, CloudUpload],
+  [/^unpublish/i, Archive],
+  [/^invite/i, UserPlus],
+  [/^share/i, Share2],
+  [/^send|^submit/i, Send],
+  [/^review/i, ClipboardCheck],
+  [/^record|^payment|^pricing/i, Wallet],
+  [/^cancel|^close/i, X],
+  [/^open|^view/i, ArrowUpRight],
+  [/^manage|^settings/i, Settings2],
+  [/^start|^continue/i, ChevronRight],
+  [/^sign out/i, LogOut],
+  [/^chat|chat$/i, MessageCircle],
+  [/^apply/i, FileText],
+  [/^app icon/i, ImagePlus],
+];
+function panel(html: string, section: string) {
+  const options: HTMLReactParserOptions = {
     replace(node) {
-      if (!(node instanceof Element) || node.name !== "button") return;
-      const action = node.attribs["data-action"]?.split(":")[0];
-      const Icon = compactActions[action];
+      if (!(node instanceof Element)) return;
+      const attr = node.attribs,
+        cls = attr.class || "";
+      const nested = () => domToReact(node.children as DOMNode[], options);
+      const props = attributesToProps(attr, node.name);
+      if (attr["data-symbol"])
+        return attr["data-symbol"] === "search" ? (
+          <Search size={18} aria-hidden />
+        ) : (
+          <SlidersHorizontal size={16} aria-hidden />
+        );
+      if (attr["data-art"]) return <TopicArt topic={attr["data-art"]} />;
+      if (attr["data-resource"]) {
+        const [Icon, label] = resources[attr["data-resource"]];
+        return (
+          <span title={label === "Tests" ? "Assessments" : label}>
+            <b>
+              <Icon aria-hidden size={16} />
+              {nested()}
+            </b>
+            <small>{label}</small>
+          </span>
+        );
+      }
+      if (cls === "work-metric") {
+        const name = attr.href.split("/").pop() || section;
+        return (
+          <a {...props}>
+            <TopicArt topic={name} icon={icons[name]} size={39} />
+            {nested()}
+            <ArrowUpRight size={17} aria-hidden />
+          </a>
+        );
+      }
+      if (
+        node.name === "div" &&
+        node.parent instanceof Element &&
+        node.parent.attribs.class === "summary-strip"
+      )
+        return (
+          <div {...props}>
+            <TopicArt topic={section} icon={Wallet} size={38} />
+            {nested()}
+          </div>
+        );
+      if (node.name === "dt" && node.children[0]?.type === "text") {
+        const title = node.children[0].data;
+        const MoneyIcon = /referral/i.test(title)
+          ? Users
+          : /billable/i.test(title)
+            ? Coins
+            : /payout/i.test(title)
+              ? Clock3
+              : /contributor/i.test(title)
+                ? UserRound
+                : Wallet;
+        return (
+          <dt {...props}>
+            <MoneyIcon aria-hidden size={17} />
+            {nested()}
+          </dt>
+        );
+      }
+      if (node.name === "h2" && node.children[0]?.type === "text") {
+        const title = node.children[0].data;
+        const Heading = /attention/i.test(title)
+          ? Bell
+          : /course/i.test(title)
+            ? GraduationCap
+            : /invite/i.test(title)
+              ? UserPlus
+              : icons[section] || Layers;
+        return (
+          <h2 {...props}>
+            <Heading size={19} aria-hidden />
+            {nested()}
+          </h2>
+        );
+      }
+      if (cls === "work-empty")
+        return (
+          <div {...props}>
+            <TopicArt topic={section} icon={icons[section]} size={76} />
+            {nested()}
+          </div>
+        );
+      if (
+        cls === "row-top" &&
+        node.children[0] instanceof Element &&
+        node.children[0].name === "div"
+      ) {
+        const first = node.children[0].children[0];
+        const subject =
+          first instanceof Element && first.children[0]?.type === "text"
+            ? first.children[0].data
+            : "";
+        return (
+          <div {...props} className="row-top visual-row">
+            <TopicArt
+              size={42}
+              topic={section === "tasks" ? subject : section}
+              icon={section === "tasks" ? undefined : icons[section]}
+            />
+            {nested()}
+          </div>
+        );
+      }
+      if (node.name === "span" && cls === "state-tag")
+        return (
+          <span {...props}>
+            {attr["data-tone"] === "good" ? (
+              <CircleCheck size={13} aria-hidden />
+            ) : (
+              <Clock3 size={13} aria-hidden />
+            )}
+            {nested()}
+          </span>
+        );
+      if (!["a", "button", "summary"].includes(node.name)) return;
       const text = node.children[0];
-      if (!Icon || !text || text.type !== "text") return;
-      return (
-        <button
-          {...attributesToProps(node.attribs)}
-          className="button compact-action"
-          aria-label={text.data}
-          title={text.data}
-        >
-          <Icon size={19} />
-        </button>
-      );
+      if (node.children.length !== 1 || text?.type !== "text") return;
+      const label = text.data.trim(),
+        action = attr["data-action"]?.split(":")[0];
+      const Compact =
+        compactActions[action] ||
+        (action === "export-catalogue" ? Download : undefined);
+      if (Compact)
+        return (
+          <button
+            {...props}
+            className="button compact-action"
+            aria-label={label}
+            title={label}
+          >
+            <Compact size={19} aria-hidden />
+          </button>
+        );
+      const Icon = verbs.find(([re]) => re.test(label))?.[1];
+      if (node.name === "summary") {
+        const Summary = Icon || FileText;
+        return (
+          <summary {...props}>
+            <Summary aria-hidden size={17} />
+            {text.data}
+          </summary>
+        );
+      }
+      if (
+        !cls.includes("button") &&
+        !("data-inbox-refresh" in attr) &&
+        !("data-inbox-mark" in attr)
+      )
+        return;
+      if (node.name === "a") {
+        const LinkIcon =
+          label === "View catalogue"
+            ? BookMarked
+            : label === "View course"
+              ? Eye
+              : Icon || ExternalLink;
+        return (
+          <a {...props}>
+            <LinkIcon size={17} aria-hidden />
+            {label === "View catalogue"
+              ? "Catalogue"
+              : label === "Edit curriculum"
+                ? "Edit course"
+                : label}
+          </a>
+        );
+      }
+      if (Icon)
+        return (
+          <button {...props}>
+            <Icon aria-hidden size={17} />
+            {text.data}
+          </button>
+        );
     },
-  });
+  };
+  return parse(html, options);
 }
 
 function ThemeSwitch() {
@@ -199,9 +421,7 @@ function JobCard({ job: j }: { job: Job }) {
       className={surface + " block p-4 hover:bg-blue-400/10"}
     >
       <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-400/15 text-blue-200">
-          <Icon size={22} />
-        </span>
+        <TopicArt topic={j.skill} icon={Icon} size={48} />
         <div className="min-w-0 flex-1">
           <p className="text-xs text-soft">{j.skill}</p>
           <h3 className="mt-1 font-semibold leading-tight">{j.title}</h3>
@@ -263,6 +483,7 @@ export default function Workspace() {
         <div className="mx-auto max-w-xl space-y-5 p-6" role="status">
           {error ? (
             <>
+              <TopicArt topic="workspace" size={68} />
               <h1>We couldn’t open your workspace.</h1>
               <Button onClick={() => location.reload()} className="h-11">
                 <RefreshCw />
@@ -349,7 +570,7 @@ function Dashboard({ data }: { data: Data }) {
       })}
     </nav>
   );
-  if(data.builder)return <TaskBuilder model={data.builder}/>;
+  if (data.builder) return <TaskBuilder model={data.builder} />;
   if (section === "community" && data.chatApi)
     return (
       <Chats
@@ -360,6 +581,7 @@ function Dashboard({ data }: { data: Data }) {
         navigation={navigation}
       />
     );
+  const PageIcon = icons[section] || LayoutGrid;
   const selectedJob = data.jobs.find((j) => j.id === detail?.id);
   const { jobs, name, unread, learning, pending, balances } = data;
   const active = jobs.filter((j) => j.group === "Active");
@@ -391,14 +613,15 @@ function Dashboard({ data }: { data: Data }) {
       )}
       <header className="flex items-center justify-between gap-2 py-5">
         <div>
-          <p className="text-xs font-semibold tracking-wide text-soft">
+          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-soft">
+            <PageIcon size={15} aria-hidden className="text-lime" />
             {role === "admin"
               ? "Vetella Operations"
               : role === "client"
                 ? "Vetella Client"
                 : "Vetella Workspace"}
           </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight workspace-title">
             {detail ? (
               <a className="flex items-center gap-2" href="/workspace/tasks">
                 <ArrowLeft size={20} />
@@ -508,7 +731,7 @@ function Dashboard({ data }: { data: Data }) {
               email={data.email}
             />
           )}
-          {data.content && panel(data.content)}
+          {data.content && panel(data.content, section)}
         </div>
         {tab === "Home" && (
           <>
@@ -640,7 +863,10 @@ function Dashboard({ data }: { data: Data }) {
             {featured ? (
               <JobCard job={featured} />
             ) : (
-              <p className="text-soft">No new tasks to start right now.</p>
+              <div className="flex gap-3 items-center text-soft">
+                <TopicArt topic="tasks" />
+                No new tasks to start right now.
+              </div>
             )}
             {focus?.chat && (
               <a
@@ -729,9 +955,10 @@ function Dashboard({ data }: { data: Data }) {
           </div>
         )}
         {tab === "Learn" && !learning.length && (
-          <p className="text-soft">
+          <div className="flex items-center gap-3 text-soft">
+            <TopicArt topic="courses" />
             Choose your first course to track your progress here.
-          </p>
+          </div>
         )}
         {(tab === "Learn"
           ? learning
@@ -740,7 +967,10 @@ function Dashboard({ data }: { data: Data }) {
             : []
         ).map((c) => (
           <a key={c.url} href={c.url} className={surface + " mb-3 block p-4"}>
-            <h3 className="font-semibold">{c.title}</h3>
+            <div className="flex items-center gap-3">
+              <TopicArt topic={c.title} size={46} />
+              <h3 className="font-semibold">{c.title}</h3>
+            </div>
             <progress
               className="my-2 block h-2 w-full overflow-hidden rounded-full accent-lime"
               max={c.max}
