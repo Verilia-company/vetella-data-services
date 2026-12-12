@@ -47,7 +47,7 @@ export function taskAdministration(task) {
         area('feedback','Feedback for contributor','',1000)+submit('Save decision')+'</form>':'')+'</details>';
   }).join('');
   const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
-  return '<section class="task-administration"><h4>Task finances</h4><p>Current client rate · '+
+  return '<section class="task-administration"><h4>Delivery progress</h4><p>'+participants.length+(task.peopleCap?' / '+task.peopleCap:'')+' contributors · '+rows.length+' received · '+rows.filter(r=>r.status==='Approved').length+(task.deliveryCap?' / '+task.deliveryCap:'')+' approved</p><h4>Task finances</h4><p>Current client rate · '+
     (basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency)+
     '<h4>Participants ('+participants.length+')</h4>'+
     (roster?'<div class="table-scroll" role="region" tabindex="0" aria-label="Task participants and payouts"><table class="participant-table">'+

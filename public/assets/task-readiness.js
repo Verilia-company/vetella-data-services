@@ -1,10 +1,11 @@
+import {profileMatch,capacity} from './task-plan.js';
 import {screenAnswers} from './eligibility-questions.js';
 import {passedAssessments} from './course-assessments.mjs';
 import {getSession,readLocal,writeLocal} from './contributor-state.js';
 import {courses,suspended} from './commerce.js';
 import {assessments} from './competency.js';
 import {alignedProgress} from './course-progress.js';
-import {canStart,startedTasks,tasks} from './workspace-data.js';
+import {profile,canStart,startedTasks,tasks} from './workspace-data.js';
 import {coursePath} from './course-view.mjs';
 
 export function taskRequirements(task){
@@ -35,7 +36,7 @@ function requirementStatus(value,email){
     label:assessed && completed?'Open assessments':'View required course',url:assessed && completed?'/workspace/assessments':coursePath(id)};
 }
 const eligibilityRows=()=>readLocal('taskEligibility',[]);
-const eligibilityKey=task=>JSON.stringify([task.questions??[],task.criteria??'']);
+export const eligibilityKey=task=>JSON.stringify([task.questions??[],task.criteria??'',...(Object.keys(task.rules??{}).length?[Object.entries(task.rules).sort()]:[])]);
 export function taskApplication(task,email) {
   const record=eligibilityRows().find(item=>item.task===task.id && item.email===email);
   return record?.criteriaKey===eligibilityKey(task)?record:null;
@@ -53,6 +54,8 @@ export function beginTask(id,answers) {
   if(user?.role!=='contributor'||suspended(user.email)||!canStart(task,user.email))throw Error('This task is unavailable.');
   const started=startedTasks(user.email);
   if(started.includes(id))return null;
+  if(capacity(task))throw Error(capacity(task));
+  if(!profileMatch(task.rules,profile(user.email)).eligible)throw Error('Your profile does not meet the task requirements.');
   if(!readiness(task,user.email).met)throw Error('Complete the listed training requirement before starting this task.');
   const prior=taskApplication(task,user.email);
   if(task.requiresApproval && prior?.status==='Pending')return 'Pending';
@@ -68,6 +71,7 @@ export function beginTask(id,answers) {
       if(task.requiresApproval)return 'Pending';
     }
   }
+  if(task.peopleCap)task.joined=(task.joined??0)+1;
   writeLocal('vetella-test-started:'+user.email,[...started,id]);
   return null;
 }

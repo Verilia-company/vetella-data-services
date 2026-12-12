@@ -14,7 +14,6 @@ import {
 import {
   enableQuestionEditor,
   formAnswers,
-  formQuestions,
   prepareQuestionEditors,
 } from "./eligibility-form.js";
 import { showWorkspaceIcon } from "./workspace-install.js";
@@ -22,6 +21,7 @@ import { inboxMarkup, openInbox } from "./workspace-inbox.js";
 import { workspaceRoute } from "./workspace-landing.js";
 import { mobileView } from "./mobile-view.js";
 import { questionFields } from "./eligibility-questions.js";
+import { profileMatch, capacity } from "./task-plan.js";
 import { completion } from "./profile-options.js";
 
 import { api, change, signOut } from "./workspace-cloud.js";
@@ -142,6 +142,9 @@ function contribution(task, user) {
     id,
     title: task.title,
     description: task.description,
+    specs: task.specs,
+    fit: profileMatch(task.rules, profile(email)),
+    full: active ? "" : capacity(task),
     criteria: task.criteria,
     instructions: task.instructions,
     url: task.url,
@@ -159,16 +162,7 @@ function contribution(task, user) {
 }
 function adminTasks(user) {
   const list = tasks();
-  if (editingTask !== null) {
-    const task = list.find((t) => t.id === editingTask);
-    return (
-      '<section class="work-row"><h2>' +
-      (task ? "Edit task" : "New task") +
-      "</h2>" +
-      taskForm(task) +
-      "</section>"
-    );
-  }
+  if (editingTask !== null) return "";
   const titles = new Map(projects().map((p) => [p.id, p.title]));
   const rows = list.map((task) => {
     const state = task.status === "published" ? "Published" : "Draft";
@@ -190,6 +184,7 @@ function adminTasks(user) {
       taskAdministration(task) +
       groupButtons(
         action("edit:" + task.id, "Edit task") +
+          action("duplicate:" + task.id, "Duplicate") +
           action(
             "toggle:" + task.id,
             state === "Draft" ? "Publish task" : "Unpublish task",
@@ -371,6 +366,32 @@ function render() {
         : undefined,
     chatApi: tab === "community" ? api : undefined,
     version: ++version,
+    builder:
+      admin && tab === "tasks" && editingTask !== null
+        ? {
+            ...taskForm(
+              tasks().find((t) => t.id === editingTask),
+              tasks().find((t) => "copy/" + t.id === editingTask),
+            ),
+            email: user.email,
+            close: () => {
+              editingTask = null;
+              render();
+            },
+            save: async (input) => {
+              const id = await change("task", input);
+              editingTask = null;
+              openTask = id;
+              message = input.publish
+                ? "Task published."
+                : input.id
+                  ? "Task saved."
+                  : "Draft saved.";
+              render();
+              notify(message);
+            },
+          }
+        : undefined,
     content: panel(user, tab, admin),
     message: missing ? "This task is unavailable for your account." : message,
   });
@@ -405,13 +426,7 @@ app.addEventListener("submit", async (event) => {
   event.preventDefault();
   const fields = new FormData(form);
   const input = Object.fromEntries([...fields].map(([k, v]) => [k, v.trim()]));
-  if (kind === "task") {
-    input.requirements = fields.getAll("requirements");
-    input.questions = formQuestions(form);
-  }
   if (kind === "start") input.answers = formAnswers(form, fields);
-  if (kind === "task" && input.id)
-    input.expected = tasks().find((t) => t.id === input.id)?.updated;
   app.inert = true;
   try {
     if (kind === "admin-invite") {
@@ -488,6 +503,7 @@ app.addEventListener("click", async (event) => {
 
     if (user?.role === "admin") {
       if (a === "edit") editingTask = id;
+      if (a === "duplicate") editingTask = "copy/" + id;
       if (a === "create-task") editingTask = "";
       if (a === "cancel-edit") editingTask = null;
       if (a === "toggle") {
@@ -640,17 +656,6 @@ app.addEventListener("click", async (event) => {
 });
 app.addEventListener("input", (event) => {
   const el = event.target;
-  if (el.name === "currency" && el.form?.dataset.form === "task") {
-    const labels = {
-      reward: "Reward on approval",
-      billingRate: "Client billing amount",
-    };
-    for (const [name, label] of Object.entries(labels)) {
-      const amount = el.form.elements.namedItem(name);
-      amount.step = el.value === "USD" ? ".01" : "1";
-      amount.labels[0].firstChild.textContent = label + " (" + el.value + ")";
-    }
-  }
   if (el.matches("[data-search],[data-status]")) filterList(el);
   if (el.dataset.taskDraft && getSession()?.role === "contributor") {
     try {

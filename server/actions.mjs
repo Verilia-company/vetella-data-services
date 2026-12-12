@@ -1,3 +1,4 @@
+import {taskPlan} from './task-plan.mjs';
 import {basics,profileSection} from './profile.mjs';
 import {agreements,policyVersion} from '../public/assets/workspace-consent.js';
 import {certificateProof,issueCertificate,ownedCertificate} from './certificates.mjs';
@@ -101,7 +102,9 @@ function saveTask(input) {
 
  if(input.projectId && !projects().some(p=>p.id===input.projectId && (p.status==='In production'||original?.projectId===p.id)))throw Error('Choose a project in production.');
  if(original && (original.projectId??'')!==(input.projectId??'') && previousEntries.length)throw Error('Submitted work stays linked to its project.');
- const t={id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,currency,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:optional(input.due,10),status:original?.status??'draft',updated:new Date().toISOString()};
+ const plan=taskPlan(input,original,previousEntries,limit);
+ const qaCost=taskAmount(input.qaCost===''?0:input.qaCost??original?.qaCost??0,currency,'QA cost');
+ const t={...plan,qaCost,id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,currency,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:taskDate(input.due??''),status:input.publish===true?'published':original?.status??'draft',updated:new Date().toISOString()};
  writeLocal(tasksKey,original?current.map(old=>old.id===t.id?t:old):[t,...current]);return t.id;
 }
 function updateOrder(i,from,to){

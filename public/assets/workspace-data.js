@@ -39,11 +39,11 @@ export function taskStatus(task,email,all=entries()) {
 export function hasWorkSlot(task,email) {
   if(!canStart(task,email) || !startedTasks(email).includes(task.id))return false;
   const rows=submissionsFor(task.id,email);
-  return rows.length<submissionLimit(task) || rows.some(row=>row.status==='Revision requested');
+  return (rows.length<submissionLimit(task) && (!task.deliveryCap || task.received<task.deliveryCap)) || rows.some(row=>row.status==='Revision requested');
 }
 export function canDeliver(task,email,prior,rows=task?submissionsFor(task.id,email):[]) {
   if(!canStart(task,email) || !startedTasks(email).includes(task.id))return false;
-  return prior ? prior.status==='Revision requested' : rows.length<submissionLimit(task) && !submissionWindow(task);
+  return prior ? prior.status==='Revision requested' : rows.length<submissionLimit(task) && (!task.deliveryCap || task.received<task.deliveryCap) && !submissionWindow(task);
 }
 export function submitWork(task,user,work,submissionId='') {
   const rows=entries();
@@ -59,6 +59,7 @@ export function submitWork(task,user,work,submissionId='') {
   const entry={id:prior?.id??crypto.randomUUID(),task:task.id,title:task.title,email:user.email,work,status:'Submitted',date,history,
     number:prior?.number??(prior?1:own.length+1),reward:prior?.reward??task.reward??0,currency:taskCurrency(prior??task),
     ...(billingTerms?{billingTerms}:{})};
+  if(!prior && task.deliveryCap)task.received=(task.received??0)+1;
   writeLocal(submissionsKey,[entry,...rows.filter(s=>s.id!==entry.id)]);
   writeLocal('taskUpdates',taskUpdates().filter(item=>item.task!==task.id || item.email!==user.email));
 }

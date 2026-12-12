@@ -21,7 +21,9 @@ export function saveQuestions(questions) {
       throw Error('Add 2–'+maxOptions+' choices of up to 150 characters each.');
     const choices=options.map(option=>option.trim());
     if(new Set(choices).size!==choices.length)throw Error('Each choice in a question must be different.');
-    return {prompt:prompt.trim(),type,required,options:choices};
+    const pass=question.pass;
+    if(pass!=null && (!required || type==='checkboxes' || !choices.includes(pass)))throw Error('Choose a valid qualifying answer.');
+    return {prompt:prompt.trim(),type,required,options:choices,...(pass==null?{}:{pass})};
   });
 }
 
@@ -42,6 +44,7 @@ export function screenAnswers(questions,answers) {
     const answer=reply.answer.trim();
     if(!answer && !required)return [];
     if(!answer || answer.length>answerLimit(type) || (isChoice(type) && !options.includes(answer)))throw invalid();
+    if(question.pass!=null && answer!==question.pass)throw Error('Your answer does not meet this requirement · '+prompt);
     return [{question:prompt,answer}];
   });
 }

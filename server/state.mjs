@@ -1,3 +1,4 @@
+import {eligibilityKey} from '../public/assets/task-readiness.js';
 import {notificationInbox} from './notifications.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {configureContext} from '../public/assets/contributor-state.js';
@@ -79,11 +80,17 @@ export function snapshot(state){
    const started=data['vetella-test-started:'+user?.email]??[];
    for(const task of data['vetella-test-tasks']){
      delete task.billing;
+     delete task.qaCost;
+     const currentKey=eligibilityKey(task);
+     for(const question of task.questions??[])if(typeof question==='object')delete question.pass;
+     for(const row of data.taskEligibility.filter(r=>r.task===task.id))
+       row.criteriaKey=row.criteriaKey===currentKey?eligibilityKey(task):null;
      if(task.requiresApproval && !started.includes(task.id)){
        delete task.instructions;
        delete task.url;
      }
    }
+   for(const row of data.taskEligibility)if(!data['vetella-test-tasks'].some(t=>t.id===row.task))delete row.criteriaKey;
    for(const submission of data['vetella-task-submissions']){
      delete submission.billingTerms;
      delete submission.billingAmount;

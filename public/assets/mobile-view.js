@@ -1,3 +1,5 @@
+import {profileMatch,capacity} from "./task-plan.js";
+import {profile} from "./workspace-data.js";
 import { readLocal, progressKey } from "./contributor-state.js";
 import {
   tasks,
@@ -39,8 +41,11 @@ export function mobileView({ email, name }) {
       const rows = submissionsFor(t.id, email, mine);
       const revision = rows.some((r) => r.status === "Revision requested");
       const application = active ? null : taskApplication(t, email);
+      const fit=profileMatch(t.rules,profile(email));
+      const full=active ? (t.deliveryCap && t.received>=t.deliveryCap?'All delivery slots are filled.':'') : capacity(t);
       const status = revision
         ? "Revision requested"
+        : full ? 'Full' : !active && !fit.eligible ? (fit.failed.length?'Requirements unmet':'Update profile')
         : !active && !readiness(t, email).met
           ? "Training required"
           : ({
@@ -66,11 +71,12 @@ export function mobileView({ email, name }) {
         group,
         reward: t.reward ? taskMoney(t.reward, taskCurrency(t)) : "Unpaid",
         due: t.due,
-        window: revision ? "" : window,
+        window: revision ? "" : full || window,
+        rank:active?0:full||!fit.eligible?-1:fit.preferred.length,
         limit: submissionLimit(t),
         count: rows.length,
       };
-    });
+    }).sort((a,b)=>b.rank-a.rank);
   const records = readLocal(progressKey(), {});
   const learning = courses().flatMap((c) => {
     const owned = owns(email, c.id);

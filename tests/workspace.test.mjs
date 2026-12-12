@@ -102,8 +102,8 @@ test('admins can save, edit and reuse a custom task specialty',async()=>{
  const admin=fixture(a,'admin'),input={title:'Review clips',description:'Check motion',instructions:'Mark each turn',reward:0,skill:'  Motion capture  '};
  const id=run(admin,'task',input),task=admin.data['vetella-test-tasks'][0];
  assert.equal(task.skill,'Motion capture');
- assert.match(withState(admin,()=>taskForm()),/<option value="Motion capture">/);
- assert.match(withState(admin,()=>taskForm(task)),/name="skill" value="Motion capture"/);
+ assert.ok(withState(admin,()=>taskForm()).specialties.includes('Motion capture'));
+ assert.equal(withState(admin,()=>taskForm(task)).task.skill,'Motion capture');
  run(admin,'task',{...input,id,expected:task.updated,skill:'Pose review'});
  assert.equal(admin.data['vetella-test-tasks'][0].skill,'Pose review');
  for(const skill of [' ', 'a'.repeat(81)])assert.throws(()=>run(admin,'task',{...input,skill}));
@@ -375,4 +375,53 @@ test('progressive contributor profile validates choices and completes without pa
  assert.equal(completion(p).next.id,'location');
  assert.throws(()=>save('location',{country:'Uganda',region:'Kampala'}),/country changed/);
  assert.throws(()=>run(fixture(c,'client'),'profile',{section:'schedule',availability:'Unavailable'}));
+});
+
+import {profileMatch,projection} from '../public/assets/task-plan.js';
+test('matching binds levels to the specified language and does not gate on preferences',()=>{
+ const rules={languages:{mode:'required',values:['Luganda']},proficiency:{mode:'required',values:['Fluent']},devices:{mode:'preferred',values:['Laptop']}};
+ const p={languageRows:[{name:'Luganda',proficiency:'Basic'},{name:'English',proficiency:'Fluent'}]};
+ assert.equal(profileMatch(rules,p).eligible,false);
+ p.languageRows[0].proficiency='Fluent';
+ assert.equal(profileMatch(rules,p).eligible,true);
+ assert.equal(profileMatch(rules,{...p,devices:['Laptop']}).preferred.length,1);
+});
+test('projection handles three billing methods, unset rates and referral rounding',()=>{
+ const t={currency:'USD',peopleCap:100,submissionLimit:5,deliveryCap:500,billingRate:6,reward:4,qaCost:0.3};
+ assert.equal(projection(t).retained,650);
+ assert.equal(projection({...t,billingBasis:'contributor'}).gross,600);
+ assert.equal(projection({...t,billingBasis:'task'}).gross,6);
+ assert.equal(projection({...t,billingRate:''}).retained,null);
+ assert.equal(projection({...t,reward:0.05}).fees,5);
+});
+test('publication, screening, quotas and revisions are enforced across separate snapshots',()=>{
+ const admin=fixture(a,'admin');
+ const input={publish:true,title:'Record',description:'Intro',instructions:'Film',skill:'Video collection',reward:4,template:'Video collection',specs:{Resolution:'1080p'},rules:{country:{mode:'required',values:['Uganda']}},peopleCap:1,deliveryCap:1,submissionLimit:2,billingRate:6,billingBasis:'submission',qaCost:0.30,questions:[{type:'choice',prompt:'Available?',required:true,options:['Yes','No'],pass:'Yes'}]};
+ assert.throws(()=>run(admin,'task',{...input,deliveryCap:3}),/capacity|limit/);
+ assert.throws(()=>run(admin,'task',{...input,rules:{fake:{mode:'required',values:['x']}}}));
+ const id=run(admin,'task',input);
+ const task=admin.data['vetella-test-tasks'][0];
+ assert.equal(task.status,'published');
+ const member=fixture(m,'contributor',[['task',id,'',task]]);
+ const start=answer=>run(member,'start',{id,answers:[{question:'Available?',answer}]});
+ assert.throws(()=>start('Yes'),/profile/);
+ member.data['vetella-test-profiles'][0].country='Uganda';
+ assert.throws(()=>start('No'),/requirement/);
+ start('Yes');
+ const snapshot=run(member,'snapshot').data,view=snapshot['vetella-test-tasks'][0];
+ assert.equal(view.questions[0].pass,undefined);
+ assert.ok(!snapshot.taskEligibility[0].criteriaKey.includes('"pass"'));
+ assert.equal(view.billing,undefined);assert.equal(view.qaCost,undefined);
+ assert.equal(view.specs.Resolution,'1080p');
+ assert.equal(view.joined,1);
+ const other=fixture(c,'contributor',[['task',id,'',member.data['vetella-test-tasks'][0]]]);
+ assert.throws(()=>run(other,'start',{id}),/places/);
+ run(member,'deliver',{task:id,work:'one'});
+ assert.throws(()=>run(member,'deliver',{task:id,work:'two'}),/slots/);
+ const entry=member.data['vetella-task-submissions'][0];
+ admin.data['vetella-task-submissions']=[entry];
+ run(admin,'review',{id:entry.id,decision:'Revision requested',feedback:'Retry'});
+ member.data['vetella-task-submissions']=admin.data['vetella-task-submissions'];
+ run(member,'deliver',{task:id,submission:entry.id,work:'revised'});
+ assert.equal(member.data['vetella-test-tasks'][0].received,1);
 });

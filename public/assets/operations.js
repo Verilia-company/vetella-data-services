@@ -1,7 +1,7 @@
-import {questionEditor} from './eligibility-form.js';
+
 import {billingOptions,byTaskCurrency,defaultTaskCurrency,submissionLimit,taskCurrencies,taskCurrency,taskMoney} from './task-terms.js';
 import {financialSummary} from './task-operations.js';
-import {trainingRequirements,taskRequirements} from './task-readiness.js';
+import {readiness,trainingRequirements,taskRequirements} from './task-readiness.js';
 import {projects} from './projects.js';
 import {assessments} from './competency.js';
 import {courses,orders,money,suspended} from './commerce.js';
@@ -121,38 +121,18 @@ export function operations(tab,tasks) {
     (!projectQueue.length&&!assessorQueue.length&&!waiting.length&&!drafts.length?empty('Your review queue is clear','Published tasks and submitted work will appear in the workspace.',link(tabPath('tasks'),'Manage tasks')):'')+
     '</div><h2>Course operations</h2><div class="work-row-actions">'+link('/course-studio?new=1','Create a course')+link(tabPath('discounts'),'Manage discounts')+link(tabPath('orders'),'View orders')+'</div>';
 }
-export function taskForm(task) {
+export function taskForm(task,source) {
   const all=people().filter(p=>p.role==='contributor' && (!suspended(p.email) || p.email===task?.assignee));
   const specialties=new Set([...skillTypes,...tasks().map(item=>item.skill).filter(Boolean)]);
-  const currency=task?taskCurrency(task):defaultTaskCurrency;
-  const locked=taskCurrencyLocked(task);
-  const amountAttrs='type="number" inputmode="decimal" min="0" max="99999999" step="'+(currency==='USD'?'.01':'1')+'"';
-  const currencyField=locked?'<p>Task currency · '+esc(taskCurrencies[currency])+'</p>'+hidden('currency',currency):
-    select('currency','Task currency',Object.entries(taskCurrencies),currency);
-  return '<form data-form="task">'+hidden('id',task?.id??'')+
-    field('title','Task title',task?.title,'required maxlength="100"')+
-    area('description','Summary',task?.description,300)+area('instructions','Instructions',task?.instructions)+
-    field('url','Materials link (optional)',task?.url,'maxlength="1600"')+
-    currencyField+'<div class="work-pair">'+field('skill','Specialty',task?.skill??'', 'list="task-specialties" maxlength="80" required placeholder="Choose or type a specialty"')+
-    '<datalist id="task-specialties">'+Array.from(specialties,skill=>'<option value="'+esc(skill)+'"></option>').join('')+'</datalist>'+
-    field('reward','Reward on approval ('+currency+')',task?.reward??0,amountAttrs+' required')+'</div>'+
-    '<details class="task-training"><summary>Training required to start</summary><fieldset><legend>Select all prerequisites, or leave empty for none</legend>'+
-    trainingRequirements(task).map(([value,label])=>'<label><input type="checkbox" name="requirements" value="'+esc(value)+'" '+(taskRequirements(task).includes(value)?'checked':'')+'>'+esc(label)+'</label>').join('')+'</fieldset></details>'+
-    select('requiresApproval','Eligibility approval',[['yes','Admin must approve applications'],['no','Start after meeting prerequisites']],task && !task.requiresApproval?'no':'yes')+
-    '<label>Eligibility criteria (optional)<textarea name="criteria" rows="3" maxlength="2000">'+esc(task?.criteria??'')+'</textarea></label>'+
-    questionEditor(task?.questions)+
-    '<fieldset><legend>Submission schedule</legend><div class="work-pair">'+
-    field('submissionLimit','Submissions per contributor',submissionLimit(task),'type="number" min="1" max="100" required')+
-    field('submissionsOpen','Submissions open (optional)',task?.submissionsOpen,'type="date"')+
-    field('submissionsClose','Last day for new submissions (optional)',task?.submissionsClose,'type="date"')+
-    '</div><p>Use 1 for one-off tasks, or set a higher limit for repeat deliveries. Dates use Kampala time. Requested revisions can be sent after the deadline.</p></fieldset>'+
-    '<fieldset><legend>Client billing</legend><div class="work-pair">'+
-    select('billingBasis','Charge client',billingOptions,task?.billing?.basis??'submission')+
-    field('billingRate','Client billing amount ('+currency+')',task?.billing?.rate,amountAttrs)+
-    '</div><p>Leave billing blank if the amount is unknown. Rates use the selected currency and apply to future submissions.</p></fieldset>'+
-    select('projectId','Linked client project',[['','Independent task'],...projects().filter(p=>p.status==='In production'||p.id===task?.projectId).map(p=>[p.id,p.title])],task?.projectId??'')+
-    select('assignee','Visible to',[['','All contributors'],...all.map(p=>[p.email,p.name+' · '+p.email])],task?.assignee??'')+
-    field('due','Target date (optional)',task?.due,'type="date"')+
-    groupButtons(submit(task?'Save task changes':'Save task draft')+action('cancel-edit','Cancel'))+'</form>';
+  return {
+    task, source,
+    specialties:[...specialties],
+    locked:taskCurrencyLocked(task),
+    contributors:all,
+    projects:projects().filter(p=>p.status==='In production'||p.id===task?.projectId),
+    courses:trainingRequirements(task),
+    requirements:taskRequirements(task??source).filter(v=>trainingRequirements(task).some(([id])=>id===v)),
+    ready:(person,requirements)=>readiness({requirements},person.email).met
+  };
 }
 export const groupButtons=html=>'<div class="work-row-actions">'+html+'</div>';

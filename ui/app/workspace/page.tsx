@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+const TaskBuilder=dynamic(()=>import("../../components/task-builder"),{ssr:false,loading:()=> <p className="p-5">Opening task editor…</p>});
 import { useEffect, useState, useRef } from "react";
 import {
   Sun,
@@ -132,6 +134,7 @@ type Data = {
   tab: string;
   tabs: Record<string, string>;
   content: string;
+  builder?: object;
   email: string;
   message: string;
   record?: string;
@@ -346,6 +349,7 @@ function Dashboard({ data }: { data: Data }) {
       })}
     </nav>
   );
+  if(data.builder)return <TaskBuilder model={data.builder}/>;
   if (section === "community" && data.chatApi)
     return (
       <Chats

@@ -16,6 +16,9 @@ export type Detail = {
   title: string;
   description: string;
   criteria?: string;
+  fit:{failed:string[];missing:string[];preferred:string[];eligible:boolean};
+  full:string;
+  specs?:Record<string,string>;
   instructions?: string;
   url?: string;
   active: boolean;
@@ -81,6 +84,8 @@ function Answer({ question: q, index }: { question: Question; index: number }) {
   );
 }
 function Apply({ task: t }: { task: Detail }) {
+  if(t.full)return <section className="work-row"><h2>At capacity</h2><p>{t.full}</p></section>
+  if(!t.fit.eligible)return <section className="work-row"><h2>Profile requirements</h2>{t.fit.failed.map(s=><p key={s}>Required · {s}</p>)}{t.fit.missing.map(s=><p key={s}>Missing · {s}</p>)}<a href="/workspace/profile" className="button outline">Review profile</a></section>
   const approved = t.application?.status === "Approved";
   return (
     <section className="work-row">
@@ -139,6 +144,8 @@ export function TaskDetail({
           {j.due ? " · Target " + j.due : ""}
         </p>
         {j.window && <p>{j.window}</p>}
+        {Object.entries(t.specs??{}).map(([key,value])=><p key={key}><strong>{key}</strong> · {value}</p>)}
+        {t.fit.preferred.length>0 && <p>{t.fit.preferred.length} preferred matches</p>}
         {t.instructions && <p className="work-text">{t.instructions}</p>}
         {t.url && /^https?:\/\//i.test(t.url) && (
           <a
