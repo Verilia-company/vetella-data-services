@@ -15,17 +15,19 @@ export function capturePayload(event,email,key){
    $process_person_profile:false,$geoip_disable:true,$ip:null
  }};
 }
-export function recordActivity(database,token,state,event){
+export function recordActivity(database,token,state,event,promotion){
  const user=state.user;
  if(!event||!user||user.paused||user.role==='admin'||process.env.VERCEL_ENV!=='production')return;
  const member=state.data['vetella-test-profiles'].find(p=>p.email===user.email);
  if(member?.role!=='contributor')return;
- waitUntil(database('workspace_activity',token,{activity_name:event,period_days:null})
+ if(!promotion)waitUntil(database('workspace_activity',token,{activity_name:event,period_days:null})
    .catch(()=>console.warn('Activity recording failed')));
  if(member.analyticsOptIn!==true||!process.env.POSTHOG_PROJECT_TOKEN)return;
+ const payload=capturePayload(event,user.email,process.env.WORKSPACE_SERVICE_KEY);
+ if(promotion)Object.assign(payload.properties,promotion);
  waitUntil(fetch('https://us.i.posthog.com/i/v0/e/',{
    method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(3500),
-   body:JSON.stringify({api_key:process.env.POSTHOG_PROJECT_TOKEN,...capturePayload(event,user.email,process.env.WORKSPACE_SERVICE_KEY)})
+   body:JSON.stringify({api_key:process.env.POSTHOG_PROJECT_TOKEN,...payload})
  }).then(r=>{if(!r.ok)console.warn('Analytics status',r.status)}).catch(()=>console.warn('Analytics delivery failed')));
 }
 

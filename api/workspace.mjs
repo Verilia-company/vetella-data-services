@@ -1,3 +1,5 @@
+import {slots} from '../public/assets/promotion-rules.js';
+import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
@@ -59,6 +61,15 @@ export default async function handler(req,res){
    if(state.user?.role!=='admin'||state.user.paused)return res.status(403).json({error:'Administrator access required.'});
    const raw=await database('workspace_activity',token,{activity_name:null,period_days:days});
    return res.status(200).json(report(state.data,raw,days));
+ }
+ if(body.action==='promotion-event'){
+   const {event,slot,id}=body.input;
+   if(!['viewed','clicked','dismissed'].includes(event)||typeof slot!=='string'||!Object.hasOwn(slots,slot)||typeof id!=='string')
+     return res.status(400).json({error:'Invalid event.'});
+   const state=stateFor(await database('workspace_load',token,{}));
+   if(withState(state,()=>courses().some(c=>c.id===id&&c.published&&!c.draftOnly)))
+     recordActivity(database,token,state,'course promotion '+event,{placement:slot,course:id});
+   return res.status(200).json({ok:true});
  }
  if(body.action==='snapshot'){
    const load=await database('workspace_load',token,{});

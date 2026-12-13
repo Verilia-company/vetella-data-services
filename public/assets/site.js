@@ -131,3 +131,22 @@ if(navigationToggle) {
     if(compact.matches && !navigation.hidden && !navigation.contains(event.target) && !navigationToggle.contains(event.target)) closeNavigation();
   });
 }
+
+// Fetch recommendations only as the visitor approaches the end of the page.
+if(/^\/(?:contributors|services(?:\/[^/]+)?)?$/.test(location.pathname)){
+  const main=document.querySelector('main');
+  if(main&&'IntersectionObserver' in window){
+    const slot=document.createElement('div');
+    slot.className='wrap';main.append(slot);
+    const watch=new IntersectionObserver(async ([entry])=>{
+      if(!entry.isIntersecting)return;
+      watch.disconnect();
+      try{
+        const [{mountPromotion},{refreshWorkspace}]=await Promise.all([import('./promotions.js'),import('./workspace-cloud.js')]);
+        await refreshWorkspace();
+        mountPromotion(slot,location.pathname==='/'?'home':location.pathname==='/contributors'?'contributors':'services');
+      }catch{slot.remove();}
+    },{rootMargin:'500px'});
+    watch.observe(slot);
+  }
+}

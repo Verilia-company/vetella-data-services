@@ -1,3 +1,4 @@
+import {mountPromotion} from './promotions.js';
 import {offer,incoming,enableOffers,redemption,available} from './course-offer.js';
 import {pointValue,coursePoints} from './learning-points.js';
 import {enableSharing,shareButton} from './share-link.js';
@@ -93,7 +94,7 @@ function checkout() {
     try {
       button.disabled=true;
       const n=Number(points?.value||0);
-      const receipt=await api('order',{id,points:n,amount:Math.max(0,currentQuote.amount-n*pointValue),code:currentQuote.code,
+      const receipt=await api('order',{id,placement:params.get('placement'),points:n,amount:Math.max(0,currentQuote.amount-n*pointValue),code:currentQuote.code,
         invite:root.querySelector('[data-accept-course]')?.checked?invite:undefined});
       const paid=receipt.status==='paid';
       root.innerHTML='<section class="enrol-panel"><h1>'+(paid?'Your course is ready':'Order received')+'</h1><p>'+esc(course.title)+'</p><p>Order '+esc(receipt.id.slice(0,8).toUpperCase())+' · '+money(receipt.amount)+(receipt.points?' + '+receipt.points+' pts':'')+'</p>'+
@@ -142,6 +143,11 @@ async function start() {
   }
   if(!root) {
     catalogueCards();
+    const hero=document.querySelector('[data-academy-catalog] .page-hero');
+    if(hero){
+      const slot=document.createElement('div');
+      slot.className='wrap';hero.after(slot);mountPromotion(slot,'catalogue');
+    }
   } else {
     const canRead=draft || course && !course.draftOnly && !user?.paused && !suspended(user?.email) &&
       (admin || owns(user?.email,id) || course.published && !course.price);

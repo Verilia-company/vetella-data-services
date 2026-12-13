@@ -365,6 +365,7 @@ type Data = {
   role: "contributor" | "admin" | "client";
   tab: string;
   tabs: Record<string, string>;
+  promotion?: (node: HTMLDivElement | null) => void | (()=>void);
   content: string;
   builder?: object;
   email: string;
@@ -585,6 +586,7 @@ function Dashboard({ data }: { data: Data }) {
   if (section === "community" && data.chatApi)
     return (
       <Chats
+        promotion={data.promotion}
         initialRooms={data.initialRooms || []}
         api={data.chatApi}
         item={data.record}
@@ -731,6 +733,7 @@ function Dashboard({ data }: { data: Data }) {
           </section>
         )}
         {role==="admin" && section==="analytics" && data.analytics && <Analytics load={data.analytics}/>}
+        {section!=="overview" && section!=="community" && data.promotion && <div ref={data.promotion} className="empty:hidden" />}
         <div className="workspace-content empty:hidden">
           {detail && selectedJob && (
             <TaskDetail task={detail} job={selectedJob} />
@@ -806,6 +809,7 @@ function Dashboard({ data }: { data: Data }) {
                 </a>
               </div>
             </section>
+            {data.promotion && <div ref={data.promotion} className="empty:hidden" />}
             {data.learningWallet&&<LearningWallet wallet={data.learningWallet}/>}
             {data.progress?.next && (
               <a

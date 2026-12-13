@@ -91,12 +91,14 @@ function Avatar({ room }: { room: Room }) {
 }
 
 export function Chats({
+  promotion,
   initialRooms,
   api,
   item,
   admin,
   navigation,
 }: {
+  promotion?: (node: HTMLDivElement | null) => void | (()=>void);
   api: ChatApi;
   initialRooms: Room[];
   item?: string;
@@ -229,6 +231,7 @@ export function Chats({
           />
         </label>
         <div className="room-list">
+          {!query && promotion && <div ref={promotion} className="empty:hidden" />}
           {error ? (
             <div className="preview-status" role="status">
               {error} {retry}

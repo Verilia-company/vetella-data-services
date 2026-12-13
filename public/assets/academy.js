@@ -1,3 +1,4 @@
+import {mountPromotion} from './promotions.js';
 import {assessmentSpecs,assessmentProgress,requiredQuestionCount,hasPassingScore,passedAssessments,mergeAssessmentScores} from './course-assessments.mjs';
 import {mountBoxLab} from './box-lab.mjs';
 import {mediaLink,parseVideo,validCaptions} from './media-sources.mjs';
@@ -199,6 +200,14 @@ if (courseView) {
       record.textContent='Get certificate';
     }
     record.hidden = !done || Boolean(preview);
+    const existing=document.querySelector('[data-next-pick]');
+    if(!done)existing?.remove();
+    if(done&&!preview&&!existing){
+      const slot=document.createElement('div');
+      slot.dataset.nextPick='';
+      (certificateStatus||record).after(slot);
+      mountPromotion(slot,'completion',id);
+    }
     if (evidence) evidence.hidden = !done;
   }
   async function commit(){

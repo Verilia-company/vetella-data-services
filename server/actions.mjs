@@ -1,3 +1,4 @@
+import {campaign} from '../public/assets/promotion-rules.js';
 import {courseLink,joinFree,onOrder,cancelOrder,pointQuote,placeOrder} from './course-referrals.mjs';
 import {taskPlan} from './task-plan.mjs';
 import {basics,profileSection} from './profile.mjs';
@@ -142,10 +143,20 @@ function adminAction(a,i){
  case 'payout': return recordPayout(i.id);
  case 'assign-assessment':return assignAssessment(i.id,i.brief,i.reference);
  case 'grade-assessment':return gradeAssessment(i.id,rubric.map((_,n)=>i['points'+n]?.trim()?Number(i['points'+n]):NaN),gates.map((_,n)=>({yes:true,no:false})[i['gate'+n]]),i.feedback);
+ case 'campaign':{
+   const c=courses(true).find(c=>c.id===i.id);
+   if(!c)throw Error('Unknown course.');
+   const settings=readLocal('vetella-course-settings',{});
+   const promotion=campaign(i);
+   const existing=Object.entries(settings).reduce((n,[key,s])=>n+(key===c.id?0:s.promotion?.art?.length||0),0);
+   if(existing+(promotion.art?.length||0)>64000)throw Error('Thumbnail capacity reached. Remove a previous thumbnail first.');
+   settings[c.id]={price:c.price,published:c.published,position:c.position,promotion};
+   break;
+ }
  case 'course':{
    const price=Number(i.price),position=Number(i.position);
    if(!courses(true).some(c=>c.id===i.id)||!Number.isInteger(price)||price<0||price>99999999||!Number.isInteger(position)||position<1||position>999||!['yes','no'].includes(i.published))throw Error('Invalid course settings.');
-   readLocal('vetella-course-settings',{})[i.id]={price,position,published:i.published==='yes'};break;
+   readLocal('vetella-course-settings',{})[i.id]={...readLocal('vetella-course-settings',{})[i.id],price,position,published:i.published==='yes'};break;
  }
  case 'user':{
    if(!profile(i.email)||i.email===getSession().email||!['pause','activate'].includes(i.intent))throw Error('Choose an eligible account.');

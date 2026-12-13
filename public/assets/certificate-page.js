@@ -28,7 +28,7 @@ function verified(record){
       <strong>Share this certificate</strong>${certificateShare(record,path)}
     </div></div>
     <div class="credential-foot"><div><strong>About this credential</strong><p>Vetella Academy issues this certificate after the learner completes all lessons, reviews the practical assignment and passes the required assessments.</p></div>
-    <a href="${esc(coursePath(record.course))}">Explore this course →</a></div>`;
+    <a class="button primary" href="${esc(coursePath(record.course)+(record.course.startsWith('studio-')?'&':'?')+'placement=certificates')}">Take this course →</a></div>`;
   enableSharing(result);
   bindCopy(result,path);
   const button=result.querySelector('[data-pdf]');

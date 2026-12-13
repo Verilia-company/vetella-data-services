@@ -1,3 +1,4 @@
+import {mountPromotion} from './promotions.js';
 import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
 import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
 import { workspaceRooms } from "./chat-rooms.js";
@@ -413,6 +414,7 @@ function render() {
             },
           }
         : undefined,
+    promotion:learner ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
     content: panel(user, tab, admin),
     message: missing ? "This task is unavailable for your account." : message,
   });
@@ -464,6 +466,21 @@ app.addEventListener("submit", async (event) => {
           ? email + " is already an administrator."
           : "Invitation email sent to " + email + ".";
       return;
+    }
+    if(kind==='campaign'){
+      const file=form.querySelector('[data-pick-upload]')?.files?.[0];
+      if(input.removeArt)delete input.art;
+      else if(file){
+        if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5000000)throw Error('Choose a PNG, JPEG or WebP under 5 MB.');
+        const bitmap=await createImageBitmap(file);
+        const canvas=document.createElement('canvas');
+        canvas.width=canvas.height=96;
+        const size=Math.min(bitmap.width,bitmap.height);
+        canvas.getContext('2d').drawImage(bitmap,(bitmap.width-size)/2,(bitmap.height-size)/2,size,size,0,0,96,96);
+        bitmap.close();
+        input.art=canvas.toDataURL('image/jpeg',.68);
+        if(input.art.length>8200)input.art=canvas.toDataURL('image/jpeg',.4);
+      }
     }
     const result = await change(kind, input);
     if (kind === "deliver") {

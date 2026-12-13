@@ -289,6 +289,7 @@ export function Site({ id }: { id: string }) {
   };
   return (
     <>
+      {(id==="index"||id==="contributors"||id.startsWith("services")||id.startsWith("academy")) && <link rel="stylesheet" href="/assets/promotions.css" precedence="last" />}
       {styles.map((s) => (
         <link key={s} rel="stylesheet" href={s} precedence="default" />
       ))}

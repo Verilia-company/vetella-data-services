@@ -1,3 +1,4 @@
+import "../../../public/assets/promotions.css";
 import "../../../public/assets/certificate.css";
 import "./chats.css";
 import "../theme.css";

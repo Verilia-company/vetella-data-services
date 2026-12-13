@@ -1,3 +1,4 @@
+import {slots} from '../public/assets/promotion-rules.js';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID} from 'node:crypto';
 import {getSession,readLocal,progressKey} from '../public/assets/contributor-state.js';
 import {courses,orders,quote} from '../public/assets/commerce.js';
@@ -85,6 +86,7 @@ export function placeOrder(i,code){
   if(!q.price)throw Error('Open the free course directly.');
   if(q.amount!==i.amount)throw Error('The price changed. Review the current total.');
   const order={...q,id:randomUUID(),email,course:i.id,date:new Date().toISOString(),currency:'UGX',status:q.amount?'pending':'paid'};
+  if(typeof i.placement==='string'&&Object.hasOwn(slots,i.placement))order.placement=i.placement;
   if(q.amount)attach({id:i.id,title:q.title},i.invite,order);
   orders().unshift(order);
   return order;
