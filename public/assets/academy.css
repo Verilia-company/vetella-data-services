@@ -307,3 +307,7 @@ html:has(#course-drawer[open]){overflow:hidden}
 .learn-offer input[hidden],.learn-offer small:empty{display:none}
 .learn-offer input[type=checkbox]{width:auto}
 .learn-offer button:disabled{opacity:.65}
+.enrol-panel [data-payment] [hidden] { display:none; }
+.enrol-panel [data-phone] { display:grid; gap:8px; font-weight:650; }
+.enrol-panel [data-phone] input { box-sizing:border-box; width:100%; min-width:0; border:1px solid #7892ba; border-radius:12px; padding:14px; background:var(--surface); color:var(--ink); font:inherit; font-size:1rem; }
+.enrol-panel [data-payment] button { margin-top:14px; width:100%; }

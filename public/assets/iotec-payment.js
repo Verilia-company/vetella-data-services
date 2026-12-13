@@ -1,7 +1,7 @@
 import {api} from './workspace-cloud.js';
-import {money} from './commerce.js';
+import {money,belowMinimum} from './commerce.js';
 
-export function checkoutPayment(root,order){
+export function checkoutPayment(root,order,phone){
   const box=root.querySelector('[data-payment]');
   if(!box)return;
   const status=box.querySelector('[role=status]');
@@ -45,10 +45,13 @@ export function checkoutPayment(root,order){
   form.onsubmit=e=>{e.preventDefault();tries=0;run(true);};
   check.onclick=()=>{tries=0;run();};
   if(order.iotecAttempt)run();
+  else if(phone){form.elements.phone.value=phone;run(true);}
 }
+export const phoneField='<label data-phone>MTN or Airtel Money number<input required type="tel" name="phone" autocomplete="tel" placeholder="07XX XXX XXX" maxlength="20"></label>';
 export function paymentPanel(order,enabled){
-  if(!enabled||order.amount<500||order.currency!=='UGX')return '<p>Contact Vetella with your order reference for payment assistance.</p><a class="button primary" href="/contact">Contact Vetella</a>';
-  return '<div data-payment><form><label>MTN or Airtel Money number<input required type="tel" name="phone" autocomplete="tel" placeholder="07XX XXX XXX" maxlength="20"></label>'+
+  if(belowMinimum(order.amount))return '<p>Mobile Money requires at least UGX 500. Release reserved points in Purchases to adjust your total.</p>';
+  if(!enabled||order.currency!=='UGX')return '<p>Mobile Money is unavailable. Try again later.</p>';
+  return '<div data-payment><form>'+phoneField+''+
     '<p>Approve the ioTec prompt on your phone only. Never share your PIN.</p>'+
     '<button class="button primary" type="submit">Pay '+money(order.amount)+' with ioTec</button></form>'+
     '<p role="status"></p><button type="button" class="button outline" data-check hidden>Check payment</button></div>';

@@ -51,7 +51,7 @@ function courseManagement() {
       '<div class="work-row-actions">'+link('/course-studio?course='+encodeURIComponent(c.id),'Edit curriculum')+
       (!c.draftOnly?link(coursePath(c.id),'View course'):'')+'</div>'+
       campaignForm(c)+'<details><summary>Pricing and visibility</summary><form data-form="course">'+hidden('id',c.id)+field('position','Catalogue position',c.position,'type="number" min="1" max="999" required')+
-      field('price','Course price in UGX · 0 for free',c.price,'type="number" min="0" max="99999999" required')+
+      field('price','Course price in UGX · 0 for free or at least 500',c.price,'type="number" min="0" max="99999999" required')+
       select('published','Enrolment',[['yes','Open enrolment'],['no','Close enrolment']],c.published?'yes':'no')+
       (c.draftOnly?'<p>The course becomes available after the curriculum is published.</p>':'')+submit('Save settings')+'</form></details>'};
   });

@@ -1,7 +1,7 @@
 import {slots} from '../public/assets/promotion-rules.js';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID} from 'node:crypto';
 import {getSession,readLocal,progressKey} from '../public/assets/contributor-state.js';
-import {courses,orders,quote} from '../public/assets/commerce.js';
+import {courses,orders,quote,belowMinimum,replaceableOrder} from '../public/assets/commerce.js';
 import {coursePath} from '../public/assets/course-view.mjs';
 import {wallet,paidPoints,freePoints,pointValue,coursePoints} from '../public/assets/learning-points.js';
 
@@ -82,10 +82,22 @@ export function pointQuote(id,code,points=0){
 export function placeOrder(i,code){
   const email=getSession().email;
   const existing=orders().find(o=>o.email===email&&o.course===i.id&&['pending','paid'].includes(o.status));
-  if(existing)return existing;
+  if(existing && !(replaceableOrder(existing)&&i.replace===existing.id))return existing;
   const q=pointQuote(i.id,code,i.points);
   if(!q.price)throw Error('Open the free course directly.');
   if(q.amount!==i.amount)throw Error('The price changed. Review the current total.');
+  if(belowMinimum(q.amount))throw Error('Mobile Money requires at least UGX 500. Adjust your discount or points.');
+  if(existing){
+    // Only supersede a legacy, unpayable order after the learner accepts a fresh quote.
+    const invitation=invites().find(v=>v.order===existing.id);
+    if(invitation && q.amount){
+      Object.assign(existing,q,{updated:new Date().toISOString()});
+      invitation.points=paidPoints(q.amount);
+      publish(invitation,'Awaiting payment');
+      return existing;
+    }
+    cancelOrder(existing.id);
+  }
   const order={...q,id:randomUUID(),email,course:i.id,date:new Date().toISOString(),currency:'UGX',status:q.amount?'pending':'paid'};
   if(typeof i.placement==='string'&&Object.hasOwn(slots,i.placement))order.placement=i.placement;
   if(q.amount)attach({id:i.id,title:q.title},i.invite,order);

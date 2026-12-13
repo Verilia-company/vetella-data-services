@@ -181,3 +181,23 @@ test('ioTec dispatch follows commit, rejects safely and never resends on an unce
  assert.equal((await start()).status,'pending');
  assert.equal(posts,2);
 });
+
+test('Mobile Money minimum applies after discounts and points, with a fresh quote for legacy orders',()=>{
+ const {call}=portal();
+ const settings={id,price:500,position:1,published:'yes'};
+ assert.throws(()=>call(admin,'course',{...settings,price:100}),/500/);
+ call(admin,'course',settings);
+ assert.equal(call('buyer','order',{id,amount:500}).amount,500);
+ const email='test@example.test';
+ const legacy={id:'old',email,course:id,currency:'UGX',price:100,amount:100,status:'pending',points:0};
+ const state=stateFor({identity:{email},rows:[['profile',email,email,{email,role:'contributor'}],
+   ['settings',id,'',settings],['order','old',email,legacy],['learningReward','earned',email,{id:'earned',referrer:email,points:5,status:'Earned'}]],editions:{foundations}});
+ const order=input=>withState(state,()=>perform(state,'order',{id,...input}));
+ assert.equal(order({amount:500}).id,'old');
+ assert.throws(()=>order({amount:400,points:1,replace:'old'}),/500/);
+ assert.equal(legacy.status,'pending');
+ const fresh=order({amount:500,replace:'old'});
+ assert.equal(legacy.status,'cancelled');
+ assert.equal(fresh.amount,500);
+ assert.equal(order({amount:500,replace:'old'}).id,fresh.id);
+});

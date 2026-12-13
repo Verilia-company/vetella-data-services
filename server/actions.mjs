@@ -11,7 +11,7 @@ import {readFile} from 'node:fs/promises';
 import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
 import {catalogIndex} from '../public/assets/curriculum.js';
-import {courses,owns,orders} from '../public/assets/commerce.js';
+import {courses,owns,orders,belowMinimum} from '../public/assets/commerce.js';
 import {entries,addDiscount,reviewWork,recordPayout,submitWork,taskCurrencyLocked,hasWorkSlot,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
 import {createProject,updateProject,projects} from '../public/assets/projects.js';
 import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
@@ -158,6 +158,7 @@ function adminAction(a,i){
  }
  case 'course':{
    const price=Number(i.price),position=Number(i.position);
+   if(belowMinimum(price))throw Error('Set UGX 500 or more for Mobile Money, or 0 for a free course.');
    if(!courses(true).some(c=>c.id===i.id)||!Number.isInteger(price)||price<0||price>99999999||!Number.isInteger(position)||position<1||position>999||!['yes','no'].includes(i.published))throw Error('Invalid course settings.');
    readLocal('vetella-course-settings',{})[i.id]={...readLocal('vetella-course-settings',{})[i.id],price,position,published:i.published==='yes'};break;
  }

@@ -11,6 +11,9 @@ export function courses(includeDrafts=false) {
   })).sort((a,b)=>a.position-b.position);
 }
 export const orders=()=>readLocal('vetella-course-orders',[]);
+export const minimumPayment=500;
+export const belowMinimum=amount=>amount>0 && amount<minimumPayment;
+export const replaceableOrder=o=>o?.status==='pending' && !o.iotecAttempt && !o.points && belowMinimum(o.amount);
 export const money=value=>'UGX '+Number(value).toLocaleString('en');
 export const owns=(email,id)=>orders().some(o=>o.email===email && o.course===id && o.status==='paid');
 export const suspended=email=>readLocal('vetella-paused-users',[]).includes(email);

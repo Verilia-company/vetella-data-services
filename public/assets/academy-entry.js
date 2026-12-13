@@ -1,4 +1,4 @@
-import {checkoutPayment,paymentPanel} from './iotec-payment.js';
+import {checkoutPayment,paymentPanel,phoneField} from './iotec-payment.js';
 import {readAcademy,reconnect} from './academy-load.js';
 import {api,workspaceSnapshot} from './workspace-cloud.js';
 import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
@@ -7,7 +7,7 @@ import {offer,incoming,enableOffers,redemption,available} from './course-offer.j
 import {pointValue,coursePoints} from './learning-points.js';
 import {enableSharing,shareButton} from './share-link.js';
 import {authPath,currentPage} from './auth-route.js';
-import {courses, owns, money, orders, suspended} from './commerce.js';
+import {courses, owns, money, orders, suspended, belowMinimum, replaceableOrder} from './commerce.js';
 import {hydrate,getSession} from './contributor-state.js';
 import {catalogIndex,refreshEditions,revisions,metaFor} from './curriculum.js';
 import {coursePage,coursePath,esc} from './course-view.mjs';
@@ -112,7 +112,8 @@ function checkout() {
     return;
   }
   const pending=orders().find(o=>o.email===user?.email && o.course===id && o.status==='pending');
-  if(pending){
+  const replace=replaceableOrder(pending)?pending.id:undefined;
+  if(pending&&!replace){
     root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><h1>'+esc(course.title)+'</h1><p>Awaiting payment confirmation · '+money(pending.amount)+
       (pending.points?' · '+pending.points+' points reserved':'')+'</p>'+paymentPanel(pending,view.mobileMoney)+'<a href="/workspace/purchases">View order</a>'+offer(course)+'</section>';
     checkoutPayment(root,pending);
@@ -126,7 +127,7 @@ function checkout() {
     '<div class="enrol-price"><span>One-time course access</span><strong>'+money(course.price)+'</strong></div>'+
     '<p>Includes written lessons, the practical assignment and all course assessments.</p>'+
     incoming(course,invite)+offer(course)+
-    (user?.role==='contributor'?redemption(course.price)+'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><button type="button" class="button primary" data-buy>Place order · '+money(course.price)+'</button>':
+    (user?.role==='contributor'?redemption(course.price)+'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><div data-payment><form>'+phoneField+'<button type="submit" class="button primary" data-buy>Pay with Mobile Money</button></form></div>':
       (user?.role==='client'?'<p>Course purchases use a contributor account.</p><a class="button primary" href="'+signInUrl+'">Switch workspace account</a>':'<a class="button primary" href="'+signInUrl+'">Sign in to enrol</a>'))+
     '<p class="enrol-note">We confirm payment before opening paid course access.</p><p data-purchase-status role="status"></p>'+
     (course.published?shareButton('course',course.title,coursePath(id)):'')+'</section>';
@@ -134,12 +135,20 @@ function checkout() {
   function update(){
     const n=Number(points?.value||0);
     const credit=Math.min(currentQuote.amount,n*pointValue);
-    buy.disabled=!!points&&!points.checkValidity();
+    const due=currentQuote.amount-credit;
+    const blocked=belowMinimum(due)||!!due&&!view.mobileMoney;
+    const phone=buy.form.elements.phone;
+    phone.disabled=!due||blocked;
+    phone.closest('label').hidden=phone.disabled;
+    buy.disabled=blocked||!!points&&!points.checkValidity();
     const note=root.querySelector('.enrol-note');
-    note.textContent=credit===currentQuote.amount?'Access opens immediately. No cash payment is needed.':'Cash payments need confirmation. Any points used are reserved until confirmation or cancellation.';
+    note.textContent=!due?'Access opens immediately. No cash payment is needed.':
+      belowMinimum(due)?'Mobile Money requires at least UGX 500. Adjust your points or discount, or cover the full price with points.':
+      !view.mobileMoney?'Mobile Money is unavailable. Try again later.':
+      'Approve the ioTec prompt on your phone. Your course opens automatically after payment.';
     root.querySelector('[data-total]').textContent=(currentQuote.code?currentQuote.code+' · Saved '+money(currentQuote.saving)+' · ':'')+
       (credit?'Credit '+money(credit)+' · ':'')+'Due '+money(currentQuote.amount-credit);
-    buy.textContent=currentQuote.amount===credit?'Unlock course · '+n+' pts':'Place order · '+money(currentQuote.amount-credit);
+    buy.textContent=currentQuote.amount===credit?'Unlock course · '+n+' pts':'Pay '+money(due)+' with Mobile Money';
   }
   const key=['checkout',user?.email,id];
   const code=root.querySelector('[name=code]');
@@ -171,19 +180,37 @@ function checkout() {
       status.textContent='Total updated.';
     } catch(error) {status.textContent=error.message;}
   });
-  root.querySelector('[data-buy]')?.addEventListener('click',async event=>{
-    const button=event.currentTarget;
-    try {
-      button.disabled=true;
-      const n=Number(points?.value||0);
-      const receipt=await api('order',{id,placement:params.get('placement'),points:n,amount:Math.max(0,currentQuote.amount-n*pointValue),code:currentQuote.code,
+  buy?.form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(buy.disabled)return;
+    const input=buy.form.elements.phone;
+    const phone=input.value.replace(/[ ()-]/g,'');
+    const status=root.querySelector('[data-purchase-status]');
+    if(!input.disabled&&!/^(?:0|\+?256)7\d{8}$/.test(phone)){
+      status.textContent='Enter a Ugandan Mobile Money number, for example 0771234567.';
+      input.focus();
+      return;
+    }
+    const n=Number(points?.value||0);
+    const amount=Math.max(0,currentQuote.amount-n*pointValue);
+    const panel=buy.closest('.enrol-panel');
+    buy.disabled=true;
+    panel.inert=true;
+    status.textContent=amount?'Preparing payment…':'Opening course…';
+    try{
+      const receipt=await api('order',{id,replace,placement:params.get('placement'),points:n,amount,code:currentQuote.code,
         invite:root.querySelector('[data-accept-course]')?.checked?invite:undefined});
       forgetDraft(key);
-      const paid=receipt.status==='paid';
-      root.innerHTML='<section class="enrol-panel"><h1>'+(paid?'Your course is ready':'Order received')+'</h1><p>'+esc(course.title)+'</p><p>Order '+esc(receipt.id.slice(0,8).toUpperCase())+' · '+money(receipt.amount)+(receipt.points?' + '+receipt.points+' pts':'')+'</p>'+
-        (paid?'<a class="button primary" href="'+coursePath(id)+'">Start learning</a>':paymentPanel(receipt,view.mobileMoney))+' <a href="/workspace/purchases">View orders</a></section>';
-      if(!paid)checkoutPayment(root,receipt);
-    } catch(error) {button.disabled=false;root.querySelector('[data-purchase-status]').textContent=error.message;}
+      if(receipt.status==='paid'){location.reload();return;}
+      if(receipt.amount!==amount||receipt.currency!=='UGX'||receipt.status!=='pending')
+        throw Error('Your order changed. Refresh to review the total before paying.');
+      const box=root.querySelector('[data-payment]');
+      box.outerHTML=paymentPanel(receipt,view.mobileMoney);
+      for(const el of panel.querySelectorAll('[data-discount],.discount-entry,[data-use-points],[data-use-max],[data-accept-course],.enrol-note'))el.hidden=true;
+      status.textContent='';
+      checkoutPayment(root,receipt,phone);
+    }catch(error){buy.disabled=false;status.textContent=error.message;}
+    finally{panel.inert=false;}
   });
 }
 
