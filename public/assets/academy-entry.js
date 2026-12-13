@@ -1,3 +1,4 @@
+import {checkoutPayment,paymentPanel} from './iotec-payment.js';
 import {readAcademy,reconnect} from './academy-load.js';
 import {api,workspaceSnapshot} from './workspace-cloud.js';
 import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
@@ -113,7 +114,8 @@ function checkout() {
   const pending=orders().find(o=>o.email===user?.email && o.course===id && o.status==='pending');
   if(pending){
     root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><h1>'+esc(course.title)+'</h1><p>Awaiting payment confirmation · '+money(pending.amount)+
-      (pending.points?' · '+pending.points+' points reserved':'')+'</p><a class="button primary" href="/workspace/purchases">View order</a>'+offer(course)+'</section>';
+      (pending.points?' · '+pending.points+' points reserved':'')+'</p>'+paymentPanel(pending,view.mobileMoney)+'<a href="/workspace/purchases">View order</a>'+offer(course)+'</section>';
+    checkoutPayment(root,pending);
     return;
   }
   const summary=course.summary??'';
@@ -179,7 +181,8 @@ function checkout() {
       forgetDraft(key);
       const paid=receipt.status==='paid';
       root.innerHTML='<section class="enrol-panel"><h1>'+(paid?'Your course is ready':'Order received')+'</h1><p>'+esc(course.title)+'</p><p>Order '+esc(receipt.id.slice(0,8).toUpperCase())+' · '+money(receipt.amount)+(receipt.points?' + '+receipt.points+' pts':'')+'</p>'+
-        (paid?'<a class="button primary" href="'+coursePath(id)+'">Start learning</a>':'<p>Contact Vetella with your order reference for payment instructions. Access opens when our team confirms receipt.</p><a class="button primary" href="/contact">Contact Vetella</a>')+' <a href="/workspace/purchases">View orders</a></section>';
+        (paid?'<a class="button primary" href="'+coursePath(id)+'">Start learning</a>':paymentPanel(receipt,view.mobileMoney))+' <a href="/workspace/purchases">View orders</a></section>';
+      if(!paid)checkoutPayment(root,receipt);
     } catch(error) {button.disabled=false;root.querySelector('[data-purchase-status]').textContent=error.message;}
   });
 }

@@ -118,6 +118,7 @@ function saveTask(input) {
 function updateOrder(i,from,to){
  const row=orders().find(o=>o.id===i.id);
  if(!row||row.status!==from)throw Error('Order status changed. Refresh and review it.');
+ if(to==='paid' && row.iotecAttempt)throw Error('Check the active ioTec collection before manual confirmation.');
  row.status=to;row.updated=new Date().toISOString();row.reviewedBy=getSession().email;
  if(to==='paid')row.paymentReference=required(i.reference,2,160);
  onOrder(row);

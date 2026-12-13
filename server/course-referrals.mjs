@@ -66,6 +66,7 @@ export function onOrder(row){
 }
 export function cancelOrder(id){
   const row=orders().find(o=>o.id===id && o.email===getSession().email && o.status==='pending');
+  if(row?.iotecAttempt)throw Error('Check your Mobile Money payment first.');
   if(!row)throw Error('Only pending orders can be cancelled.');
   row.status='cancelled';
   row.updated=new Date().toISOString();

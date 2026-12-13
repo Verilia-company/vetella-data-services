@@ -98,3 +98,86 @@ test('discounts reduce the award, pending orders cannot double-spend, and refund
  assert.equal(balance().available,0);
  assert.equal(balance().reversed,90);
 });
+
+import {payment} from '../server/iotec.mjs';
+test('ioTec verifies the persisted order and settles once, never from browser claims',async t=>{
+ const {call}=portal(),email='learner';
+ const row=call(email,'order',{id,amount:50000});
+ const state=stateFor({identity:{email},rows:[['profile',email,email,{email,role:'contributor'}],['order',row.id,email,row]],editions:{foundations}});
+ const run=(action,extra={})=>withState(state,()=>payment(state,action,{id:row.id,amount:1,status:'paid',phone:'0771234567',...extra}));
+ const saved=process.env;
+ process.env={...saved,IOTEC_CLIENT_ID:'test',IOTEC_CLIENT_SECRET:'test',IOTEC_WALLET_ID:'wallet'};
+ t.after(()=>{process.env=saved});
+ let count=0,txn;
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+   if(url.endsWith('/token'))return Response.json({access_token:'mock'});
+   if(url.endsWith('/collect')){
+     count++;
+     const body=JSON.parse(init.body);
+     assert.equal(body.amount,50000);
+     assert.equal(body.payer,'256771234567');
+     txn={...body,status:'Pending',id:'receipt'};
+   }
+   return Response.json(txn);
+ });
+ await assert.rejects(run('payment-start',{id:'foreign'}));
+ await assert.rejects(run('payment-start',{phone:'invalid'}));
+ const start=await run('payment-start');
+ assert.equal(count,0);
+ await start.send();
+ assert.equal(count,1);
+ assert.equal((await run('payment-start')).send,undefined);
+ assert.equal((await run('payment-check')).status,'pending');
+ txn.status='Success';
+ for(const [field,value] of Object.entries({amount:1,currency:'USD',externalId:'bad',walletId:'foreign'})){
+   const original=txn[field];txn[field]=value;
+   await assert.rejects(run('payment-check'),/verified/);
+   txn[field]=original;
+ }
+ assert.equal(row.status,'pending');
+ txn.status='Failed';
+ assert.equal((await run('payment-check')).status,'failed');
+ assert.equal(row.iotecAttempt,undefined);
+ row.iotecAttempt=txn.externalId;
+ txn.status='Success';
+ assert.equal((await run('payment-check')).status,'paid');
+ assert.equal(row.paymentReference,'receipt');
+ assert.equal((await run('payment-check')).status,'paid');
+ assert.equal(count,1);
+});
+
+test('ioTec dispatch follows commit, rejects safely and never resends on an uncertain delivery',async t=>{
+ const {default:handler}=await import('../api/workspace.mjs');
+ const saved=process.env;
+ process.env={...saved,IOTEC_CLIENT_ID:'test',IOTEC_CLIENT_SECRET:'test',IOTEC_WALLET_ID:'test',VERCEL_ENV:'development'};
+ t.after(()=>{process.env=saved});
+ const email='learner',order=portal().call(email,'order',{id,amount:50000});
+ let current=order,posts=0,conflict=true;
+ t.mock.method(globalThis,'fetch',async (url,init)=>{
+   if(url.endsWith('/token'))return Response.json({access_token:'mock'});
+   if(url.endsWith('/workspace_load'))return Response.json({revision:1,identity:{email},rows:[
+     ['profile',email,email,{email,role:'contributor'}],['order',order.id,email,current]],editions:{foundations}});
+   if(url.endsWith('/workspace_commit')){
+     if(conflict){conflict=false;return Response.json({code:'40001'},{status:409});}
+     current=JSON.parse(init.body).changes.find(([kind])=>kind==='order')[3];
+     return Response.json(2);
+   }
+   if(url.endsWith('/collect')){
+     if(!current.iotecAttempt)throw Error('No reservation');
+     posts++;
+     if(posts===1)return Response.json({},{status:400});
+     throw Error('timeout');
+   }
+   throw Error('Unexpected call');
+ });
+ const start=()=>handler({method:'POST',headers:{authorization:'Bearer abcdefghijklmnopqrstuvwxyz'},
+   body:{action:'payment-start',input:{id:order.id,phone:'0771234567'}}},
+   {setHeader(){},status(){return this},json(data){return data}});
+ assert.equal((await start()).status,'failed');
+ assert.equal(current.iotecAttempt,undefined);
+ current.paymentTimes=[];
+ assert.equal((await start()).status,'unknown');
+ assert.ok(current.iotecAttempt);
+ assert.equal((await start()).status,'pending');
+ assert.equal(posts,2);
+});

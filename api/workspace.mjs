@@ -1,3 +1,4 @@
+import {payment,configured} from '../server/iotec.mjs';
 import {slots} from '../public/assets/promotion-rules.js';
 import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
@@ -80,7 +81,7 @@ export default async function handler(req,res){
    const state=stateFor(load);
    if(body.input.openWorkspace===true)recordActivity(database,token,state,"workspace opened");
    // Sign-in only needs the verified identity and onboarding status.
-   return res.status(200).json(body.input.identityOnly===true?{user:state.user}:withState(state,()=>perform(state,"snapshot",body.input)));
+   return res.status(200).json(body.input.identityOnly===true?{user:state.user}:{...withState(state,()=>perform(state,"snapshot",body.input)),mobileMoney:configured()});
  }
  if(body.action==='chats'){
    try {
@@ -114,9 +115,17 @@ export default async function handler(req,res){
    });
    return res.status(200).json(result);
  }
+ let rejected;
  for(let attempt=0;attempt<3;attempt++){
  const load=await database('workspace_load',token,{}),state=stateFor(load),before=flatten(structuredClone(state.data));
- const result=withState(state,()=>body.action==='notification-read'?
+ if(rejected){
+   const row=state.data['vetella-course-orders'].find(o=>o.email===state.user?.email && o.id===body.input.id && o.iotecAttempt===rejected && o.status==='pending');
+   if(!row)return res.status(200).json({status:'unknown'});
+   delete row.iotecAttempt;
+ }
+ const result=rejected?{status:'failed'}:['payment-start','payment-check'].includes(body.action)?
+   await withState(state,()=>payment(state,body.action,body.input)):
+   withState(state,()=>body.action==='notification-read'?
    markNotifications(state,body.input.id):perform(state,body.action,body.input));
  let diff=changes(before,flatten(state.data));
  if(diff.length && body.action!=='notification-read'){
@@ -128,6 +137,20 @@ export default async function handler(req,res){
  const fingerprint=body.action==='enquiry'?createHmac('sha256',process.env.WORKSPACE_SERVICE_KEY).update(ip).digest('hex'):null;
  try{await database('workspace_commit',token,{expected:load.revision,changes:diff,fingerprint});}
  catch(e){if(e.status===409 && attempt<2)continue;throw e;}
+ if(body.action==='payment-start' && result.send){
+   try{
+     const reply=await result.send();
+     if(reply.rejected){
+       rejected=result.reservation;
+       attempt=-1;
+       continue;
+     }
+   }catch{
+     // A network timeout may still mean the prompt reached the payer. Never send twice.
+     return res.status(200).json({status:'unknown'});
+   }
+   return res.status(200).json({status:'pending'});
+ }
  try{
    for(const delivery of await sendCommittedNotificationEmails(diff))
      if(delivery.error)console.error('Workspace notification email failed',delivery.id,delivery.error);
