@@ -1,3 +1,4 @@
+import {courseLink,joinFree,onOrder,cancelOrder,pointQuote,placeOrder} from './course-referrals.mjs';
 import {taskPlan} from './task-plan.mjs';
 import {basics,profileSection} from './profile.mjs';
 import {agreements,policyVersion} from '../public/assets/workspace-consent.js';
@@ -8,7 +9,7 @@ import {readFile} from 'node:fs/promises';
 import {brotliDecompressSync} from 'node:zlib';
 import {readLocal,writeLocal,getSession,progressKey} from '../public/assets/contributor-state.js';
 import {catalogIndex} from '../public/assets/curriculum.js';
-import {courses,quote,owns,orders} from '../public/assets/commerce.js';
+import {courses,owns,orders} from '../public/assets/commerce.js';
 import {entries,addDiscount,reviewWork,recordPayout,submitWork,taskCurrencyLocked,hasWorkSlot,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
 import {createProject,updateProject,projects} from '../public/assets/projects.js';
 import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
@@ -117,6 +118,7 @@ function updateOrder(i,from,to){
  if(!row||row.status!==from)throw Error('Order status changed. Refresh and review it.');
  row.status=to;row.updated=new Date().toISOString();row.reviewedBy=getSession().email;
  if(to==='paid')row.paymentReference=required(i.reference,2,160);
+ onOrder(row);
 }
 function adminAction(a,i){
  role('admin');
@@ -310,12 +312,11 @@ export function perform(state,a,i){
    if(!record)throw Error('This certificate is unavailable.');
    return {proof:certificateProof(record)};
  }
- case 'quote':return quote(i.id,optional(i.code,24));
- case 'order':{
-   const existing=orders().find(o=>o.email===u.email&&o.course===i.id&&['pending','paid'].includes(o.status));if(existing)return existing;
-   const q=quote(i.id,optional(i.code,24));if(q.amount!==i.amount)throw Error('The price changed. Review the current total.');
-   const o={...q,id:crypto.randomUUID(),email:u.email,course:i.id,date:new Date().toISOString(),currency:'UGX',status:q.amount?'pending':'paid'};orders().unshift(o);return o;
- }
+ case 'course-invite':return courseLink(i.id);
+ case 'join-free':return joinFree(i.id,i.invite);
+ case 'cancel-order':return cancelOrder(i.id);
+ case 'quote':return pointQuote(i.id,optional(i.code,24),i.points);
+ case 'order':return placeOrder(i,optional(i.code,24));
  default:throw Error('This action is unavailable for your account.');
  }
 }

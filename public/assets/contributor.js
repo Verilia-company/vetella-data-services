@@ -1,3 +1,4 @@
+import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
 import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
 import { workspaceRooms } from "./chat-rooms.js";
 import {
@@ -36,7 +37,7 @@ import { clientOverview, projectView, briefDraftKey } from "./projects-view.js";
 import { competencyView } from "./competency-view.js";
 import { credentialText } from "./competency.js";
 import { getSession, readLocal } from "./contributor-state.js";
-import { courses, orders } from "./commerce.js";
+import { courses, orders, money, owns } from "./commerce.js";
 import { coursePath } from "./course-view.mjs";
 
 import {
@@ -290,6 +291,15 @@ function panel(user, tab, admin) {
     return receipts(orders().filter((row) => row.email === user.email));
   return "";
 }
+function learningWallet(user){
+  const rows=readLocal('learningRewards',[]);
+  const totals=wallet(user.email,rows,orders());
+  const next=courses().find(c=>c.published&&!c.draftOnly&&paidPoints(c.price)>0&&!owns(user.email,c.id) &&
+    !orders().some(o=>o.email===user.email&&o.course===c.id&&o.status==='pending'));
+  return {...totals,rows,value:money(totals.available*pointValue),
+    goal:next?{id:next.id,title:next.title,cost:coursePoints(next.price),points:paidPoints(next.price),url:coursePath(next.id)}:undefined,
+    invite:id=>api("course-invite",{id})};
+}
 let version = 0;
 function render() {
   const user = getSession();
@@ -372,6 +382,7 @@ function render() {
             readLocal("taskDiscussionsEnabled", false),
           )
         : undefined,
+    learningWallet: (learner && ["overview","referrals","learning"].includes(tab)) || (admin && tab==="referrals") ? learningWallet(user):undefined,
     analytics: admin && tab==="analytics" ? days=>api("analytics",{days}) : undefined,
     tracking: learner && tab==="more" ? {enabled:profile(user.email)?.analyticsOptIn===true,save:enabled=>change("analytics-preference",{enabled})} : undefined,
     chatApi: tab === "community" ? api : undefined,

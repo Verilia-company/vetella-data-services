@@ -8,6 +8,7 @@ configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 const lists={
  certificate:['courseCertificates','id','email'],
+ courseInvite:['courseInvites','id','email'],learningReward:['learningRewards','id','referrer'],
  taskInvite:['taskInvites','id','email'],
  referral:['referrals','id','referrer'],referralReward:['referralRewards','id','referrer'],
  notification:['notifications','id','email'],notificationRead:['notificationReads','id','email'],
@@ -60,7 +61,7 @@ export function changes(before,after){
 }
 export function snapshot(state){
  const {user}=state,admin=user?.role==='admin' && !user.paused;
- const {'vetella-curriculum-v1':docs,taskInvites,notifications,notificationReads,...workspaceData}=state.data;
+ const {'vetella-curriculum-v1':docs,taskInvites,courseInvites,notifications,notificationReads,...workspaceData}=state.data;
  const data=structuredClone(workspaceData);
  data.courseCertificates=data.courseCertificates.filter(item=>user?.role==='contributor' && !user.paused && item.email===user.email)
    .map(({email,...certificate})=>certificate);
@@ -74,6 +75,7 @@ export function snapshot(state){
  }
  for(const person of data['vetella-test-profiles'])delete person.referralOrigin;
  if(!admin){
+   data.learningRewards=data.learningRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referrals=data.referrals.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referralRewards=data.referralRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.taskEligibility=data.taskEligibility.filter(item=>item.email===user?.email);

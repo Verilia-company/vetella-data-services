@@ -1,4 +1,5 @@
 "use client";
+import {LearningWallet,type WalletView} from "../../components/learning-wallet";
 import {ChartColumn} from "lucide-react";
 import {Preference,type Load} from "../../components/activity";
 import { TopicArt } from "../../components/topic-art";
@@ -354,6 +355,7 @@ type Job = {
 };
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  learningWallet?:WalletView;
   analytics?:Load;
   tracking?:{enabled:boolean;save:(value:boolean)=>Promise<unknown>};
   chatApi?: ChatApi;
@@ -698,6 +700,7 @@ function Dashboard({ data }: { data: Data }) {
         >
           {data.message}
         </p>
+        {data.learningWallet && section==="referrals" && <LearningWallet wallet={data.learningWallet} history admin={role==="admin"}/>}
         {section === "referrals" && role === "contributor" && (
           <section className="mb-5 rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 text-white">
             <UserPlus size={26} aria-hidden />
@@ -716,7 +719,7 @@ function Dashboard({ data }: { data: Data }) {
         )}
         {section === "referrals" && role === "contributor" && !data.content && (
           <section className={surface + " p-5"}>
-            <h2 className="text-lg font-semibold">No referrals yet</h2>
+            <h2 className="text-lg font-semibold">No task referrals yet</h2>
             <div className="mt-4 flex gap-3 text-sm text-soft">
               <Link2 className="shrink-0 text-lime" size={20} />
               Choose Refer on a task. Activity appears when someone applies or starts.
@@ -803,6 +806,7 @@ function Dashboard({ data }: { data: Data }) {
                 </a>
               </div>
             </section>
+            {data.learningWallet&&<LearningWallet wallet={data.learningWallet}/>}
             {data.progress?.next && (
               <a
                 className="profile-nudge"
@@ -945,6 +949,7 @@ function Dashboard({ data }: { data: Data }) {
             </div>
           </>
         )}
+        {tab==="Learn"&&data.learningWallet&&<LearningWallet wallet={data.learningWallet}/>}
         {tab === "Learn" && (
           <div className="mb-5 flex flex-wrap gap-3">
             <Button asChild className="h-11 rounded-xl">

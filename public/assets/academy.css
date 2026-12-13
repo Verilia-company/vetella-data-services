@@ -297,3 +297,13 @@ html:has(#course-drawer[open]){overflow:hidden}
 .course-classroom-footer [data-step-percent]{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--surface);font-size:11px;color:var(--ink);font-weight:700}
 [data-academy-course] .course-meter progress{accent-color:#245ce2;height:10px}
 [data-academy-course] .course-meter{row-gap:6px}
+
+.learn-offer{display:grid;gap:7px;min-width:0;margin:12px 0;padding:15px;border-radius:17px;background:#eaf5ff;color:#162f58;text-align:left;font-size:14px;line-height:1.45}
+.learn-offer strong{display:flex;align-items:center;gap:8px;color:#153e85;font-size:15px}
+.learn-offer svg{flex:none}
+.learn-offer button,.learn-offer a{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-height:42px;padding:8px 14px;border:0;border-radius:12px;background:#cdf36b;color:#122549;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
+.learn-offer a:last-of-type:not(:first-of-type),.learn-offer[data-incoming] a:last-of-type{background:transparent;text-decoration:underline}
+.learn-offer input:not([type=checkbox]){display:block;width:100%;min-width:0;padding:9px;border-radius:9px;background:white;color:#122549;border:1px solid #9cb4d8;font-size:16px}
+.learn-offer input[hidden],.learn-offer small:empty{display:none}
+.learn-offer input[type=checkbox]{width:auto}
+.learn-offer button:disabled{opacity:.65}

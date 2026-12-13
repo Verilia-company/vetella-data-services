@@ -1,3 +1,4 @@
+import {paidPoints,freePoints} from './learning-points.js';
 
 import {billingOptions,byTaskCurrency,defaultTaskCurrency,submissionLimit,taskCurrencies,taskCurrency,taskMoney} from './task-terms.js';
 import {financialSummary} from './task-operations.js';
@@ -15,14 +16,15 @@ export function receipts(rows,admin=false) {
   const catalog=courses(true);
   return listing(rows.map(o=>{
     const title=o.title??catalog.find(c=>c.id===o.course)?.title??'Course';
-    const state=o.status==='paid'?'Paid':o.status==='pending'?'Awaiting payment':'Refunded';
+    const state=o.status==='cancelled'?'Cancelled':o.status==='paid'?'Paid':o.status==='pending'?'Awaiting payment':'Refunded';
     const ref=o.id.slice(0,8).toUpperCase();
     return {id:o.id,search:[title,o.email,o.id,o.code].join(' '),state,html:'<div class="row-top"><div><p class="row-meta">Receipt '+esc(ref)+' · '+dateLabel(o.date)+'</p><h3>'+esc(title)+'</h3></div>'+status(state)+'</div>'+
-      '<p>'+money(o.amount)+(o.saving?' · Saved '+money(o.saving)+' with '+esc(o.code):'')+'</p>'+
+      '<p>'+money(o.amount)+(o.points?' · '+o.points+' points':'')+(o.saving?' · Saved '+money(o.saving)+' with '+esc(o.code):'')+'</p>'+
+      (!admin&&o.status==='pending'&&o.points?'<details><summary>Release reserved points</summary><form data-form="cancel-order">'+hidden('id',o.id)+'<p>Only cancel if you have not sent money. This releases '+o.points+' points.</p>'+submit('Cancel unpaid order')+'</form></details>':'')+
       (admin?'<p>'+esc(o.email)+'</p>':'')+
       (admin && o.status==='pending'?'<form data-form="confirm-payment">'+hidden('id',o.id)+field('reference','Payment reference','','required minlength="2" maxlength="160"')+submit('Confirm received payment')+'</form>':admin && o.status==='paid'?'<details><summary>Refund order</summary><form data-form="refund">'+hidden('id',o.id)+'<p>Record a completed refund of '+money(o.amount)+' and revoke this purchase.</p>'+submit('Record refund')+'</form></details>':
       !admin && o.status==='paid'?link(coursePath(o.course),'Open course'):'')};
-  }),{title:'orders',filters:['Awaiting payment','Paid','Refunded'],placeholder:'Course, email or receipt',emptyTitle:'No purchases yet',emptyText:'Orders appear here with the price paid and a receipt reference.',cta:admin?'':link('/academy','Explore courses')});
+  }),{title:'orders',filters:['Awaiting payment','Paid','Refunded','Cancelled'],placeholder:'Course, email or receipt',emptyTitle:'No purchases yet',emptyText:'Orders appear here with the price paid and a receipt reference.',cta:admin?'':link('/academy','Explore courses')});
 }
 export function reviewCards(rows,admin=false) {
   return listing(rows.map(s=>{
@@ -41,6 +43,7 @@ function courseManagement() {
     const counts=[['videos',c.videos],['playlists',c.playlists],['readings',c.readings],['assessments',c.assessments?.length??1],['questions',c.questions]];
     return {search:c.title+' '+c.category,state,html:'<div class="course-heading"><span data-art="'+esc(c.id)+'"></span><div><div class="course-byline"><span>'+esc(c.category)+'</span>'+status(state)+'</div><h3>'+esc(c.title)+'</h3></div></div>'+
       '<div class="course-info"><span>'+(c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>Position '+c.position+'</span></div>'+
+      '<p>Course referrals · '+(c.price?'Up to '+paidPoints(c.price)+' points per confirmed purchase':freePoints+' points per certificate')+'</p>'+
       (editions[c.id]?.draft?'<p>Curriculum draft saved</p>':'')+
       '<div class="course-resources">'+counts.filter(([key,count])=>key!=='playlists'||count).map(([key,count])=>'<span data-resource="'+key+'">'+(count??0)+'</span>').join('')+'</div>'+
       '<div class="work-row-actions">'+link('/course-studio?course='+encodeURIComponent(c.id),'Edit curriculum')+

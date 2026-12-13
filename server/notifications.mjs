@@ -50,6 +50,10 @@ export function recordNotifications(state,updates,before,action) {
         add(row.email,'earnings','Payout recorded',taskMoney(row.reward,taskCurrency(row))+' · '+row.title,id);
       break;
     }
+    case 'learningReward':
+      if(row.points && ['Earned','Reversed'].includes(row.status))
+        add(row.referrer,'referrals',row.status==='Earned'?'Learning points earned':'Learning points reversed',row.points+' points · '+row.title,id);
+      break;
     case 'referralReward':
       if(!old || (row.paidAt && !old.paidAt))add(row.referrer,'referrals',row.paidAt?'Referral payout recorded':'Referral reward earned',
         taskMoney(row.reward,taskCurrency(row))+' · '+row.title,id);

@@ -1,3 +1,4 @@
+import {onCertificate} from './course-referrals.mjs';
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {getSession,progressKey,readLocal} from '../public/assets/contributor-state.js';
 import {alignedProgress,learningPath} from '../public/assets/course-progress.js';
@@ -18,6 +19,7 @@ export function issueCertificate(course){
   const record={id:'VA-'+randomUUID().toUpperCase(),email:user.email,name:user.name,course:course.id,
     title:course.title,date:new Date().toISOString().slice(0,10)};
   readLocal('courseCertificates',[]).push(record);
+  onCertificate(course.id);
   return record;
 }
 

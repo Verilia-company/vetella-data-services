@@ -1,7 +1,9 @@
+import {offer,incoming,enableOffers,redemption,available} from './course-offer.js';
+import {pointValue,coursePoints} from './learning-points.js';
 import {enableSharing,shareButton} from './share-link.js';
 import {authPath,currentPage} from './auth-route.js';
 import {api,refreshWorkspace} from './workspace-cloud.js';
-import {courses, owns, money, suspended} from './commerce.js';
+import {courses, owns, money, orders, suspended} from './commerce.js';
 import {getSession} from './contributor-state.js';
 import {refreshEditions,revisions,metaFor} from './curriculum.js';
 import {coursePage,coursePath,esc} from './course-view.mjs';
@@ -31,11 +33,19 @@ const course=catalog.find(c=>c.id===id);
 const root=host??staticRoot;
 const signInUrl=authPath(currentPage());
 enableSharing(document);
+const invite=params.get('invite');
+enableOffers(id,invite);
 function checkout() {
   const purchased=owns(user?.email,id);
   const unavailable=user?.paused || suspended(user?.email) || !course?.published && !purchased || !course || course.draftOnly;
   if(unavailable) {
     root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><h1>Course unavailable</h1><p>'+ (suspended(user?.email)?'Your contributor account is paused.':'This course is currently closed to enrolment.')+'</p></section>';
+    return;
+  }
+  const pending=orders().find(o=>o.email===user?.email && o.course===id && o.status==='pending');
+  if(pending){
+    root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><h1>'+esc(course.title)+'</h1><p>Awaiting payment confirmation · '+money(pending.amount)+
+      (pending.points?' · '+pending.points+' points reserved':'')+'</p><a class="button primary" href="/workspace/purchases">View order</a>'+offer(course)+'</section>';
     return;
   }
   const summary=course.summary??'';
@@ -45,17 +55,36 @@ function checkout() {
     '<div><dt>Video sessions</dt><dd>'+course.videos+'</dd></div><div><dt>Study time</dt><dd>'+course.minutes+' min</dd></div></dl>'+
     '<div class="enrol-price"><span>One-time course access</span><strong>'+money(course.price)+'</strong></div>'+
     '<p>Includes written lessons, the practical assignment and all course assessments.</p>'+
-    (user?.role==='contributor'?'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><button type="button" class="button primary" data-buy>Place order · '+money(course.price)+'</button>':
+    incoming(course,invite)+offer(course)+
+    (user?.role==='contributor'?redemption(course.price)+'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><button type="button" class="button primary" data-buy>Place order · '+money(course.price)+'</button>':
       (user?.role==='client'?'<p>Course purchases use a contributor account.</p><a class="button primary" href="'+signInUrl+'">Switch workspace account</a>':'<a class="button primary" href="'+signInUrl+'">Sign in to enrol</a>'))+
-    '<p class="enrol-note">We confirm payment before opening paid course access.</p><p role="status"></p>'+
+    '<p class="enrol-note">We confirm payment before opening paid course access.</p><p data-purchase-status role="status"></p>'+
     (course.published?shareButton('course',course.title,coursePath(id)):'')+'</section>';
+  const points=root.querySelector('[data-use-points]'), buy=root.querySelector('[data-buy]');
+  function update(){
+    const n=Number(points?.value||0);
+    const credit=Math.min(currentQuote.amount,n*pointValue);
+    buy.disabled=!!points&&!points.checkValidity();
+    const note=root.querySelector('.enrol-note');
+    note.textContent=credit===currentQuote.amount?'Access opens immediately. No cash payment is needed.':'Cash payments need confirmation. Any points used are reserved until confirmation or cancellation.';
+    root.querySelector('[data-total]').textContent=(currentQuote.code?currentQuote.code+' · Saved '+money(currentQuote.saving)+' · ':'')+
+      (credit?'Credit '+money(credit)+' · ':'')+'Due '+money(currentQuote.amount-credit);
+    buy.textContent=currentQuote.amount===credit?'Unlock course · '+n+' pts':'Place order · '+money(currentQuote.amount-credit);
+  }
+  points?.addEventListener('input',update);
+  root.querySelector('[data-use-max]')?.addEventListener('click',()=>{points.value=points.max;update()});
+  if(buy)update();
   root.querySelector('[data-discount]')?.addEventListener('submit',async event=>{
     event.preventDefault();
-    const status=root.querySelector('[role=status]');
+    const status=root.querySelector('[data-purchase-status]');
     try {
       currentQuote=await api('quote',{id,code:event.target.elements.code.value});
-      root.querySelector('[data-total]').textContent=currentQuote.code ? currentQuote.code+' applied · Save '+money(currentQuote.saving) : '';
-      root.querySelector('[data-buy]').textContent='Place order · '+money(currentQuote.amount);
+      if(points){
+        points.max=String(Math.min(available(),coursePoints(currentQuote.amount)));
+        points.value=String(Math.min(Number(points.value),Number(points.max)));
+        root.querySelector('[data-use-max]').textContent='Use '+points.max+' points';
+      }
+      update();
       status.textContent='Total updated.';
     } catch(error) {status.textContent=error.message;}
   });
@@ -63,11 +92,13 @@ function checkout() {
     const button=event.currentTarget;
     try {
       button.disabled=true;
-      const receipt=await api('order',{id,amount:currentQuote.amount,code:currentQuote.code});
+      const n=Number(points?.value||0);
+      const receipt=await api('order',{id,points:n,amount:Math.max(0,currentQuote.amount-n*pointValue),code:currentQuote.code,
+        invite:root.querySelector('[data-accept-course]')?.checked?invite:undefined});
       const paid=receipt.status==='paid';
-      root.innerHTML='<section class="enrol-panel"><h1>'+(paid?'Your course is ready':'Order received')+'</h1><p>'+esc(course.title)+'</p><p>Order '+esc(receipt.id.slice(0,8).toUpperCase())+' · '+money(receipt.amount)+'</p>'+
+      root.innerHTML='<section class="enrol-panel"><h1>'+(paid?'Your course is ready':'Order received')+'</h1><p>'+esc(course.title)+'</p><p>Order '+esc(receipt.id.slice(0,8).toUpperCase())+' · '+money(receipt.amount)+(receipt.points?' + '+receipt.points+' pts':'')+'</p>'+
         (paid?'<a class="button primary" href="'+coursePath(id)+'">Start learning</a>':'<p>Contact Vetella with your order reference for payment instructions. Access opens when our team confirms receipt.</p><a class="button primary" href="/contact">Contact Vetella</a>')+' <a href="/workspace/purchases">View orders</a></section>';
-    } catch(error) {button.disabled=false;root.querySelector('[role=status]').textContent=error.message;}
+    } catch(error) {button.disabled=false;root.querySelector('[data-purchase-status]').textContent=error.message;}
   });
 }
 
@@ -100,6 +131,7 @@ function catalogueCards() {
     actions.className='actions';
     link.before(actions);
     actions.append(link);
+    card.insertAdjacentHTML('beforeend',offer(item));
     actions.insertAdjacentHTML('beforeend',shareButton('course',item.title,coursePath(item.id)));
   }
 }
@@ -119,7 +151,7 @@ async function start() {
       const shell=document.createElement('div');
       shell.innerHTML=coursePage(doc);
       if(!draft && course.published)
-        shell.querySelector('#course-intro .course-facts').insertAdjacentHTML('afterend',shareButton('course',course.title,coursePath(id)));
+        shell.querySelector('#course-intro .course-facts').insertAdjacentHTML('afterend',incoming(course,invite)+offer(course)+shareButton('course',course.title,coursePath(id)));
       root.replaceWith(shell);
       shell.querySelector('[data-practice-download]')?.addEventListener('click',async()=>{
         const {downloadCSV}=await import('./workspace-data.js');
