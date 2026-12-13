@@ -25,9 +25,16 @@ export async function dataApiToken(client,session) {
 }
 
 export async function signedInSnapshot(client,session,request) {
+  const checked=async current=>{
+    const view=await request(current);
+    if(view.user && current.data?.user?.email &&
+       view.user.email?.toLowerCase()!==current.data.user.email.toLowerCase())
+      throw Error('The account changed. Sign in again to continue.');
+    return view;
+  };
   // Exchange a stale SDK session once, and only replay the read-only snapshot.
   try {
-    const view=await request(session);
+    const view=await checked(session);
     if(view.user || !session.data?.user || session.data.user.emailVerified===false)return view;
   } catch(error) {
     if(error.status!==401 || !session.data?.user)throw error;
@@ -36,7 +43,7 @@ export async function signedInSnapshot(client,session,request) {
   const fresh=await client.getSession(freshRequest);
   if(fresh.error || !fresh.data?.user || fresh.data.user.id!==session.data.user.id)
     throw Error('Could not reconnect your sign-in session. Try again or sign in again.');
-  const view=await request(fresh);
+  const view=await checked(fresh);
   if(!view.user && fresh.data.user.emailVerified!==false)
     throw Error('We couldn’t open your workspace after sign-in. Try again or sign in again.');
   return view;

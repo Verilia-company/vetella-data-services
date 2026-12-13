@@ -1,3 +1,5 @@
+import {beginGoogle,googleAttempt,finishGoogle,freshSession,clearGoogle} from './google-session.js';
+import {googleButton} from './google-button.js';
 import {bindDraft,clearFormDraft,readDraft,writeDraft,forgetDraft,forgetSessionDrafts} from "./tab-drafts.js";
 import {consentFields} from './workspace-consent.js';
 import {auth,rpc} from './studio-cloud.js';
@@ -28,7 +30,20 @@ function onboardingForm({name='',role='contributor',roleChoice=true,button='Crea
   '<div data-consent hidden><button type="button" class="alternate" data-back>← Back</button>'+consentFields()+
   '<button type="submit" class="button primary">'+button+'</button></div></form>';
 }
-let generation=0,owner='';
+let generation=0,owner='',googleBusy=false;
+let callback=location.pathname==='/auth/callback';
+function begin(email){
+ if(googleBusy)return;
+ googleBusy=true;generation++;stopOneTap();
+ show('Connecting to Google…','Choose the account you want to use.','');
+ return beginGoogle(next,email);
+}
+function interrupted(){
+ googleBusy=false;
+ // Never redeem a failed or expired verifier again when retrying.
+ if(callback)history.replaceState(history.state,'','/auth/callback?'+new URLSearchParams({next}));
+ show('Choose your Google account','We couldn’t confirm the account. No workspace was opened.',googleButton(false)+alternate);
+}
 const stepKey=()=>['onboarding-step',owner];
 function show(heading,text,html){
  title.textContent=heading;description.textContent=text;controls.innerHTML=html;status.textContent='';document.title=heading+' | Vetella';
@@ -59,15 +74,23 @@ function show(heading,text,html){
 }
 const email=emailAuth(controls,show,status,resume,new URL(authPath(next),location.origin).href);
 function login(){
- if(!controls.querySelector('[data-email-form]'))email.render('signin');
- if(email.mode()==='signin')startOneTap(auth,new URL(authPath(next),location.origin).href,resume,failure);
+ if(!controls.querySelector('[data-email-form]')){
+   const previous=readDraft(['auth-fields']);
+   email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:joining||referral?'signup':'signin');
+ }
+ if(email.mode()==='signin')startOneTap(auth,begin,url=>location.replace(url),interrupted);
 }
 function failure(error){status.textContent=error.message||'Could not connect. Please try again.';}
 async function resume(){
  const current=++generation;
- const session=await auth.getSession();
+ let session;
+ if(callback){
+   try{session=await finishGoogle(auth,googleAttempt(params));}
+   catch{interrupted();return;}
+   callback=false;
+ }else session=await freshSession(auth);
  if(current!==generation)return;
- if(session.error)throw Error(session.error.message||'Sign-in service unavailable.');
+ if(session.error&&session.error.status!==401)throw Error(session.error.message||'Sign-in service unavailable.');
  if(!session.data?.user){login();if(params.has('error'))status.textContent='Sign-in was interrupted. You can try again.';return;}
  owner=session.data.user.id||session.data.user.email;
  forgetDraft(['auth-fields']);
@@ -79,6 +102,8 @@ async function resume(){
    return;
  }
  if(current!==generation)return;
+ if(user?.role==='new'&&location.pathname!=='/onboarding')
+   history.replaceState(history.state,'','/onboarding?'+new URLSearchParams({next}));
  if(!user){show('Verify your email','Verify your email address before opening the workspace.',alternate);return;}
  if(user.paused){show('Account paused','Contact Vetella to review access to '+user.email+'.','<a href="/contact">Contact Vetella</a>'+alternate);return;}
  if(target.pathname==='/course-studio'){
@@ -113,8 +138,22 @@ controls.addEventListener('click',async event=>{
  const button=event.target.closest('[data-login],[data-switch],[data-accept],[data-retry]');if(!button)return;
  button.disabled=true;status.textContent='';
  try{
-   if(button.hasAttribute('data-login')){stopOneTap();generation++;await signIn(new URL(authPath(next),location.origin).href);}
-   if(button.hasAttribute('data-switch')){const r=await auth.signOut();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace(authPath(next));}
+   if(button.hasAttribute('data-login')){
+     try{
+       const url=begin('');
+       if(!url)return;
+       if(callback||owner||params.get('choose')==='google'){
+         const previous=await freshSession(auth);
+         if(previous.data?.user){
+           const result=await auth.signOut();
+           if(result.error&&result.error.status!==401)throw Error('Please retry.');
+           forgetSessionDrafts();
+         }
+       }
+       await signIn(url);
+     }catch{interrupted();}
+   }
+   if(button.hasAttribute('data-switch')){stopOneTap();clearGoogle();window.google?.accounts?.id?.disableAutoSelect();const r=await auth.signOut();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace(authPath(next));}
    if(button.hasAttribute('data-accept')){await rpc('studio_accept');await resume();}
    if(button.hasAttribute('data-retry'))await resume();
  }catch(e){failure(e);}finally{button.disabled=false;}
@@ -122,8 +161,10 @@ controls.addEventListener('click',async event=>{
 controls.addEventListener('submit',async event=>{
  if(!event.target.hasAttribute('data-onboard'))return;
  event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]');if(!form.querySelector('[data-basics]').hidden){form.querySelector('[data-next]').click();return;}button.disabled=true;
- try{const input=Object.fromEntries(new FormData(form));await api('onboard',input);clearFormDraft(form);forgetDraft(stepKey());if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
+ try{const input=Object.fromEntries(new FormData(form));const session=await freshSession(auth);
+ if(session.error||!owner||session.data?.user?.id!==owner){interrupted();return;}
+ await api('onboard',input,session);clearFormDraft(form);forgetDraft(stepKey());if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
 });
-const previous=readDraft(['auth-fields']);
-email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:joining||referral?'signup':'signin');
-resume().catch(e=>{failure(e);controls.insertAdjacentHTML('beforeend','<button class="alternate" type="button" data-retry>Retry connection</button>');});
+if(params.get('choose')==='google'&&!callback){
+ show('Choose your Google account','Continue with the account you want to use for Vetella.',googleButton(false));
+}else resume().catch(e=>{failure(e);controls.insertAdjacentHTML('beforeend','<button class="alternate" type="button" data-retry>Retry connection</button>');});

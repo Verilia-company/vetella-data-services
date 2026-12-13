@@ -1,0 +1,53 @@
+// Only correlate an attempt in this tab. Google credentials stay with the
+// auth provider. Neither a stored hint nor an account name grants access.
+const pendingKey="vetella:google:pending";
+const handoffKey="vetella:google:handoff";
+const mismatch=()=>Error("We couldn’t confirm the selected Google account. Please choose it again.");
+export const freshSession=client=>client.getSession({
+  query:{disableCookieCache:true},
+  fetchOptions:{headers:{"X-Force-Fetch":"true"},cache:"no-store"}
+});
+
+export function beginGoogle(next,email=""){
+  const attempt=crypto.randomUUID();
+  sessionStorage.removeItem(handoffKey);
+  sessionStorage.setItem(pendingKey,JSON.stringify({attempt,started:Date.now(),email}));
+  return location.origin+"/auth/callback?"+new URLSearchParams({next,attempt});
+}
+export function googleAttempt(params){
+  const pending=JSON.parse(sessionStorage.getItem(pendingKey)||"null");
+  if(!pending || params.get("attempt")!==pending.attempt || params.has("error") ||
+    Date.now()-pending.started>30*60*1000)throw mismatch();
+  return pending;
+}
+export function checkGoogle(session,pending){
+  const {user,session:record}=session.data??{};
+  const created=Date.parse(record?.createdAt);
+  if(session.error||!user?.id||!user.email||!record?.id||
+     !Number.isFinite(created)||created<pending.started-90000||
+     (pending.email&&user.email.toLowerCase()!==pending.email.toLowerCase()))throw mismatch();
+  return user.id;
+}
+export async function finishGoogle(client,pending){
+  // The first request redeems Neon's verifier. Confirm the browser kept
+  // the same identity before opening any account-specific page.
+  const initial=await freshSession(client);
+  const id=checkGoogle(initial,pending);
+  const current=await freshSession(client);
+  if(checkGoogle(current,pending)!==id)throw mismatch();
+  sessionStorage.setItem(handoffKey,JSON.stringify({id,expires:Date.now()+90000}));
+  sessionStorage.removeItem(pendingKey);
+  return current;
+}
+export async function workspaceSession(client){
+  const pin=JSON.parse(sessionStorage.getItem(handoffKey)||"null");
+  if(!pin || pin.expires<Date.now())return client.getSession();
+  const session=await freshSession(client);
+  if(session.error||session.data?.user?.id!==pin.id)throw mismatch();
+  sessionStorage.removeItem(handoffKey);
+  return session;
+}
+export function clearGoogle(){
+  sessionStorage.removeItem(pendingKey);
+  sessionStorage.removeItem(handoffKey);
+}

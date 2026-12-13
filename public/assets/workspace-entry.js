@@ -1,3 +1,4 @@
+import {workspaceSession} from "./google-session.js";
 import { auth } from "./studio-cloud.js";
 import { refreshWorkspace } from "./workspace-cloud.js";
 import { authPath, currentPage } from "./auth-route.js";
@@ -5,7 +6,7 @@ import { offerWorkspaceInstall } from "./workspace-install.js";
 
 // Start before React mounts. Keep private data in memory for this document only.
 async function prepare() {
-  const session = await auth.getSession();
+  const session = await workspaceSession(auth);
   if (session.error && session.error.status !== 401)
     throw Error("Session unavailable");
   if (session.error || !session.data?.user) return null;

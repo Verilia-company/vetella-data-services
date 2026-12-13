@@ -1,3 +1,4 @@
+import {clearGoogle} from './google-session.js';
 import {forgetSessionDrafts} from "./tab-drafts.js";
 import {auth} from './studio-cloud.js';
 import {dataApiToken,signedInSnapshot} from './data-api-session.js';
@@ -40,5 +41,12 @@ export async function workspaceSnapshot(session,options={}){
 }
 export async function refreshWorkspace(session,options){const view=await workspaceSnapshot(session,options);hydrate(view);return view;}
 export async function change(action,input={}){const result=await api(action,input);await refreshWorkspace();return result;}
-export const signIn=async(callbackURL)=>{const r=await auth.signIn.social({provider:'google',callbackURL});if(r.error)throw Error(r.error.message);};
-export const signOut=async()=>{const r=await auth.signOut();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace('/auth');};
+export async function signIn(callbackURL){
+  const r=await auth.signIn.social({provider:'google',callbackURL,disableRedirect:true});
+  if(r.error||!r.data?.url)throw Error('Unable to reach Google. Please try again.');
+  const url=new URL(r.data.url);
+  if(url.protocol!=='https:')throw Error('Unable to reach Google.');
+  if(url.hostname==='accounts.google.com')url.searchParams.set('prompt','select_account');
+  location.replace(url.href);
+}
+export const signOut=async()=>{const r=await auth.signOut();if(r.error)throw Error(r.error.message);clearGoogle();forgetSessionDrafts();location.replace('/auth');};

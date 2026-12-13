@@ -54,6 +54,14 @@
   ],
   "rewrites": [
     {
+      "source": "/auth/callback",
+      "destination": "/auth"
+    },
+    {
+      "source": "/onboarding",
+      "destination": "/auth"
+    },
+    {
       "source": "/assets/neon-sdk.js",
       "destination": "/assets/neon-sdk-0.7.0-beta.js"
     },

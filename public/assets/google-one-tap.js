@@ -2,7 +2,7 @@
 const clientId='745842719004-8joqeuabnbpqmvd0rh7er2h43ho27sqo.apps.googleusercontent.com';
 let started=false,active=false;
 export function stopOneTap(){active=false;window.google?.accounts?.id?.cancel();}
-export function startOneTap(auth,callbackURL,onSuccess,onError){
+export function startOneTap(auth,begin,onSuccess,onError){
  if(started||window.top!==window.self)return;
  started=true;active=true;
  const nonce=crypto.randomUUID()+crypto.randomUUID();
@@ -18,9 +18,12 @@ export function startOneTap(auth,callbackURL,onSuccess,onError){
          // chosen destination and use the selected Google subject only as a hint.
          const segment=credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
          const claims=JSON.parse(atob(segment));
+         if(!claims.email)throw Error('Select your Google account to continue.');
+         const callbackURL=begin(claims.email);
+         if(!callbackURL)return;
          const r=await auth.signIn.social({provider:'google',callbackURL,loginHint:claims.sub,idToken:{token:credential,nonce}});
          if(r.error)throw Error(r.error.message);
-         if(!r.data?.url)await onSuccess();
+         if(!r.data?.url)await onSuccess(callbackURL);
        }catch(error){onError(error);}
      }});
    id.prompt();
