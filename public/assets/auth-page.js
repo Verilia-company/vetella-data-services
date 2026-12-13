@@ -35,7 +35,7 @@ let callback=location.pathname==='/auth/callback';
 function begin(email){
  if(googleBusy)return;
  googleBusy=true;generation++;stopOneTap();
- show('Connecting to Google…','Choose the account you want to use.','');
+ controls.inert=true;
  return beginGoogle(next,email);
 }
 function interrupted(){
@@ -46,6 +46,7 @@ function interrupted(){
 }
 const stepKey=()=>['onboarding-step',owner];
 function show(heading,text,html){
+ controls.inert=false;
  title.textContent=heading;description.textContent=text;controls.innerHTML=html;status.textContent='';document.title=heading+' | Vetella';
  const form=controls.querySelector('[data-onboard]');
  if(form){
@@ -167,4 +168,9 @@ controls.addEventListener('submit',async event=>{
 });
 if(params.get('choose')==='google'&&!callback){
  show('Choose your Google account','Continue with the account you want to use for Vetella.',googleButton(false));
-}else resume().catch(e=>{failure(e);controls.insertAdjacentHTML('beforeend','<button class="alternate" type="button" data-retry>Retry connection</button>');});
+}else resume().catch(()=>{
+ show('Couldn’t connect','Check your connection and try again.','<button class="button primary" type="button" data-retry>Try again</button>'+alternate);
+});
+window.addEventListener('pageshow',event=>{
+ if(event.persisted && googleBusy)location.reload();
+});

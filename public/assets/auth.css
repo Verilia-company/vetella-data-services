@@ -162,3 +162,29 @@
 .auth-panel [data-onboard] .primary {background:#cdf36b;color:#102142;border:0;min-height:48px}
 .auth-panel .setup-meter {font-weight:650;font-size:.86rem;gap:.5rem}
 .auth-panel .setup-meter progress {width:100%;height:8px;accent-color:#245ce2}
+
+/* Only paint the auth page when there is a decision or form to show. */
+@media (scripting: enabled) {
+  body:has(#auth-title:empty) > :is(header, main, footer, .skip) {
+    display: none;
+  }
+  body:has(#auth-title:empty)::before,
+  body:has(#auth-controls[inert])::before {
+    content: "";
+    position: fixed;
+    z-index: 1000;
+    inset: 0 0 auto;
+    height: 3px;
+    background: #3265e8;
+    transform-origin: left;
+    animation: auth-progress 8s 350ms ease-out both;
+  }
+}
+@keyframes auth-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(#auth-title:empty)::before,
+  body:has(#auth-controls[inert])::before { animation: none; }
+}
