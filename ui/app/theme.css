@@ -826,3 +826,8 @@ p {
 @media(min-width:335px) and (max-width:550px){
 .workspace-content .task-finance>div:nth-child(odd):last-child{grid-column:1/-1}
 }
+
+.workspace-content label.staff-toggle {display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-weight:500;}
+.workspace-content label.staff-toggle input {flex:none;margin:0;accent-color:#2251bd;}
+.workspace-content label.button:has(input[type=file]) {display:inline-flex;align-items:center;margin:0;}
+.workspace-content label.button input[hidden] {display:none;}

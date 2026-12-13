@@ -302,6 +302,9 @@ function learningWallet(user){
     goal:next?{id:next.id,title:next.title,cost:coursePoints(next.price),points:paidPoints(next.price),url:coursePath(next.id)}:undefined,
     invite:id=>api("course-invite",{id})};
 }
+window.addEventListener("storage",e=>{
+  if(e.key==="vetella-workspace-change")location.replace("/workspace");
+});
 let version = 0;
 function render() {
   const user = getSession();
@@ -355,6 +358,23 @@ function render() {
     tab === "tasks" && record && !tasks().some((task) => task.id === record);
   app.renderWorkspace({
     ...dashboard,
+    staff: user.canSwitch || admin ? {
+      photo: admin ? readLocal("staffProfiles", []).find(p=>p.email===user.email)?.photo : undefined,
+      memberRole: user.memberRole ?? "new",
+      switchMode: async input=>{
+        await api("switch-workspace",input);
+        forgetDraft(["staffSetup",user.email]);
+        try{localStorage.setItem("vetella-workspace-change",crypto.randomUUID());}catch{}
+        location.replace("/workspace");
+      },
+      save: async input=>{
+        await change("profile",{...input,expectedRole:"admin"});
+        forgetDraft(["staff",user.email]);
+        message="Profile saved.";
+        render();
+      },
+      signature: async ()=>(await api("staff-signature")).signature,
+    } : undefined,
     role: user.role,
     name: user.name || "Member",
     email: user.email,

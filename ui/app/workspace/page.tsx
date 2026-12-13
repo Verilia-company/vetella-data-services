@@ -1,4 +1,5 @@
 "use client";
+import {WorkspaceSwitch,StaffProfile,type StaffControls} from "../../components/staff-profile";
 import {LearningWallet,type WalletView} from "../../components/learning-wallet";
 import {ChartColumn} from "lucide-react";
 import {Preference,type Load} from "../../components/activity";
@@ -356,6 +357,7 @@ type Job = {
 };
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  staff?: StaffControls;
   learningWallet?:WalletView;
   analytics?:Load;
   tracking?:{enabled:boolean;save:(value:boolean)=>Promise<unknown>};
@@ -686,7 +688,7 @@ function Dashboard({ data }: { data: Data }) {
                 aria-label="My profile"
                 className="grid size-11 place-items-center rounded-full bg-[#364e80] text-white font-bold"
               >
-                {name
+                {data.staff?.photo ? <img src={data.staff.photo} alt="" className="size-11 rounded-full object-cover"/> : name
                   .split(/\s+/)
                   .slice(0, 2)
                   .map((n) => n[0])
@@ -741,8 +743,10 @@ function Dashboard({ data }: { data: Data }) {
           {detail && selectedJob && (
             <TaskDetail task={detail} job={selectedJob} />
           )}
+          {person && data.staff && <WorkspaceSwitch staff={data.staff} name={name} email={data.email} admin={role==="admin"}/>}
           {person && (
             <Profile
+              adminEditor={role==="admin" && data.staff ? <StaffProfile person={person} email={data.email} staff={data.staff}/> : undefined}
               person={person}
               role={role}
               saveSection={data.saveSection}
@@ -1021,6 +1025,7 @@ function Dashboard({ data }: { data: Data }) {
           )}
         {section === "more" && (
           <div className={surface + " divide-y divide-white/10 px-4"}>
+            {data.staff && <div className="workspace-content"><WorkspaceSwitch staff={data.staff} name={name} email={data.email} admin={role==="admin"}/></div>}
             {data.tracking && <Preference option={data.tracking}/>}
             {Object.entries(tabs)
               .filter(([key]) => !main.includes(key))

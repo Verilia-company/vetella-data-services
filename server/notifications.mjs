@@ -141,7 +141,10 @@ export function notificationInbox(state,now=new Date()) {
   const {data,user}=state;
   if(!user || user.paused || user.role==='new')return {items:[],unread:0};
   const seen=new Set(data.notificationReads.filter(row=>row.email===user.email).map(row=>row.notice));
-  const accessible=data.notifications.filter(row=>row.email===user.email || (!row.email && user.role==='admin' && row.email===''));
+  const muted=data.staffProfiles?.find(p=>p.email===user.email)?.muted??[];
+  const accessible=data.notifications.filter(row=>user.role==='admin'
+    ? row.email===''&&!muted.includes(row.tab)||row.email===user.email&&row.tab==='profile'
+    : row.email===user.email);
   if(user.role==='contributor')accessible.push(...contributorReminders(user,data,now));
   const items=accessible.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(row=>({
     id:row.id,title:row.title,detail:row.detail,link:row.link,date:row.date,

@@ -4,7 +4,9 @@ const width=1200,height=848;
 const dates=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 export const certificateDate=date=>dates.format(new Date(date));
 
-export function certificateArt({name,title,date,id}){
+export function certificateArt({name,title,date,id,signer}){
+  const label=(value,y,size)=>'<text x="870" y="'+y+'" font-size="'+size+'"'+
+    (value.length>30?' textLength="420" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(value)+'</text>';
   const longTitle=title.length>48;
   const split=longTitle?(title.indexOf(' ',Math.floor(title.length/2))):-1;
   const titleLines=split>0?[title.slice(0,split),title.slice(split+1)]:[title];
@@ -24,8 +26,11 @@ export function certificateArt({name,title,date,id}){
     '<text x="600" y="455" font-size="22" fill="#4b5264">successfully completed</text>'+
     '<g font-weight="bold">'+titleLines.map((line,i)=>text(line,515+i*48,38,43)).join('')+'</g>'+
     '<text x="600" y="619" font-size="19" fill="#4b5264">Self-paced coursework · Practical assignment · Required assessments</text>'+
+    (signer?'<image href="'+esc(signer.signature)+'" x="745" y="628" width="250" height="80"/>'+
+      '<path d="M725 710h290" stroke="#8f722e"/>'+label(signer.name,740,21)+label(signer.jobTitle||'Vetella Academy',767,17)+
+      '<g transform="translate(-270 0)">':'<g>')+
     '<text x="600" y="691" font-size="21">Issued '+esc(certificateDate(date))+'</text>'+
-    '<text x="600" y="747" font-size="14" letter-spacing="1.25" fill="#4b5264">'+esc(id)+'</text></g></svg>';
+    '<text x="600" y="747" font-size="14" letter-spacing="1.25" fill="#4b5264">'+esc(id)+'</text></g></g></svg>';
 }
 
 function landscapePdf(jpeg,imageWidth,imageHeight){

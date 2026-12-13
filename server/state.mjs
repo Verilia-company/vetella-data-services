@@ -21,9 +21,16 @@ const lists={
  coupon:['vetella-discounts','code'],enquiry:['enquiries','id']
 };
 export function stateFor(load) {
+ // Never use request fields to confer administrative access.
+ const actor=load.identity;
+ const ownStaff=actor?.admin&&load.rows.find(([kind,id])=>kind==='staffProfile'&&id===actor.email)?.[3];
+ const contributing=ownStaff?.workspace==='contributor'&&load.rows.some(([k,id,,v])=>k==='profile'&&id===actor.email&&v.role==='contributor');
  const data=Object.fromEntries(Object.values(lists).map(([key])=>[key,[]]));
  data['vetella-course-settings']={};data['vetella-paused-users']=[];
  for(const [kind,id,owner,value] of load.rows){
+   if(kind==='staffProfile'&&(!actor?.admin||id!==actor.email))continue;
+   if(contributing&&owner!==actor.email&&!['settings','coupon'].includes(kind)&&
+      !(kind==='task'&&value.status==='published'&&(!value.assignee||value.assignee===actor.email)))continue;
    if(lists[kind]) data[lists[kind][0]].push(value);
    else if(kind==='lab')data['lab:'+owner]=value;
    else if(kind==='settings') data['vetella-course-settings'][id]=value;
@@ -37,7 +44,11 @@ export function stateFor(load) {
  const identity=load.identity,p=identity && data['vetella-test-profiles'].find(v=>v.email===identity.email);
  const staff=identity?.admin && data.staffProfiles.find(record=>record.email===identity.email);
  const memberRole=['client','contributor'].includes(p?.role)?p.role:'new';
- const user=identity?{name:staff?.name || p?.name || identity.name,email:identity.email,role:identity.admin?'admin':memberRole,paused:load.paused}:null;
+ const user=identity?{name:(!contributing&&staff?.name) || p?.name || identity.name,email:identity.email,role:identity.admin&&!contributing?'admin':memberRole,paused:load.paused}:null;
+ if(user&&identity.admin&&!load.paused){
+   user.canSwitch=true;
+   user.memberRole=memberRole;
+ }
  return {data,user};
 }
 export function flatten(data){
@@ -65,7 +76,8 @@ export function snapshot(state){
  const data=structuredClone(workspaceData);
  data.courseCertificates=data.courseCertificates.filter(item=>user?.role==='contributor' && !user.paused && item.email===user.email)
    .map(({email,...certificate})=>certificate);
- data.staffProfiles=admin?data.staffProfiles.filter(record=>record.email===user.email):[];
+ data.staffProfiles=admin?data.staffProfiles.filter(record=>record.email===user.email)
+   .map(({signature,...record})=>({...record,hasSignature:Boolean(signature)})):[];
  data.notificationUnread=withState(state,()=>notificationInbox(state).unread);
  data.taskDiscussionsEnabled=process.env.WORKSPACE_DISCUSSIONS==='enabled';
  data.catalog={};

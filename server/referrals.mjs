@@ -21,7 +21,7 @@ export function inviteToTask(email,taskId){
   return {path:'/workspace/tasks?'+query};
 }
 
-function taskOrigin(email,id){
+export function taskOrigin(email,id){
   const saved=readLocal('taskInvites',[]).find(r=>r.email===email && r.task===id);
   if(saved)return saved;
   // Honour earlier task-specific commitments without creating new profile associations.

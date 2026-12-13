@@ -1,3 +1,4 @@
+import {editStaff,independentReview,saveStaff,staffRecord} from './staff.mjs';
 import {campaign} from '../public/assets/promotion-rules.js';
 import {courseLink,joinFree,onOrder,cancelOrder,pointQuote,placeOrder} from './course-referrals.mjs';
 import {taskPlan} from './task-plan.mjs';
@@ -123,6 +124,7 @@ function updateOrder(i,from,to){
 }
 function adminAction(a,i){
  role('admin');
+ independentReview(a,i.id);
  switch(a){
  case 'task': return saveTask(i);
  case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
@@ -194,6 +196,24 @@ function courseProgress(i,quiz){
  Object.assign(merged,assessmentProgress(previous,c)); // Only graded answers establish quiz credit.
  records[i.id]=merged;writeLocal(progressKey(),records);issueCertificate(c);return merged;
 }
+function onboardMember(u,i){
+   if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
+   const member={name:required(i.name,1,80),email:u.email,role:i.role};
+   if(i.role==='contributor'){
+     required(i.skill,1,80);required(i.languages,1,160);
+     if(i.availability&&!['Open to work','Limited','Unavailable'].includes(i.availability))throw Error('Choose a valid availability.');
+     required(i.country,1,80);
+     Object.assign(member,basics(i));
+     if(i.analytics==='yes'){member.analyticsOptIn=true;member.analyticsChoiceAt=new Date().toISOString();}
+    member.mobileMoneyNumber=optional(i.mobileMoneyNumber,40);
+    member.paymentAccountName=optional(i.paymentAccountName,100);
+    member.paymentAccountNumber=optional(i.paymentAccountNumber,60);
+   }
+   if(!agreements.every(([key])=>i[key]===policyVersion))
+     throw Error('Review and accept the current workspace consent, data handling and privacy policies.');
+   member.agreements={version:policyVersion,acceptedAt:new Date().toISOString(),items:agreements.map(([key])=>key)};
+   people().push(member);
+}
 export function perform(state,a,i){
  const u=state.user;
  if(a==='snapshot'){
@@ -218,24 +238,25 @@ export function perform(state,a,i){
  }
  if(a==='quiz')return courseProgress(i,true);
  if(!u)throw Error('Sign in to continue.');
+ if(a==='staff-signature'){
+   role('admin');
+   return {signature:staffRecord()?.signature||''};
+ }
+ if(a==='switch-workspace'){
+   if(!u.canSwitch||!['admin','contributor'].includes(i.workspace))throw Error('Administrator access required.');
+   if(i.workspace===u.role)return;
+   if(i.workspace==='contributor'){
+     const own=profile(u.email);
+     if(own&&own.role!=='contributor')throw Error('This email already belongs to a client profile.');
+     if(!own)onboardMember(u,{...i,role:'contributor'});
+     if(!staffRecord())saveStaff({name:u.name,jobTitle:''});
+   }
+   saveStaff({workspace:i.workspace});
+   return;
+ }
  if(a==='onboard'){
    if(u.role!=='new')return;
-   if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
-   const member={name:required(i.name,1,80),email:u.email,role:i.role};
-   if(i.role==='contributor'){
-     required(i.skill,1,80);required(i.languages,1,160);
-     if(i.availability&&!['Open to work','Limited','Unavailable'].includes(i.availability))throw Error('Choose a valid availability.');
-     required(i.country,1,80);
-     Object.assign(member,basics(i));
-     if(i.analytics==='yes'){member.analyticsOptIn=true;member.analyticsChoiceAt=new Date().toISOString();}
-    member.mobileMoneyNumber=optional(i.mobileMoneyNumber,40);
-    member.paymentAccountName=optional(i.paymentAccountName,100);
-    member.paymentAccountNumber=optional(i.paymentAccountNumber,60);
-   }
-   if(!agreements.every(([key])=>i[key]===policyVersion))
-     throw Error('Review and accept the current workspace consent, data handling and privacy policies.');
-   member.agreements={version:policyVersion,acceptedAt:new Date().toISOString(),items:agreements.map(([key])=>key)};
-   people().push(member);
+   onboardMember(u,i);
    return;
  }
  if(a==='analytics-preference'){
@@ -246,6 +267,7 @@ export function perform(state,a,i){
    own.analyticsChoiceAt=new Date().toISOString();
    return;
  }
+ if(a==='profile' && i.expectedRole && i.expectedRole!==u.role)throw Error('Workspace changed. Reload before editing.');
  if(a==='profile' && i.section){
    role('contributor');
    const own=profile(u.email);
@@ -256,9 +278,7 @@ export function perform(state,a,i){
  if(a==='profile'){
    const name=required(i.name,1,80);
    if(u.role==='admin'){
-     const staff=readLocal('staffProfiles',[]),saved=staff.find(record=>record.email===u.email);
-     const details={email:u.email,name,jobTitle:optional(i.jobTitle??saved?.jobTitle,100)};
-     writeLocal('staffProfiles',[details,...staff.filter(record=>record.email!==u.email)]);
+     editStaff(i,name);
      return;
    }
    const own=profile(u.email);

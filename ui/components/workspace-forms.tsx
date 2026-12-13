@@ -357,12 +357,14 @@ const ContributorProfile = dynamic(() => import("./contributor-profile"), {
   loading: () => <p role="status">Opening profile…</p>,
 });
 export function Profile({
+  adminEditor,
   person: p,
   role,
   saveSection,
   step,
   email,
 }: {
+  adminEditor?: React.ReactNode;
   person: Record<string, string>;
   role: string;
   saveSection?: Save;
@@ -388,7 +390,7 @@ export function Profile({
   );
   return (
     <div className="work-rows">
-      {role === "contributor" && saveSection ? (
+      {adminEditor ? adminEditor : role === "contributor" && saveSection ? (
         <ContributorProfile
           person={p as Contributor}
           email={email}
