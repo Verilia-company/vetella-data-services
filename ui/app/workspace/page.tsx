@@ -1,4 +1,6 @@
 "use client";
+import {ChartColumn} from "lucide-react";
+import {Preference,type Load} from "../../components/activity";
 import { TopicArt } from "../../components/topic-art";
 import {
   Plus,
@@ -18,6 +20,7 @@ import {
   CloudUpload,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+const Analytics=dynamic(()=>import("../../components/activity"),{ssr:false});
 const TaskBuilder = dynamic(() => import("../../components/task-builder"), {
   ssr: false,
   loading: () => <p className="p-5">Opening task editor…</p>,
@@ -348,6 +351,8 @@ type Job = {
 };
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  analytics?:Load;
+  tracking?:{enabled:boolean;save:(value:boolean)=>Promise<unknown>};
   chatApi?: ChatApi;
   initialRooms?: import("../../components/chats").Room[];
   version: number;
@@ -373,6 +378,7 @@ type Data = {
   learning: { title: string; done: number; max: number; url: string }[];
 };
 const icons: Record<string, LucideIcon> = {
+  analytics:ChartColumn,
   overview: House,
   tasks: BriefcaseBusiness,
   learning: GraduationCap,
@@ -718,6 +724,7 @@ function Dashboard({ data }: { data: Data }) {
             </div>
           </section>
         )}
+        {role==="admin" && section==="analytics" && data.analytics && <Analytics load={data.analytics}/>}
         <div className="workspace-content empty:hidden">
           {detail && selectedJob && (
             <TaskDetail task={detail} job={selectedJob} />
@@ -999,6 +1006,7 @@ function Dashboard({ data }: { data: Data }) {
           )}
         {section === "more" && (
           <div className={surface + " divide-y divide-white/10 px-4"}>
+            {data.tracking && <Preference option={data.tracking}/>}
             {Object.entries(tabs)
               .filter(([key]) => !main.includes(key))
               .map(([key, label]) => {

@@ -214,6 +214,7 @@ export function perform(state,a,i){
      if(i.availability&&!['Open to work','Limited','Unavailable'].includes(i.availability))throw Error('Choose a valid availability.');
      required(i.country,1,80);
      Object.assign(member,basics(i));
+     if(i.analytics==='yes'){member.analyticsOptIn=true;member.analyticsChoiceAt=new Date().toISOString();}
     member.mobileMoneyNumber=optional(i.mobileMoneyNumber,40);
     member.paymentAccountName=optional(i.paymentAccountName,100);
     member.paymentAccountNumber=optional(i.paymentAccountNumber,60);
@@ -224,6 +225,14 @@ export function perform(state,a,i){
    const task=registerReferral(member,i.ref);
    people().push(member);
    if(task){syncReferral(member.email,task);return {task};}
+   return;
+ }
+ if(a==='analytics-preference'){
+   role('contributor');
+   if(typeof i.enabled!=='boolean')throw Error('Choose a preference.');
+   const own=profile(u.email);
+   own.analyticsOptIn=i.enabled;
+   own.analyticsChoiceAt=new Date().toISOString();
    return;
  }
  if(a==='profile' && i.section){

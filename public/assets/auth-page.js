@@ -36,6 +36,7 @@ function show(heading,text,html){
    const sync=()=>{
      const contributor=!roleField||roleField.value==='contributor';
      fields.hidden=!contributor;
+     form.querySelector('[data-optional-analytics]').hidden=!contributor;
     fields.querySelectorAll('input,select').forEach(input=>{input.disabled=!contributor;input.required=contributor&&!input.hasAttribute('data-optional');});
    };
    const basics=form.querySelector('[data-basics]'),terms=form.querySelector('[data-consent]');

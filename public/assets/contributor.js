@@ -73,6 +73,7 @@ const app = document.querySelector("#contributor-app");
 enableQuestionEditor(app);
 enableSharing(app);
 const adminTabs = {
+  analytics:"Analytics",
   overview: "Overview",
   community: "Chats",
   projects: "Projects",
@@ -263,6 +264,7 @@ function adminTasks(user) {
   );
 }
 function panel(user, tab, admin) {
+  if (tab === "analytics") return "";
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
   if (tab === "referrals") return referralView(admin);
@@ -364,6 +366,8 @@ function render() {
             readLocal("taskDiscussionsEnabled", false),
           )
         : undefined,
+    analytics: admin && tab==="analytics" ? days=>api("analytics",{days}) : undefined,
+    tracking: learner && tab==="more" ? {enabled:profile(user.email)?.analyticsOptIn===true,save:enabled=>change("analytics-preference",{enabled})} : undefined,
     chatApi: tab === "community" ? api : undefined,
     version: ++version,
     builder:

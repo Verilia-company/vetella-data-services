@@ -1,3 +1,4 @@
+import {recordActivity,activityEvent,report} from '../server/activity.mjs';
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
@@ -51,9 +52,18 @@ export default async function handler(req,res){
    const state=stateFor(await database('workspace_load',token,{}));
    return res.status(200).json(withState(state,()=>notificationInbox(state)));
  }
+ if(body.action==='analytics'){
+   const days=body.input.days;
+   if(![1,7,30,90].includes(days))return res.status(400).json({error:'Select a reporting period.'});
+   const state=stateFor(await database('workspace_load',token,{}));
+   if(state.user?.role!=='admin'||state.user.paused)return res.status(403).json({error:'Administrator access required.'});
+   const raw=await database('workspace_activity',token,{activity_name:null,period_days:days});
+   return res.status(200).json(report(state.data,raw,days));
+ }
  if(body.action==='snapshot'){
    const load=await database('workspace_load',token,{});
    const state=stateFor(load);
+   if(body.input.openWorkspace===true)recordActivity(database,token,state,"workspace opened");
    // Sign-in only needs the verified identity and onboarding status.
    return res.status(200).json(body.input.identityOnly===true?{user:state.user}:withState(state,()=>perform(state,"snapshot",body.input)));
  }
@@ -108,6 +118,7 @@ export default async function handler(req,res){
      if(delivery.error)console.error('Workspace notification email failed',delivery.id,delivery.error);
  }catch{console.error('Workspace notification email delivery could not complete.');}
  }
+ if(diff.length||body.action==="referral-link")recordActivity(database,token,state,activityEvent(body.action,result));
  return res.status(200).json(result??{ok:true});
  }
  }catch(e){return res.status(e.status??400).json({error:e.status||!(e instanceof TypeError)?e.message:'Invalid input or temporarily unavailable service.'});}

@@ -9,7 +9,7 @@ async function prepare() {
   if (session.error && session.error.status !== 401)
     throw Error("Session unavailable");
   if (session.error || !session.data?.user) return null;
-  const view = await refreshWorkspace(session);
+  const view = await refreshWorkspace(session,{openWorkspace:true});
   if (
     !view.user ||
     view.user.paused ||
