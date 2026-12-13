@@ -62,3 +62,8 @@ export async function payment(state,action,input){
   onOrder(row);
   return {status:'paid'};
 }
+
+export async function verifyIoTec(){
+  if(!configured())throw Error('ioTec configuration incomplete');
+  await token();
+}

@@ -45,3 +45,11 @@ if(process.env.VERCEL_ENV==='production' && process.env.NOTIFICATION_EMAIL_VERIF
    process.env.VERCEL_GIT_COMMIT_SHA===process.env.NOTIFICATION_EMAIL_VERIFY_COMMIT){
   await import('./verify-notification-email.mjs');
 }
+
+// Opt-in credential check on a single deployment. No charge or token logging.
+if(process.env.VERCEL_ENV==='production' && process.env.IOTEC_VERIFY_COMMIT &&
+   process.env.VERCEL_GIT_COMMIT_SHA===process.env.IOTEC_VERIFY_COMMIT){
+  const {verifyIoTec}=await import('./iotec.mjs');
+  await verifyIoTec();
+  console.log('ioTec authentication verified');
+}
