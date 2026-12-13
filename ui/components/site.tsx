@@ -1,3 +1,4 @@
+import {coursePreview} from '../../public/assets/course-preview.js';
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { TopicArt } from "./topic-art";
@@ -40,10 +41,14 @@ function read(id: string) {
 const review = process.env.NEXT_PUBLIC_REVIEW === "yes";
 export function meta(id: string) {
   const html = read(id);
+  const card=coursePreview(id);
+  const socialImage=card ? {
+    url:"https://vetelladata.com"+card.image,width:1200,height:1200,type:"image/jpeg",alt:card.alt
+  } : "https://vetelladata.com/assets/workspace-512.png";
   const title = String(
     parse(html.match(/<title>(.*?)<\/title>/)?.[1] || "Vetella"),
   );
-  const description =
+  const description = card?.description ||
     html
       .match(/<meta name="description" content="([^"]+)"/)?.[1]
       ?.replaceAll("&amp;", "&") ||
@@ -68,16 +73,17 @@ export function meta(id: string) {
       apple: "/assets/workspace-192.png",
     },
     openGraph: {
-      title,
+      title:card?.headline||title,
+      ...(card?{type:"website" as const,siteName:"Vetella Academy"}:{}),
       description,
       url: id === "certificate" ? undefined : canonical,
-      images: ["https://vetelladata.com/assets/workspace-512.png"],
+      images: [socialImage],
     },
     twitter: {
-      card: "summary" as const,
-      title,
+      card: card?"summary_large_image" as const:"summary" as const,
+      title:card?.headline||title,
       description,
-      images: ["https://vetelladata.com/assets/workspace-512.png"],
+      images: [socialImage],
     },
   };
 }

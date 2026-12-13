@@ -1,3 +1,4 @@
+import {preview} from './course-preview.js';
 import {authPath,currentPage} from './auth-route.js';
 import {money,orders} from './commerce.js';
 import {getSession,readLocal} from './contributor-state.js';
@@ -49,10 +50,21 @@ export function enableOffers(id,invite){
    field.hidden=false;field.select();
    try{await navigator.clipboard.writeText(field.value);status.textContent='Referral link copied.'}
    catch{status.textContent='Copy your personal course link.'}
+   const course=preview(button.dataset.courseInvite);
+   if(!box.querySelector('[download]')){
+    const flyer=document.createElement('a');
+    flyer.href=course.image;
+    flyer.download='Vetella-'+button.dataset.courseInvite+'.jpg';
+    flyer.textContent='Download course flyer';
+    box.append(flyer);
+   }
    if(navigator.share && !box.querySelector('[data-send]')){
     const share=document.createElement('button');
     share.type='button';share.dataset.send='';share.textContent='Share invitation';
-    share.onclick=()=>navigator.share({url:field.value,title:'Join me at Vetella Academy'}).catch(()=>{});
+    share.onclick=()=>{
+      const text=course.hook+'\n'+course.title+' · '+course.facts+'\n'+course.outcome+' Pass to earn a shareable certificate.\nView the course and accept my invitation:';
+      navigator.share({url:field.value,title:course.title,text}).catch(()=>{});
+    };
     box.append(share);
    }
   }catch(error){status.textContent=error.message}

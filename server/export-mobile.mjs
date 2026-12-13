@@ -115,3 +115,6 @@ for (const page of new Set([...sources, "workspace.html"])) {
   const hints = [...urls].map(url=>'<link rel="modulepreload" href="'+url+'">').join("");
   await writeFile(path,html.replace("</head>", connect + hints + boot + "</head>"));
 }
+
+import {buildFlyers} from './course-flyers.mjs';
+await buildFlyers(out);
