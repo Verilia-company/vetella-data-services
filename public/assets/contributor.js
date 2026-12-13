@@ -1,3 +1,4 @@
+import {watchWorkspaceForms,clearFormDraft,readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {mountPromotion} from './promotions.js';
 import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
 import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
@@ -344,6 +345,8 @@ function render() {
           ? readLocal("staffProfiles", []).find((p) => p.email === user.email)
           : profile(user.email)) ?? user)
       : null;
+  if(admin && tab==="tasks" && editingTask!==null)writeDraft(["builder",user.email],editingTask);
+  else forgetDraft(["builder",user.email]);
   const dashboard =
     learner && ["overview", "tasks", "learning"].includes(tab)
       ? mobileView(user)
@@ -461,6 +464,7 @@ app.addEventListener("submit", async (event) => {
           .closest(".work-row")
           .querySelector("[data-invite-status]");
       const result = await api("admin-invite", { address: email });
+      clearFormDraft(form);
       status.textContent =
         result.status === "already_admin"
           ? email + " is already an administrator."
@@ -483,13 +487,14 @@ app.addEventListener("submit", async (event) => {
       }
     }
     const result = await change(kind, input);
+    clearFormDraft(form);
     if (kind === "deliver") {
       sessionStorage.removeItem(
         draftKey(getSession().email, input.task, input.submission),
       );
       openTask = input.task;
     }
-    if (kind === "client-project") sessionStorage.removeItem(briefDraftKey);
+    if (kind === "client-project") {try{sessionStorage.removeItem(briefDraftKey);}catch{} forgetDraft(["contact"]);}
     if (kind === "task") {
       editingTask = null;
       openTask = result;
@@ -801,6 +806,11 @@ export function openDashboard() {
       { admin: "Admin", client: "Client", contributor: "Contributor" }[
         user.role
       ] + " dashboard | Vetella";
+  }
+  watchWorkspaceForms(app,user,filterList);
+  if(user.role==="admin" && location.pathname==="/workspace/tasks"){
+    const active=readDraft(["builder",user.email]);
+    if(active==="" || typeof active==="string" && tasks().some(t=>active===t.id||active==="copy/"+t.id))editingTask=active;
   }
   window.addEventListener("popstate", onTabChange);
   if (!redirectToCourse()) render();

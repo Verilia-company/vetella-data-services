@@ -1,3 +1,4 @@
+import {bindDraft,clearFormDraft,readDraft,writeDraft,forgetDraft,forgetSessionDrafts} from "./tab-drafts.js";
 import {consentFields} from './workspace-consent.js';
 import {auth,rpc} from './studio-cloud.js';
 import {api,signIn,workspaceSnapshot} from './workspace-cloud.js';
@@ -27,12 +28,14 @@ function onboardingForm({name='',role='contributor',roleChoice=true,button='Crea
   '<div data-consent hidden><button type="button" class="alternate" data-back>← Back</button>'+consentFields()+
   '<button type="submit" class="button primary">'+button+'</button></div></form>';
 }
-let generation=0;
+let generation=0,owner='';
+const stepKey=()=>['onboarding-step',owner];
 function show(heading,text,html){
  title.textContent=heading;description.textContent=text;controls.innerHTML=html;status.textContent='';document.title=heading+' | Vetella';
  const form=controls.querySelector('[data-onboard]');
  if(form){
    const roleField=form.elements.namedItem('role'),fields=form.querySelector('[data-contributor-fields]');
+   bindDraft(form,['onboarding',owner]);
    const sync=()=>{
      const contributor=!roleField||roleField.value==='contributor';
      fields.hidden=!contributor;
@@ -42,13 +45,14 @@ function show(heading,text,html){
    const basics=form.querySelector('[data-basics]'),terms=form.querySelector('[data-consent]');
    const step=next=>{
      if(next&&!Array.from(basics.querySelectorAll('input,select')).every(field=>field.reportValidity()))return;
+     writeDraft(stepKey(),next);
      basics.hidden=next;terms.hidden=!next;
      terms.querySelectorAll('input').forEach(field=>field.disabled=!next);
      form.querySelector('[data-step]').textContent=next?'2 of 2 · Consent':'1 of 2 · Basics';
      form.querySelector('progress').value=next?2:1;
      if(next)form.scrollIntoView({block:'start'});
    };
-   roleField?.addEventListener('change',sync);sync();step(false);
+   roleField?.addEventListener('change',sync);sync();step(readDraft(stepKey())===true);
    form.querySelector('[data-next]').onclick=()=>step(true);
    form.querySelector('[data-back]').onclick=()=>step(false);
  }
@@ -65,6 +69,8 @@ async function resume(){
  if(current!==generation)return;
  if(session.error)throw Error(session.error.message||'Sign-in service unavailable.');
  if(!session.data?.user){login();if(params.has('error'))status.textContent='Sign-in was interrupted. You can try again.';return;}
+ owner=session.data.user.id||session.data.user.email;
+ forgetDraft(['auth-fields']);
  let user;
  try {({user}=await workspaceSnapshot(session,{identityOnly:true}));}
  catch(error){
@@ -108,7 +114,7 @@ controls.addEventListener('click',async event=>{
  button.disabled=true;status.textContent='';
  try{
    if(button.hasAttribute('data-login')){stopOneTap();generation++;await signIn(new URL(authPath(next),location.origin).href);}
-   if(button.hasAttribute('data-switch')){const r=await auth.signOut();if(r.error)throw Error(r.error.message);location.replace(authPath(next));}
+   if(button.hasAttribute('data-switch')){const r=await auth.signOut();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace(authPath(next));}
    if(button.hasAttribute('data-accept')){await rpc('studio_accept');await resume();}
    if(button.hasAttribute('data-retry'))await resume();
  }catch(e){failure(e);}finally{button.disabled=false;}
@@ -116,7 +122,8 @@ controls.addEventListener('click',async event=>{
 controls.addEventListener('submit',async event=>{
  if(!event.target.hasAttribute('data-onboard'))return;
  event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]');if(!form.querySelector('[data-basics]').hidden){form.querySelector('[data-next]').click();return;}button.disabled=true;
- try{const input=Object.fromEntries(new FormData(form));await api('onboard',input);if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
+ try{const input=Object.fromEntries(new FormData(form));await api('onboard',input);clearFormDraft(form);forgetDraft(stepKey());if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
 });
-email.render(joining||referral?'signup':'signin');
+const previous=readDraft(['auth-fields']);
+email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:joining||referral?'signup':'signin');
 resume().catch(e=>{failure(e);controls.insertAdjacentHTML('beforeend','<button class="alternate" type="button" data-retry>Retry connection</button>');});

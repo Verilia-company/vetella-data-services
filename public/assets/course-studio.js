@@ -1,3 +1,4 @@
+import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {enterStudio,management} from './studio-access.js';
 import {catalogIndex,refreshEditions,saveSharedDocument} from './curriculum.js';
 import {courseAssessments} from './course-assessments.mjs';
@@ -16,7 +17,13 @@ let doc;
 let quizId='final';
 const selectedQuiz=()=>courseAssessments(doc).find(g=>g.id===quizId)??courseAssessments(doc)[0];
 let version=0;
-let dirty=false;
+let dirty=false,draftKey,backedUp=false;
+function backup(){
+  app.querySelector('[data-do="discard"]').hidden=!dirty;
+  if(!dirty)return;
+  backedUp=writeDraft(draftKey,{version,doc,section,index,quizId});
+  app.querySelector('[data-save-state]').textContent=backedUp?'Draft saved in this tab':'Autosave unavailable · Save draft before leaving';
+}
 let message='';
 let pendingRemoval='';
 
@@ -159,10 +166,11 @@ function render() {
   const importLocal=!version && legacy && (legacy.draft || legacy.live) ? act('import-local','Import this browser’s earlier edition') : '';
   const area={Overview:overview,Lessons:lessons,Media:media,Assessment:assessments,Practical:practical,Publish:release};
   app.innerHTML='<div class="studio-top"><div><a href="/course-studio">← Course management</a><h1>'+esc(doc.title||'Untitled course')+'</h1></div>'+
-    '<div class="studio-save"><span data-save-state>'+(dirty?'Unsaved changes':version?'Saved to Neon':'Editing original')+'</span>'+importLocal+act('save','Save draft','primary')+'</div></div>'+
+    '<div class="studio-save"><span data-save-state>'+(dirty?'Unsaved changes':version?'Saved to Neon':'Editing original')+'</span>'+importLocal+act('discard','Discard local edits')+act('save','Save draft','primary')+'</div></div>'+
     '<div class="studio-layout"><nav class="studio-nav" aria-label="Course editor">'+sections.map(s=>'<button type="button" data-do="section:'+s+'" aria-current="'+(s===section?'page':'false')+'">'+({Media:'Videos & readings',Assessment:'Assessments'}[s]??s)+'</button>').join('')+
     (live?'<small>Last published '+esc(new Date(live).toLocaleDateString())+'</small>':'')+'</nav><div class="studio-content"><p role="status" tabindex="-1">'+esc(message)+'</p>'+
     (pendingRemoval?'<div class="studio-confirm" role="group" aria-label="Confirm removal"><strong>Remove this item from the draft?</strong>'+group(act('confirm','Remove item')+act('cancel','Keep item'))+'</div>':'')+area[section]()+'</div></div>';
+  backup();
 }
 function showMessage(text) {
   const status=app.querySelector('[role=status]');
@@ -171,7 +179,7 @@ function showMessage(text) {
 }
 function changed() {
   dirty=true;
-  app.querySelector('[data-save-state]').textContent='Unsaved changes';
+  backup();
 }
 app.addEventListener('input',event=>{
   const el=event.target;
@@ -191,7 +199,7 @@ app.addEventListener('input',event=>{
 async function save(publish=false) {
   app.inert=true;
   try {version=await saveSharedDocument(doc,version,publish);} finally {app.inert=false;}
-  dirty=false;
+  dirty=false;forgetDraft(draftKey);
   message=publish?'Curriculum published.':'Draft saved.';
   history.replaceState(null,'','/course-studio?course='+encodeURIComponent(doc.id));
 }
@@ -245,6 +253,12 @@ app.addEventListener('click',async e=>{
   const [action,arg]=btn.dataset.do.split(':');
   try {
     message='';
+    if(action==='discard'){
+      if(confirm('Discard unsaved changes in this tab? Saved courses will stay unchanged.')){
+        forgetDraft(draftKey);dirty=false;location.reload();
+      }
+      return;
+    }
     if(action==='confirm') {
       const [remove,num]=pendingRemoval.split(':');
       removeItem(remove,Number(num));
@@ -324,13 +338,14 @@ app.addEventListener('click',async e=>{
     else if(action==='section') app.querySelector('[aria-current="page"]').focus();
   } catch(err) {showMessage(err.message);}
 });
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(dirty&&!backedUp){e.preventDefault();e.returnValue='';}});
 async function start() {
   const id=new URLSearchParams(location.search).get('course');
-  if(!await enterStudio(app)) return;
+  const owner=await enterStudio(app);if(!owner)return;
+  draftKey=['studio',owner,id||'new'];
   await refreshEditions(true);
   if(!id && !new URLSearchParams(location.search).has('new')) {
-    management(app,catalogIndex(true));
+    management(app,catalogIndex(true),owner);
     return;
   }
   if(id) {
@@ -340,6 +355,11 @@ async function start() {
     } else ({doc,version}=await loadEditor(id));
   }
   else {doc=newCourse(); dirty=true;}
+  const saved=readDraft(draftKey);
+  if(saved?.doc && saved.version===version && (!id||saved.doc.id===id) && sections.includes(saved.section)){
+    ({doc,section,index,quizId}=saved);dirty=true;message='Unsaved edits restored from this tab.';
+  }
   render();
+  if(saved?.doc && saved.version!==version)showMessage('A newer course version was saved. Your old changes were not applied.');
 }
 start().catch(err=>{app.textContent=err.message;});

@@ -1,3 +1,4 @@
+import {readDraft,writeDraft} from "./tab-drafts.js";
 import {auth} from './studio-cloud.js';
 import {googleButton} from './google-button.js';
 import {stopOneTap} from './google-one-tap.js';
@@ -9,7 +10,14 @@ const link=(mode,label)=>'<button class="alternate" type="button" data-mode="'+m
 const fields=(mode,html,button)=>'<form data-email-form="'+mode+'">'+html+'<button class="button primary">'+button+'</button></form>';
 const checked=result=>{if(result.error)throw Object.assign(Error(result.error.message||'Unable to complete that request.'),{code:result.error.code});return result.data;};
 export function emailAuth(controls,show,status,resume,callbackURL){
- let email='',mode='signin';
+ const key=['auth-fields'],previous=readDraft(key);
+ let email=previous?.email||'',name=previous?.name||'',mode='signin';
+ function persist(){
+   email=controls.querySelector('[data-email-form] [name=email]')?.value??email;
+   name=controls.querySelector('[data-email-form] [name=name]')?.value??name;
+   writeDraft(key,{email,name,mode});
+ }
+ controls.addEventListener('input',e=>{if(e.target.closest('[data-email-form]'))persist();});
  function render(view){
    mode=view;
    if(view!=='signin')stopOneTap();
@@ -26,6 +34,8 @@ export function emailAuth(controls,show,status,resume,callbackURL){
      show('Choose a new password','Enter the recovery code sent to '+email+' and a new password.',fields('reset',codeField+passwordField(true),'Reset password')+link('forgot','Request another code')+link('signin','Back to sign in'));
    }
    const input=controls.querySelector('[name=email]');if(input)input.value=email;
+   const fullName=controls.querySelector('[name=name]');if(fullName)fullName.value=name;
+   persist();
  }
  controls.addEventListener('click',async event=>{
    const button=event.target.closest('[data-mode]');if(!button)return;

@@ -1,3 +1,4 @@
+import {forgetSessionDrafts} from "./tab-drafts.js";
 import {auth} from './studio-cloud.js';
 import {dataApiToken,signedInSnapshot} from './data-api-session.js';
 import {hydrate} from './contributor-state.js';
@@ -40,4 +41,4 @@ export async function workspaceSnapshot(session,options={}){
 export async function refreshWorkspace(session,options){const view=await workspaceSnapshot(session,options);hydrate(view);return view;}
 export async function change(action,input={}){const result=await api(action,input);await refreshWorkspace();return result;}
 export const signIn=async(callbackURL)=>{const r=await auth.signIn.social({provider:'google',callbackURL});if(r.error)throw Error(r.error.message);};
-export const signOut=async()=>{const r=await auth.signOut();if(r.error)throw Error(r.error.message);location.replace('/auth');};
+export const signOut=async()=>{const r=await auth.signOut();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace('/auth');};

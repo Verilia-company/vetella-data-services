@@ -1,3 +1,4 @@
+import {bindDraft} from "./tab-drafts.js";
 import './theme.js';
 
 const filters = document.querySelectorAll('.catalog-controls [data-filter]');
@@ -18,6 +19,7 @@ if (form) {
   const service = form.elements.service;
   const requested = new URLSearchParams(location.search).get('service');
   if ([...service.options].some(option => option.value === requested)) service.value = requested;
+  bindDraft(form,['contact']);
   const status = form.querySelector('.form-status');
   const text = () => {
     const values = new FormData(form);

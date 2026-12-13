@@ -1,3 +1,4 @@
+import {bindDraft,clearFormDraft,readDraft,writeDraft} from "./tab-drafts.js";
 import {mountPromotion} from './promotions.js';
 import {assessmentSpecs,assessmentProgress,requiredQuestionCount,hasPassingScore,passedAssessments,mergeAssessmentScores} from './course-assessments.mjs';
 import {mountBoxLab} from './box-lab.mjs';
@@ -71,8 +72,12 @@ if (catalogView) {
   const search = document.querySelector('#academy-search');
   const access = document.querySelector('#academy-access');
   const clear = document.querySelector('#academy-clear-filters');
-  let category = 'All';
+  const filterKey=['academy-filters',getSession()?.email||'guest'];
+  const filtersSaved=readDraft(filterKey);
+  let category = filtersSaved?.category||'All';
+  if(filtersSaved){search.value=filtersSaved.term;access.value=filtersSaved.access;}
   function filterCourses() {
+    writeDraft(filterKey,{term:search.value,access:access.value,category});
     const term=search.value.trim().toLowerCase();
     let total=0;
     for(const card of cards) {
@@ -224,6 +229,8 @@ if (courseView) {
     finally{courseView.inert=false;}
   }
   work.value = item.work;
+  const owner=getSession()?.email||'guest';
+  if(!preview)bindDraft(practical,['practical',owner,id,meta.practicalVersion??0]);
   markButtons.forEach(button=>button.addEventListener('click',()=>{
     const index = Number(button.dataset.lesson);
     item.lessons = item.lessons.includes(index) ? item.lessons.filter(n=>n!==index) : [...item.lessons,index];
@@ -240,6 +247,7 @@ if (courseView) {
     item.work = value;
     work.value = value;
     if(!await commit())return;
+    clearFormDraft(practical);
     status.textContent='Practical saved. Compare your submission with the self-review guide.';
   });
   review.addEventListener('change',()=>{
@@ -254,6 +262,7 @@ if (courseView) {
   workDownload.addEventListener('click',()=>download(id+'-practical.txt',item.work));
   for(const assessment of quizForms) {
     const group=assessmentSpecs(meta).find(g=>g.id===assessment.dataset.quizForm);
+    if(!preview)bindDraft(assessment,['assessment',owner,id,group.id,group.version??0]);
     const scoreLabel=assessment.querySelector('[data-quiz-score]');
     const savedLabel=()=>item.quizResults[group.id]?'Best saved score: '+item.quizResults[group.id].score+'/'+group.count+'.':'';
     scoreLabel.textContent=savedLabel();
@@ -278,6 +287,7 @@ if (courseView) {
         if(signed)Object.assign(item,result.record);
         else {item.quizResults[group.id]={score:Math.max(result.score,item.quizResults[group.id]?.score??0),version:group.version};Object.assign(item,assessmentProgress(item,meta));}
         records[id]=item;if(!signed&&!preview)saveGuest();baseline=structuredClone(item);render();
+        clearFormDraft(assessment);
         scoreLabel.textContent='This attempt: '+result.score+'/'+group.count+'. '+savedLabel();scoreLabel.focus();
       }catch(error){scoreLabel.textContent=error.message;}finally{courseView.inert=false;}
     });

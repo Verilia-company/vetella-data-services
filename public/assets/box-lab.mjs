@@ -1,3 +1,4 @@
+import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 const reference={cup:[20,10,60,60],bottle:[100,20,40,70]};
 export function overlap(a,b){
   if(!Array.isArray(a)||a.length!==4||a.some(n=>!Number.isFinite(n))||a[2]<=0||a[3]<=0)return 0;
@@ -31,9 +32,10 @@ export function labMarkup(){
 }
 export function mountBoxLab(root,storageKey,persist=true,cloud=null){
   const empty={cup:[0,0,0,0],bottle:[0,0,0,0],f01:'',f03:''};
-  let saved=cloud?.saved;
+  const key=['box-lab',storageKey];
+  let saved=cloud?readDraft(key)??cloud.saved:null;
   try{saved??=persist?JSON.parse(localStorage.getItem(storageKey)):null;}catch{}
-  const state={...empty};for(const key of Object.keys(reference))if(Array.isArray(saved?.[key]) && saved[key].length===4 && saved[key].every(Number.isFinite))state[key]=saved[key];
+  const state={...empty};for(const key of Object.keys(reference))if(Array.isArray(saved?.[key]) && saved[key].length===4 && saved[key].every(n=>n===null||Number.isFinite(n)))state[key]=saved[key];
   for(const key of ['f01','f03'])if(Object.hasOwn(notes,saved?.[key]))state[key]=saved[key];
   const svg=root.querySelector('[data-canvas]'),select=root.querySelector('[data-object]'),fields=[...root.querySelectorAll('[data-coord]')];
   const result=root.querySelector('[data-result]'),attach=root.querySelector('[data-attach]');
@@ -45,7 +47,7 @@ export function mountBoxLab(root,storageKey,persist=true,cloud=null){
     fields.forEach((field,i)=>{const value=state[select.value][i];field.value=value??'';});
   }
   function dirty(){
-    result.textContent='';attach.hidden=true;if(persist && !cloud)try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{result.textContent='Practice is available in this tab. This browser could not save the draft.';}
+    result.textContent='';attach.hidden=true;if(cloud)writeDraft(key,state);if(persist && !cloud)try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{result.textContent='Practice is available in this tab. This browser could not save the draft.';}
   }
   select.addEventListener('change',render);
   fields.forEach((field,i)=>field.addEventListener('input',()=>{state[select.value][i]=field.value===''?null:Number(field.value);render();dirty();}));
@@ -68,7 +70,7 @@ export function mountBoxLab(root,storageKey,persist=true,cloud=null){
   svg.addEventListener('pointerup',e=>{if(stroke?.id!==e.pointerId)return;draw(e);stroke=null;dirty();});
   svg.addEventListener('pointercancel',e=>{if(stroke?.id===e.pointerId){state[select.value]=stroke.prior;stroke=null;render();}});
   root.querySelector('[data-check-boxes]').addEventListener('click',async()=>{
-    if(cloud){try{await cloud.save(structuredClone(state));}catch(e){result.textContent=e.message;return;}}
+    if(cloud){try{const copy=structuredClone(state);await cloud.save(copy);if(JSON.stringify(copy)===JSON.stringify(state))forgetDraft(key);}catch(e){result.textContent=e.message;return;}}
     const checks=scoreBoxes(state);
     result.replaceChildren();
     const heading=document.createElement('p');heading.textContent=checks.filter(c=>c.pass).length+' of four checks passed.';result.append(heading);
@@ -79,7 +81,7 @@ export function mountBoxLab(root,storageKey,persist=true,cloud=null){
     const work=document.querySelector('#academy-work');
     const evidence='F02 cup ['+state.cup.join(', ')+']; bottle ['+state.bottle.join(', ')+']. F01 reviewed negative. F03 escalated for missing geometry.';
     if(!work.value.includes(evidence))work.value=[work.value.trim(),evidence].filter(Boolean).join('\n\n');
-    work.focus();result.textContent='Results added to your practical draft.';
+    work.dispatchEvent(new Event('input',{bubbles:true}));work.focus();result.textContent='Results added to your practical draft.';
   });
   render();
 }

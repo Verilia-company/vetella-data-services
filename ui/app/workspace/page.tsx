@@ -26,6 +26,7 @@ const TaskBuilder = dynamic(() => import("../../components/task-builder"), {
   ssr: false,
   loading: () => <p className="p-5">Opening task editor…</p>,
 });
+import { readDraft, writeDraft } from "../../../public/assets/tab-drafts.js";
 import { useEffect, useState, useRef } from "react";
 import {
   Sun,
@@ -531,8 +532,9 @@ export default function Workspace() {
   );
 }
 function Dashboard({ data }: { data: Data }) {
-  const [group, setGroup] = useState("All");
-  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<string>(()=>readDraft(["task-filter",data.email])?.group||"All");
+  const [query, setQuery] = useState<string>(()=>readDraft(["task-filter",data.email])?.query||"");
+  useEffect(()=>{writeDraft(["task-filter",data.email],{query,group});},[data.email,query,group]);
   const [hidden, setHidden] = useState(false);
   const { role, detail, person, tab: section, tabs } = data;
   const tab =
@@ -586,6 +588,7 @@ function Dashboard({ data }: { data: Data }) {
   if (section === "community" && data.chatApi)
     return (
       <Chats
+        email={data.email}
         promotion={data.promotion}
         initialRooms={data.initialRooms || []}
         api={data.chatApi}

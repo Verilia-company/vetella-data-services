@@ -1,4 +1,6 @@
 "use client";
+import {readDraft,writeDraft,forgetDraft} from "../../public/assets/tab-drafts.js";
+
 import { Paperclip, LoaderCircle } from "lucide-react";
 import {ChatFile,PendingFile,prepare,accept,type Attachment,type Upload} from "./chat-files";
 import { TopicArt } from "./topic-art";
@@ -91,6 +93,7 @@ function Avatar({ room }: { room: Room }) {
 }
 
 export function Chats({
+  email,
   promotion,
   initialRooms,
   api,
@@ -98,6 +101,7 @@ export function Chats({
   admin,
   navigation,
 }: {
+  email: string;
   promotion?: (node: HTMLDivElement | null) => void | (()=>void);
   api: ChatApi;
   initialRooms: Room[];
@@ -106,8 +110,9 @@ export function Chats({
   navigation: ReactNode;
 }) {
   const [rooms, setRooms] = useState<Room[]>(initialRooms),
-    [query, setQuery] = useState(""),
+    [query, setQuery] = useState<string>(()=>readDraft(["chat-search",email])||""),
     [error, setError] = useState("");
+  useEffect(()=>{writeDraft(["chat-search",email],query);},[query,email]);
   const [refresh, setRefresh] = useState(0);
   const shell = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -279,6 +284,7 @@ export function Chats({
       <section className="conversation">
         {selected ? (
           <Conversation
+            email={email}
             key={selected.tasks
               .map((t) => t.id)
               .sort()
@@ -308,11 +314,13 @@ export function Chats({
 }
 
 function Conversation({
+  email,
   room,
   api,
   admin,
   onSent,
 }: {
+  email: string;
   room: Room;
   api: ChatApi;
   admin: boolean;
@@ -323,9 +331,16 @@ function Conversation({
   const [messages, setMessages] = useState<Message[]>([]),
     [more, setMore] = useState(false),
     [loaded, setLoaded] = useState(false);
-  const [draft, setDraft] = useState(""),
-    [parent, setParent] = useState<Message>(),
-    [restricted, setRestricted] = useState(false);
+  const key=["message",email,task,admin];
+  const [saved]=useState(()=>readDraft(key));
+  const [draft, setDraft] = useState<string>(saved?.draft||""),
+    [parent, setParent] = useState<Message|undefined>(saved?.parent),
+    [restricted, setRestricted] = useState(saved?.restricted===true);
+  useLayoutEffect(()=>{
+    if(!draft){forgetDraft(key);return;}
+    const reply=parent?{id:parent.id,mine:parent.mine,author:parent.author,private:parent.private,text:"Reply restored",admin:parent.admin,date:parent.date}:undefined;
+    if(!writeDraft(key,{draft,restricted,parent:reply}))setError("This tab could not save your draft.");
+  },[draft,parent,restricted,email,task,admin]);
   const [posting, setPosting] = useState(false),
     [error, setError] = useState(""),
     [away, setAway] = useState(false),
@@ -446,6 +461,7 @@ function Conversation({
       });
       merge(result);
       scroll.current = "end";
+      forgetDraft(key);
       setDraft("");
       setFile(undefined);
       setParent(undefined);

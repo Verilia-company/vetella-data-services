@@ -1,5 +1,7 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import {readDraft,writeDraft,forgetDraft} from "../../public/assets/tab-drafts.js";
+
+import { useState, useLayoutEffect, useRef, type FormEvent } from "react";
 import {
   ArrowLeft,
   UserRound,
@@ -93,7 +95,7 @@ function Pick({
     </label>
   );
 }
-function Levels({ p, linguistic }: { p: Contributor; linguistic: boolean }) {
+function Levels({ p, linguistic, changed }: { p: Contributor; linguistic: boolean; changed:()=>void }) {
   const initial = linguistic
     ? (p.languageRows ??
       p.languages?.split(",").map((name) => ({ name: name.trim() })))
@@ -104,6 +106,11 @@ function Levels({ p, linguistic }: { p: Contributor; linguistic: boolean }) {
       key: i,
     })),
   );
+  const previous = useRef(rows);
+  useLayoutEffect(()=>{
+    if(previous.current!==rows)changed();
+    previous.current=rows;
+  },[rows,changed]);
   const noun = linguistic ? "language" : "skill";
   return (
     <>
@@ -184,15 +191,21 @@ function Levels({ p, linguistic }: { p: Contributor; linguistic: boolean }) {
 }
 function Editor({
   section,
-  p,
+  email,
+  p: original,
   save,
   close,
 }: {
   section: string;
+  email: string;
   p: Contributor;
   save: Save;
   close: (p?: Contributor) => void;
 }) {
+  const key=["profile",email,section,section==="location"?original.country:""];
+  const [restored]=useState(()=>readDraft(key));
+  const p: Contributor={...original,...restored};
+  const formRef=useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const value = (key: string) => String(p[key] ?? "");
@@ -245,10 +258,8 @@ function Editor({
       </div>
     </fieldset>
   );
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    const form = new FormData(event.currentTarget);
+  function collect(element:HTMLFormElement) {
+    const form = new FormData(element);
     const input: Record<string, unknown> = {
       ...Object.fromEntries(form),
       section,
@@ -273,17 +284,32 @@ function Editor({
               },
         );
     }
+    return input;
+  }
+  function backup(){
+    if(!formRef.current)return;
+    const values=collect(formRef.current);
+    const safe=section==="payment"?{payout:values.payout}:values;
+    if(!writeDraft(key,safe))setError("Draft unavailable. Save this section before leaving.");
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const input=collect(event.currentTarget);
     setBusy(true);
     setError("");
     try {
-      close(await save(input));
+      const result=await save(input);
+      forgetDraft(key);
+      close(result);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save. Try again.");
       setBusy(false);
     }
   }
   return (
-    <form className="work-row" onSubmit={submit}>
+    <form ref={formRef} className="work-row" onChange={backup} onSubmit={submit}>
+      {restored && <small role="status">Draft restored in this tab.</small>}
       {section === "basics" && (
         <>
           {text("name", "Full name", 80, true)}
@@ -295,7 +321,7 @@ function Editor({
             required
             onSelect={setCountry}
           />
-          {country !== p.country && (
+          {country !== original.country && (
             <p>Changing country clears your previous region and city.</p>
           )}
         </>
@@ -324,7 +350,7 @@ function Editor({
         </>
       )}
       {(section === "languages" || section === "skills") && (
-        <Levels p={p} linguistic={section === "languages"} />
+        <Levels changed={backup} p={p} linguistic={section === "languages"} />
       )}
       {section === "background" && (
         <>
@@ -358,6 +384,7 @@ function Editor({
       )}
       {section === "payment" && (
         <>
+          <small>For privacy, only the payment method is saved in this tab.</small>
           {pick("payout", "Preferred payment method")}
           {text("mobileMoneyNumber", "Mobile money number", 40)}
           {text("paymentAccountName", "Bank account name", 100)}
@@ -368,7 +395,7 @@ function Editor({
       <button className="primary" type="submit" disabled={busy}>
         {busy ? "Saving…" : "Save section"}
       </button>
-      <button type="button" disabled={busy} onClick={() => close()}>
+      <button type="button" disabled={busy} onClick={() => {forgetDraft(key);close();}}>
         Cancel
       </button>
     </form>
@@ -414,6 +441,7 @@ export default function ContributorProfile({
         <p>{hints[index]}</p>
         <Editor
           key={step}
+          email={email}
           section={step}
           p={p}
           save={save}

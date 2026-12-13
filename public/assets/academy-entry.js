@@ -1,3 +1,4 @@
+import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {mountPromotion} from './promotions.js';
 import {offer,incoming,enableOffers,redemption,available} from './course-offer.js';
 import {pointValue,coursePoints} from './learning-points.js';
@@ -72,8 +73,21 @@ function checkout() {
       (credit?'Credit '+money(credit)+' · ':'')+'Due '+money(currentQuote.amount-credit);
     buy.textContent=currentQuote.amount===credit?'Unlock course · '+n+' pts':'Place order · '+money(currentQuote.amount-credit);
   }
-  points?.addEventListener('input',update);
-  root.querySelector('[data-use-max]')?.addEventListener('click',()=>{points.value=points.max;update()});
+  const key=['checkout',user?.email,id];
+  const code=root.querySelector('[name=code]');
+  const saved=readDraft(key);
+  if(saved&&buy){
+    if(points)points.value=String(Math.min(Number(points.max),Number(saved.points)||0));
+    if(code&&saved.code){
+      code.value=saved.code;
+      code.closest('details').open=true;
+      root.querySelector('[data-purchase-status]').textContent='Apply the restored discount code to check its current value.';
+    }
+  }
+  const backup=()=>writeDraft(key,{code:code?.value,points:points?.value});
+  code?.addEventListener('input',backup);
+  points?.addEventListener('input',()=>{update();backup();});
+  root.querySelector('[data-use-max]')?.addEventListener('click',()=>{points.value=points.max;update();backup()});
   if(buy)update();
   root.querySelector('[data-discount]')?.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -96,6 +110,7 @@ function checkout() {
       const n=Number(points?.value||0);
       const receipt=await api('order',{id,placement:params.get('placement'),points:n,amount:Math.max(0,currentQuote.amount-n*pointValue),code:currentQuote.code,
         invite:root.querySelector('[data-accept-course]')?.checked?invite:undefined});
+      forgetDraft(key);
       const paid=receipt.status==='paid';
       root.innerHTML='<section class="enrol-panel"><h1>'+(paid?'Your course is ready':'Order received')+'</h1><p>'+esc(course.title)+'</p><p>Order '+esc(receipt.id.slice(0,8).toUpperCase())+' · '+money(receipt.amount)+(receipt.points?' + '+receipt.points+' pts':'')+'</p>'+
         (paid?'<a class="button primary" href="'+coursePath(id)+'">Start learning</a>':'<p>Contact Vetella with your order reference for payment instructions. Access opens when our team confirms receipt.</p><a class="button primary" href="/contact">Contact Vetella</a>')+' <a href="/workspace/purchases">View orders</a></section>';
