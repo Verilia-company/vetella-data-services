@@ -11,7 +11,8 @@ export function recordNotifications(state,updates,before,action) {
   const pending=data.notifications;
   const date=new Date().toISOString();
   const add=(email,tab,title,detail,id,actionable=false,recordKind='',recordId='',recordVersion)=>{
-    if(email===user?.email)return;
+    // Provider decisions and certificate issuance can originate in the learner's own session.
+    if(email===user?.email && !['receipt','payment-failed','certificate','course-access'].includes(recordKind))return;
     pending.push({id:crypto.randomUUID(),email,tab,title,detail,link:link(tab,id),date,actionable,recordKind,recordId,recordVersion});
   };
   for(const [kind,id,,row] of updates){
@@ -51,8 +52,8 @@ export function recordNotifications(state,updates,before,action) {
       break;
     }
     case 'learningReward':
-      if(row.points && ['Earned','Reversed'].includes(row.status))
-        add(row.referrer,'referrals',row.status==='Earned'?'Learning points earned':'Learning points reversed',row.points+' points · '+row.title,id);
+      if(row.points && row.status!==old?.status && ['Earned','Reversed'].includes(row.status))
+        add(row.referrer,'referrals',row.status==='Earned'?'Learning points earned':'Learning points reversed',row.points+(row.points===1?' point · ':' points · ')+row.title,id,false,'learning-reward',id);
       break;
     case 'referralReward':
       if(!old || (row.paidAt && !old.paidAt))add(row.referrer,'referrals',row.paidAt?'Referral payout recorded':'Referral reward earned',
@@ -72,11 +73,27 @@ export function recordNotifications(state,updates,before,action) {
         add('','assessments',row.status==='Awaiting assignment'?'Specialty assessment requested':'Assessment ready for review',row.title,id,true,'assessment',id,row.status);
       else add(row.email,'assessments',row.status==='Awarded'?'Specialty credential awarded':row.status,row.title,id,['Task assigned','Fresh task required'].includes(row.status),'assessment',id,row.status);
       break;
-    case 'order':
-      if(row.status==='pending' && !old)add('','orders','Course order awaiting payment',row.title??'Open the order to check payment.',id,true,'order',id);
-      if(row.status==='paid' && old?.status!=='paid')add(row.email,'purchases','Course access is ready',row.title??'Open Purchases to view your course.',id);
-      if(row.status==='refunded' && old?.status!=='refunded')add(row.email,'purchases','Course order refunded',row.title??'Open Purchases to view the refund.',id);
+    case 'certificate':
+      if(!old)add(row.email,'certificates','Your certificate is ready',row.title,id,false,'certificate',id);
       break;
+    case 'order': {
+      const title=row.title||'Academy course';
+      const amount='UGX '+Number(row.amount).toLocaleString('en');
+      const detail=title+' · '+amount;
+      if(row.status==='pending' && !old)add('','orders','Course order awaiting payment',title,id,true,'order',id);
+      if(row.status==='pending' && old?.iotecAttempt && !row.iotecAttempt &&
+         ['payment-start','payment-check'].includes(action))
+        add(row.email,'purchases','Mobile Money payment failed',detail,id,false,'payment-failed',id);
+      if(row.status==='paid' && old?.status!=='paid'){
+        if(row.amount>0){
+          add(row.email,'purchases','Course access is ready',detail,id,false,'receipt',id);
+          add('','orders','New course sale',detail,id,false,'sale',id);
+        }else add(row.email,'purchases','Course access is ready',title,id,false,'course-access',id);
+      }
+      if(row.status==='refunded' && old?.status!=='refunded')
+        add(row.email,'purchases','Course order refunded',row.amount?detail:title,id,false,'course-refund',id);
+      break;
+    }
     case 'paused':
       if(!old)add(id,'profile','Workspace access paused','Vetella paused your workspace access.');
       break;

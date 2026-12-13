@@ -1,3 +1,4 @@
+import {waitUntil} from '@vercel/functions';
 import {payment,configured} from '../server/iotec.mjs';
 import {slots} from '../public/assets/promotion-rules.js';
 import {courses} from '../public/assets/commerce.js';
@@ -151,10 +152,13 @@ export default async function handler(req,res){
    }
    return res.status(200).json({status:'pending'});
  }
- try{
-   for(const delivery of await sendCommittedNotificationEmails(diff))
-     if(delivery.error)console.error('Workspace notification email failed',delivery.id,delivery.error);
- }catch{console.error('Workspace notification email delivery could not complete.');}
+ const delivery=sendCommittedNotificationEmails(diff,{
+   saleRecipients:()=>database('workspace_sale_recipients',token,{})
+ }).then(results=>{
+   for(const item of results)if(item.error)console.error('Workspace notification email failed',item.id,item.error);
+ }).catch(()=>console.error('Workspace notification email delivery could not complete.'));
+ if(process.env.VERCEL_ENV==='production')waitUntil(delivery);
+ else await delivery;
  }
  if(diff.length||body.action==="referral-link")recordActivity(database,token,state,activityEvent(body.action,result));
  return res.status(200).json(result??{ok:true});

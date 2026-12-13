@@ -24,3 +24,27 @@ for(const row of diff){
 if(delivery.length!==4 || delivery.some(row=>row.error))
   throw Error('Notification email verification failed: '+delivery.map(row=>row.error??'accepted').join(', '));
 for(const row of delivery)console.info('Notification email accepted by Resend:',row.emailId);
+
+// Exercise Academy templates against the simulator only, including the admin path.
+const learner=stateFor({identity:{email:to},rows:[],editions:{}});
+const sampleOrder={email:to,title:'Sample Academy course',course:'foundations',amount:500,status:'pending',iotecAttempt:'simulation'};
+const transactions=[
+  ['order','sample-paid',to,{...sampleOrder,id:'sample-paid',status:'paid',paymentReference:'TEST-RECEIPT'}],
+  ['order','sample-failed',to,{...sampleOrder,id:'sample-failed',iotecAttempt:undefined}],
+  ['order','sample-refund',to,{...sampleOrder,id:'sample-refund',status:'refunded'}],
+  ['learningReward','sample-points',to,{id:'sample-points',title:sampleOrder.title,points:5,status:'Earned',referrer:to}],
+  ['certificate','sample-certificate',to,{id:'sample-certificate',title:sampleOrder.title,email:to}]
+];
+const previous=new Map([['order\nsample-failed',['order','sample-failed',to,sampleOrder]]]);
+for(const entry of transactions){
+  const [kind,id]=entry;
+  const actor=kind==='learningReward'||id==='sample-refund'?'reviewer@example.test':to;
+  learner.user={email:actor};
+  recordNotifications(learner,[entry],previous,'payment-check');
+}
+const notices=learner.data.notifications.map(n=>['notification',n.id,n.email,n]);
+if(notices.length!==6||notices.some(([, ,email])=>email && email!==to))throw Error('Unexpected simulator recipient');
+await new Promise(resolve=>setTimeout(resolve,600));
+const academy=await sendCommittedNotificationEmails([...transactions,...notices],{saleRecipients:async()=>[to]});
+if(academy.length!==6||academy.some(r=>!r.emailId))throw Error('Academy email simulation failed');
+console.info('Six Academy simulations accepted by Resend');

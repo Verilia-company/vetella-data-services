@@ -1,3 +1,6 @@
+import {createHash} from 'node:crypto';
+import {academyMessage} from './academy-email.mjs';
+
 const subjectByTitle=new Map([
   ['Task assigned','You have a new Vetella task'],
   ['Revision requested','Your Vetella submission needs a revision'],
@@ -5,17 +8,21 @@ const subjectByTitle=new Map([
   ['Referral payout recorded','Vetella recorded your referral payout']
 ]);
 
-export async function sendCommittedNotificationEmails(changes,{apiKey=process.env.RESEND_API_KEY,send=fetch}={}){
+export async function sendCommittedNotificationEmails(changes,{apiKey=process.env.RESEND_API_KEY,send=fetch,saleRecipients=async()=>[],pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   if(!apiKey)return [];
-  const notices=changes.filter(([kind,,,row])=>kind==='notification' && row?.email && subjectByTitle.has(row.title));
-  return Promise.all(notices.map(async ([,id,,notice])=>{
+  const results=[];
+  let sent=0;
+  async function deliver(id,notice,email,message){
+    if(sent++)await pause(550);
     const link=new URL(notice.link,'https://vetelladata.com');
     if(link.origin!=='https://vetelladata.com' || !link.pathname.startsWith('/workspace/'))return {id,error:'invalid_notification_link'};
     const body=JSON.stringify({
       from:'Vetella Data <notifications@notify.vetelladata.com>',
-      to:[notice.email],
-      subject:subjectByTitle.get(notice.title),
-      text:notice.title+'\n\n'+notice.detail+'\n\nOpen your workspace\n'+link.href+'\n\nVetella AI Data Services'
+      to:[email],
+      ...(message??{
+        subject:subjectByTitle.get(notice.title),
+        text:notice.title+'\n\n'+notice.detail+'\n\nOpen your workspace\n'+link.href+'\n\nVetella AI Data Services'
+      })
     });
     for(let attempt=0;attempt<2;attempt++){
       try{
@@ -32,7 +39,24 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
         if(attempt===1)return {id,error:'resend_unreachable'};
       }
     }
-  }));
+  }
+  for(const [kind,id,,notice] of changes){
+    if(kind!=='notification'||!notice)continue;
+    const message=academyMessage(notice,changes);
+    if(!message&&!subjectByTitle.has(notice.title))continue;
+    if(notice.email){
+      results.push(await deliver(id,notice,notice.email,message));
+    }else if(notice.recordKind==='sale'&&message){
+      try{
+        const recipients=new Set(await saleRecipients());
+        for(const email of recipients){
+          const suffix=createHash('sha256').update(email).digest('hex').slice(0,24);
+          results.push(await deliver(id+'-'+suffix,notice,email,message));
+        }
+      }catch{results.push({id,error:'sale_recipients_unavailable'});}
+    }
+  }
+  return results;
 }
 
 export async function sendAdminInvitationEmail(email,{apiKey=process.env.RESEND_API_KEY,send=fetch}={}){
