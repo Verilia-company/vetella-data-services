@@ -1,0 +1,42 @@
+/* A magnifier replaces the arrow on long lists. The native field stays
+   in the form, including while the user is filtering its options. */
+select:not([multiple],:disabled,[size]:not([size="1"])):has(option:nth-of-type(8)){
+  appearance:none;
+  padding-right:38px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%237387a3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:right 12px center!important;
+  cursor:text;
+}
+.vt-picker {
+  --paper:#fff;--text:#142548;--edge:#dbe3ef;--focus:#2659cf;--hover:#eaf1ff;
+  position:fixed;z-index:2147483646;color:var(--text);font:500 16px/1.35 system-ui,sans-serif;
+}
+[data-theme="dark"] .vt-picker {
+  --paper:#17294b;--text:#f4f7ff;--edge:#455c80;--focus:#cdf36b;--hover:#2a426d;
+}
+.vt-picker * {box-sizing:border-box}
+.vt-picker .vt-search {
+  display:flex;align-items:center;gap:9px;height:100%;background:var(--paper);border-radius:12px;
+  padding-left:13px;border:2px solid var(--focus);box-shadow:0 0 0 3px #507fd41a;
+}
+.vt-search svg {flex:none;color:var(--focus)}
+.vt-picker .vt-search input,.vt-picker .vt-search button {
+  margin:0;padding:0;border:0;box-shadow:none;outline:none;background:transparent;color:inherit;
+  font:inherit;min-width:0;min-height:0;height:100%;width:auto;
+}
+.vt-picker .vt-search input {flex:1}
+.vt-picker .vt-search input::placeholder {color:inherit;opacity:.65}
+.vt-picker .vt-search button {width:44px;flex:none;cursor:pointer;font-size:24px}
+.vt-picker #vt-choices {
+  position:absolute;top:calc(100% + 6px);width:100%;overflow:auto;overscroll-behavior:contain;
+  background:var(--paper);border:1px solid var(--edge);border-radius:14px;padding:5px;
+  box-shadow:0 10px 30px #0b1a4030;
+}
+.vt-picker #vt-choices.vt-up {top:auto;bottom:calc(100% + 6px)}
+#vt-choices>div {display:flex;min-height:44px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:9px;overflow-wrap:anywhere;gap:8px}
+#vt-choices [role=option] {cursor:pointer}
+#vt-choices [data-active],#vt-choices [role=option]:hover {background:var(--hover)}
+#vt-choices [aria-selected=true] {color:var(--focus);font-weight:700}
+#vt-choices [aria-selected=true]::after {content:"✓"}
+.vt-count {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

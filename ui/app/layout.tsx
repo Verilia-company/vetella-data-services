@@ -1,3 +1,5 @@
+import {ChoiceSearch} from "../components/choice-search";
+import "./choice-search.css";
 export const metadata = {
   title: "My workspace · Vetella",
   robots: { index: false },
@@ -14,7 +16,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           }}
         />
       </head>
-      <body>{children}</body>
+      <body><ChoiceSearch/>{children}</body>
     </html>
   );
 }
