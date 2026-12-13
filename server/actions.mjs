@@ -222,9 +222,7 @@ export function perform(state,a,i){
    if(!agreements.every(([key])=>i[key]===policyVersion))
      throw Error('Review and accept the current workspace consent, data handling and privacy policies.');
    member.agreements={version:policyVersion,acceptedAt:new Date().toISOString(),items:agreements.map(([key])=>key)};
-   const task=registerReferral(member,i.ref);
    people().push(member);
-   if(task){syncReferral(member.email,task);return {task};}
    return;
  }
  if(a==='analytics-preference'){
@@ -274,7 +272,9 @@ export function perform(state,a,i){
  switch(a){
  case 'referral-link':return inviteToTask(u.email,i.id);
  case 'start':{
+   const invitation=registerReferral(u,i.id,i.ref);
    const result=beginTask(i.id,i.answers);
+   if(invitation)readLocal('taskInvites',[]).push(invitation);
    syncReferral(u.email,i.id);
    return result;
  }

@@ -1,3 +1,4 @@
+import {canRefer} from "./task-invite.js";
 import {profileMatch,capacity} from "./task-plan.js";
 import {profile} from "./workspace-data.js";
 import { readLocal, progressKey } from "./contributor-state.js";
@@ -64,6 +65,8 @@ export function mobileView({ email, name }) {
             : "Discover";
       return {
         id: t.id,
+        refer:canRefer(t),
+        active,
         chat: active && readLocal("taskDiscussionsEnabled", false),
         title: t.title,
         skill: t.skill || "Annotation",

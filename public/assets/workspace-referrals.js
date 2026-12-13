@@ -32,13 +32,13 @@ export function referralView(admin=false){
     const amounts=grouped.get(row.id)??[];
     return {id:row.id,search:[row.title,row.name,admin?row.referrer:''].join(' '),state:row.status,html:
       '<div class="row-top"><div><h3>'+esc(row.name)+'</h3><p>'+esc(row.title)+(admin?' · '+esc(row.referrer):'')+'</p></div>'+status(row.status)+'</div>'+
-      '<p>'+row.submitted+' submitted · '+row.approved+' approved · Joined '+dateLabel(row.joinedAt)+'</p>'+
+      '<p>'+row.submitted+' submitted · '+row.approved+' approved · Referred '+dateLabel(row.joinedAt)+'</p>'+
       (amounts.length?'<p>Earned '+byTaskCurrency(amounts).map(([currency,group])=>taskMoney(total(group),currency)).join(' · ')+'</p>':'')};
   });
   if(!admin && !rows.length && !rewards.length)return '';
   return referralBalances(rewards)+'<h2>Referral activity</h2>'+listing(rows,{title:'referrals',
     filters:['Signed up','Application pending','Eligible to start','Application declined','Started','Under review','Revision requested','Approved'],
-    emptyTitle:'No referrals yet',emptyText:admin?'New accounts attributed to task links will appear here.':'Share an invite link from a paid task to make your first referral.'})+
+    emptyTitle:'No referrals yet',emptyText:admin?'Task applications and starts from referral links will appear here.':'Share an invite link from an open task to make your first referral.'})+
     '<h2>Reward history</h2>'+rewardList(rewards,admin);
 }
 

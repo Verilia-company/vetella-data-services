@@ -11,7 +11,7 @@ import {
   LockKeyhole,
   MessageCircle,
   Share2,
-  Link2,
+
   ExternalLink,
 } from "lucide-react";
 type Question = {
@@ -45,6 +45,7 @@ export type Detail = {
   application?: { status: string; feedback?: string };
   share: boolean;
   refer: boolean;
+  invited: boolean;
   progress?: { status: string; note: string };
   editable: boolean;
   deliveries: Delivery[];
@@ -170,6 +171,20 @@ function Apply({ task: t }: { task: Detail }) {
     </section>
   );
 }
+export function TaskChoices({id,active,paid,href}:{id:string;active:boolean;paid:boolean;href?:string}){
+  return <div className="grid grid-cols-2 items-center gap-2 text-sm">
+    {href ? <a href={href} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#cdf36b] font-semibold text-[#102142]"><ListChecks size={17}/>{active?"Continue":"Contribute"}</a> :
+      <button type="button" className="button primary" onClick={()=>document.getElementById("task-work")?.scrollIntoView({block:"start"})}><ListChecks size={17}/>{active?"Continue":"Contribute"}</button>}
+    <button type="button" className="flex min-h-11 items-center justify-center gap-2 rounded-xl border font-semibold" data-action={"refer:"+id}><UserPlus size={17}/>Refer</button>
+    <p className="col-span-2 text-xs text-soft">{paid?"Earn 10% per approval on this task.":"Unpaid task · No referral commission."}</p>
+    <label data-referral-link="" className="col-span-2 min-w-0" hidden>
+      Task referral link
+      <input className="block w-full min-w-0 rounded-xl border p-2" type="url" readOnly onFocus={e=>e.target.select()}/>
+    </label>
+    <p className="col-span-2 text-xs text-soft empty:hidden" role="status" data-referral-status=""/>
+  </div>
+}
+
 export function TaskDetail({
   task: t,
   job: j,
@@ -193,6 +208,7 @@ export function TaskDetail({
           {j.due ? " · Target " + j.due : ""}
         </p>
         {j.window && <p>{j.window}</p>}
+        {t.refer && <TaskChoices key={t.id} id={t.id} active={t.active} paid={j.reward!=="Unpaid"}/>}
         {Object.entries(t.specs ?? {}).map(([key, value]) => (
           <p key={key}>
             <strong>{key}</strong> · {value}
@@ -221,6 +237,12 @@ export function TaskDetail({
           <MessageCircle size={18} /> Open chat
         </a>
       )}
+      <div id="task-work" className="scroll-mt-24">
+        {t.invited && <div className="work-row">
+          <p>Applying or starting shares your name and progress on this task with the referrer. Your pay stays the same.</p>
+          <button type="button" className="button outline" data-action={"skip-invite:"+t.id}>Continue without referral</button>
+        </div>}
+      </div>
       {!t.active ? (
         <Apply task={t} />
       ) : (
@@ -305,7 +327,7 @@ export function TaskDetail({
         <section className="work-row">
           <h2>
             <UserPlus size={19} aria-hidden />
-            Invite others
+            Share without referral
           </h2>
           <div className="share-link">
             <button
@@ -324,19 +346,6 @@ export function TaskDetail({
             </label>
             <span data-share-status="" role="status" />
           </div>
-          {t.refer && (
-            <div className="referral-share">
-              <button className="button outline" data-action={"refer:" + t.id}>
-                <Link2 size={16} />
-                Referral link
-              </button>
-              <label data-referral-link="" hidden>
-                Referral link
-                <input type="url" readOnly />
-              </label>
-              <p data-referral-status="" aria-live="polite" />
-            </div>
-          )}
         </section>
       )}
     </div>

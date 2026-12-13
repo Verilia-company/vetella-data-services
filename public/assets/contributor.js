@@ -1,3 +1,4 @@
+import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
 import { workspaceRooms } from "./chat-rooms.js";
 import {
   certificateView,
@@ -152,7 +153,8 @@ function contribution(task, user) {
     active,
     application,
     share: !task.assignee,
-    refer: !task.assignee && task.reward > 0,
+    refer: canRefer(task),
+    invited: !active && !application && !!pendingInvite(email,id),
     progress: taskUpdate(id, email),
     editable: hasWorkSlot(task, email),
     deliveries,
@@ -299,6 +301,10 @@ function render() {
     learner = user.role === "contributor";
   const tabs = admin ? adminTabs : learner ? learnerTabs : clientTabs;
   const { tab, path, record } = workspaceRoute(location, tabs);
+  if(learner && tab==="tasks" && record){
+    const token=new URLSearchParams(location.search).get("ref");
+    if(token && token.length<=2400)rememberInvite(user.email,record,token);
+  }
   if (location.pathname + location.search + location.hash !== path)
     history.replaceState(history.state, "", path);
   const focused = record && openedRecord !== tab + "/" + record;
@@ -430,7 +436,10 @@ app.addEventListener("submit", async (event) => {
   event.preventDefault();
   const fields = new FormData(form);
   const input = Object.fromEntries([...fields].map(([k, v]) => [k, v.trim()]));
-  if (kind === "start") input.answers = formAnswers(form, fields);
+  if (kind === "start") {
+    input.answers = formAnswers(form, fields);
+    input.ref=pendingInvite(getSession().email,input.id);
+  }
   app.inert = true;
   try {
     if (kind === "admin-invite") {
@@ -458,7 +467,7 @@ app.addEventListener("submit", async (event) => {
       openTask = result;
     }
     if (kind === "task-status") openTask = input.task;
-    if (kind === "start") openTask = input.id;
+    if (kind === "start") {rememberInvite(getSession().email,input.id,null);openTask = input.id;}
     if (kind === "screen")
       openTask = form.closest("[data-task-detail]")?.dataset.taskDetail;
     message =
@@ -600,6 +609,11 @@ app.addEventListener("click", async (event) => {
         }
         return;
       }
+      if(a==="skip-invite"){
+        rememberInvite(user.email,id,null);
+        render();
+        return;
+      }
       if (a === "refer") {
         el.disabled = true;
         const feedback = el.parentElement.querySelector(
@@ -640,7 +654,8 @@ app.addEventListener("click", async (event) => {
           user.email,
         )
       ) {
-        const result = await change("start", { id });
+        const result = await change("start", { id,ref:pendingInvite(user.email,id) });
+        rememberInvite(user.email,id,null);
         openTask = id;
         message =
           result === "Pending"

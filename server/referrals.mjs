@@ -1,3 +1,4 @@
+import {canRefer} from '../public/assets/task-invite.js';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID} from 'node:crypto';
 import {readLocal} from '../public/assets/contributor-state.js';
 import {entries,profile,startedTasks,tasks} from '../public/assets/workspace-data.js';
@@ -11,8 +12,7 @@ function linkKey(){
 
 export function inviteToTask(email,taskId){
   const task=tasks().find(row=>row.id===taskId);
-  if(!task || task.status!=='published' || task.assignee || !(task.reward>0))
-    throw Error('Choose a published, paid task open to all contributors.');
+  if(!canRefer(task))throw Error('Choose an available task open to all contributors.');
   const iv=randomBytes(12);
   const cipher=createCipheriv('aes-256-gcm',linkKey(),iv);
   const body=Buffer.concat([cipher.update(JSON.stringify({email,task:task.id,title:task.title}),'utf8'),cipher.final()]);
@@ -21,9 +21,21 @@ export function inviteToTask(email,taskId){
   return {path:'/workspace/tasks?'+query};
 }
 
-export function registerReferral(member,token){
-  if(!token)return;
-  if(member.role!=='contributor')throw Error('Referral links are for new contributors.');
+function taskOrigin(email,id){
+  const saved=readLocal('taskInvites',[]).find(r=>r.email===email && r.task===id);
+  if(saved)return saved;
+  // Honour earlier task-specific commitments without creating new profile associations.
+  const legacy=profile(email)?.referralOrigin;
+  return legacy?.task===id?legacy:null;
+}
+
+export function registerReferral(member,id,token){
+  if(!token || taskOrigin(member.email,id))return;
+  if(startedTasks(member.email).includes(id) ||
+    readLocal('taskEligibility',[]).some(r=>r.email===member.email && r.task===id) ||
+    entries().some(r=>r.email===member.email && r.task===id))return;
+  const task=tasks().find(t=>t.id===id);
+  if(!canRefer(task))throw Error('This task is no longer open for referrals.');
   const key=linkKey();
   let invite;
   try{
@@ -32,16 +44,15 @@ export function registerReferral(member,token){
     const cipher=createDecipheriv('aes-256-gcm',key,bytes.subarray(0,12));
     cipher.setAuthTag(bytes.subarray(12,28));
     invite=JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString());
-    if(!invite.email || !invite.task || invite.email===member.email)throw Error();
+    if(!invite.email || invite.task!==id || invite.email===member.email)throw Error();
   }catch{throw Error('This referral link is invalid. Ask for a new link or continue without it.');}
-  member.referralOrigin={id:randomUUID(),referrer:invite.email,task:invite.task,title:invite.title,
+  return {id:randomUUID(),email:member.email,referrer:invite.email,task:id,title:task.title,
     name:member.name,joinedAt:new Date().toISOString()};
-  return invite.task;
 }
 
 export function syncReferral(email,id){
-  const origin=profile(email)?.referralOrigin;
-  if(!origin || origin.task!==id)return;
+  const origin=taskOrigin(email,id);
+  if(!origin)return;
   const task=tasks().find(item=>item.id===id);
   const work=entries().filter(row=>row.email===email && row.task===id);
   const approved=work.filter(row=>row.status==='Approved').length;
@@ -51,7 +62,8 @@ export function syncReferral(email,id){
     approved?'Approved':startedTasks(email).includes(id)?'Started':
     ({Pending:'Application pending',Approved:'Eligible to start',Declined:'Application declined'})[application?.status]??'Signed up';
   const rows=readLocal('referrals',[]);
-  const summary={...origin,title:task?.title??origin.title,status,submitted:work.length,approved};
+  const {email:privateEmail,...publicFields}=origin;
+  const summary={...publicFields,title:task?.title??origin.title,status,submitted:work.length,approved};
   const previous=rows.findIndex(row=>row.id===origin.id);
   if(previous<0)rows.push(summary);
   else rows[previous]=summary;
@@ -59,7 +71,7 @@ export function syncReferral(email,id){
 
 export function creditReferral(submission){
   if(!submission || submission.status!=='Approved' || !(submission.reward>0))return;
-  const origin=profile(submission.email)?.referralOrigin;
+  const origin=taskOrigin(submission.email,submission.task);
   if(origin?.task!==submission.task)return;
   const rows=readLocal('referralRewards',[]);
   if(rows.some(item=>item.id===submission.id))return;

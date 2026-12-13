@@ -101,7 +101,7 @@ async function resume(){
  if(target.pathname.startsWith('/academy/') && user.role==='client'){
    show('Contributor account required','Courses use a contributor workspace. You are signed in as '+user.email+'.','<a href="/workspace">Open my client workspace</a>'+alternate);return;
  }
- location.replace(referral?referralTarget(target.searchParams.get('item')??''):next);
+ location.replace(next);
 }
 controls.addEventListener('click',async event=>{
  const button=event.target.closest('[data-login],[data-switch],[data-accept],[data-retry]');if(!button)return;
@@ -116,7 +116,7 @@ controls.addEventListener('click',async event=>{
 controls.addEventListener('submit',async event=>{
  if(!event.target.hasAttribute('data-onboard'))return;
  event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]');if(!form.querySelector('[data-basics]').hidden){form.querySelector('[data-next]').click();return;}button.disabled=true;
- try{const input=Object.fromEntries(new FormData(form));if(referral)input.ref=referral;const result=await api('onboard',input);if(result?.task)location.replace(referralTarget(result.task));else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
+ try{const input=Object.fromEntries(new FormData(form));await api('onboard',input);if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
 });
 email.render(joining||referral?'signup':'signin');
 resume().catch(e=>{failure(e);controls.insertAdjacentHTML('beforeend','<button class="alternate" type="button" data-retry>Retry connection</button>');});

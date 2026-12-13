@@ -15,6 +15,7 @@ function portal(){
     ['profile',inviter,inviter,{email:inviter,name:'Inviter',role:'contributor'}],
     ['task',task.id,'',task],
     ['task','other-task','',{...task,id:'other-task',requiresApproval:false,questions:[]}],
+    ['task','unpaid','',{...task,id:'unpaid',reward:0,requiresApproval:false,questions:[]}],
     ['task','private-task','',{...task,id:'private-task',assignee:inviter}]
   ])records.set(row[0]+'\n'+row[1],row);
   return (email,action,input={})=>{
@@ -34,7 +35,7 @@ function portal(){
     });
   };
 }
-test('task referrals survive onboarding and credit only approved referred-task work',t=>{
+test('signup creates no attribution and only approved referred-task work earns credit',t=>{
   const previous=process.env.WORKSPACE_SERVICE_KEY;
   process.env.WORKSPACE_SERVICE_KEY='fixture-only-workspace-key';
   t.after(()=>{if(previous===undefined)delete process.env.WORKSPACE_SERVICE_KEY;else process.env.WORKSPACE_SERVICE_KEY=previous;});
@@ -46,14 +47,16 @@ test('task referrals survive onboarding and credit only approved referred-task w
   assert.ok(!path.includes(inviter));
   const ref=url.searchParams.get('ref');
   const profile={...accepted,name:'Member',role:'contributor',skill:'Speech and transcription',languages:'Luganda',availability:'Open to work',country:'Uganda',region:'Central'};
-  assert.throws(()=>call(member,'onboard',{...profile,ref:'x'+ref}),/invalid/);
-  assert.deepEqual(call(member,'onboard',{...profile,ref}),{task:task.id});
-  assert.equal(view(inviter).referrals[0].status,'Signed up');
+  assert.equal(call(member,'onboard',{...profile,ref}),undefined);
+  assert.equal(view(inviter).referrals.length,0);
+  assert.throws(()=>call(member,'start',{id:task.id,ref:'x'+ref}),/invalid/);
+  assert.throws(()=>call(member,'start',{id:'other-task',ref}),/invalid/);
+  assert.throws(()=>call(inviter,'start',{id:task.id,ref}),/invalid/);
   assert.equal(view(member).referrals.length,0);
   assert.equal(view(member)['vetella-test-profiles'][0].referralOrigin,undefined);
   assert.equal(call(member,'onboard',{...profile,ref}),undefined);
-  assert.equal(view(inviter).referrals.length,1);
-  call(member,'start',{id:task.id,answers:[{question:'Languages?',answer:'Private answer'}]});
+  assert.equal(view(inviter).referrals.length,0);
+  call(member,'start',{id:task.id,ref,answers:[{question:'Languages?',answer:'Private answer'}]});
   assert.equal(view(inviter).referrals[0].status,'Application pending');
   const application=view(admin).taskEligibility[0];
   call(admin,'screen',{id:application.id,key:application.date,decision:'Approved',feedback:'Eligible'});
@@ -88,4 +91,35 @@ test('task referrals survive onboarding and credit only approved referred-task w
   assert.ok(view(inviter).referralRewards.find(row=>row.id===first).paidAt);
   assert.equal(view(admin)['vetella-task-submissions'].find(row=>row.id===first).paidAt,undefined);
   assert.throws(()=>call(admin,'referral-payout',{id:first}),/already paid/);
+});
+
+test('existing contributors can have independent referrers per task, never retroactively',t=>{
+ const previous=process.env.WORKSPACE_SERVICE_KEY;
+ process.env.WORKSPACE_SERVICE_KEY='fixture-only-workspace-key';
+ t.after(()=>{if(previous===undefined)delete process.env.WORKSPACE_SERVICE_KEY;else process.env.WORKSPACE_SERVICE_KEY=previous;});
+ const call=portal(),view=email=>call(email,'snapshot').data,second='second@example.test';
+ for(const email of [member,second])call(email,'onboard',{...accepted,name:'Test',role:'contributor',skill:'Speech and transcription',languages:'Luganda',country:'Uganda'});
+ const link=(email,id)=>new URL(call(email,'referral-link',{id}).path,'https://example.test').searchParams.get('ref');
+ const start=(email,id)=>call(member,'start',{id,ref:link(email,id),answers:[{question:'Languages?',answer:'Luganda'}]});
+ start(inviter,task.id);
+ start(second,task.id);
+ start(second,'other-task');
+ call(member,'start',{id:'unpaid'});
+ start(inviter,'unpaid');
+ assert.equal(view(inviter).referrals.length,1);
+ assert.equal(view(second).referrals.length,1);
+ assert.equal(view(member).taskInvites,undefined);
+ assert.equal(view(second).referrals[0].task,'other-task');
+ call(second,'start',{id:'unpaid',ref:link(inviter,'unpaid')});
+ call(second,'deliver',{task:'unpaid',work:'Volunteer sample'});
+ const free=view(admin)['vetella-task-submissions'].find(r=>r.task==='unpaid');
+ call(admin,'review',{id:free.id,decision:'Approved',feedback:'Good'});
+ assert.equal(view(inviter).referrals.find(r=>r.task==='unpaid').approved,1);
+ assert.equal(view(inviter).referralRewards.length,0);
+ call(member,'deliver',{task:'other-task',work:'Sample'});
+ const submission=view(admin)['vetella-task-submissions'].find(r=>r.task==='other-task');
+ call(admin,'review',{id:submission.id,decision:'Approved',feedback:'Good'});
+ assert.equal(view(second).referralRewards[0].reward,.48);
+ assert.equal(view(inviter).referralRewards.length,0);
+ assert.ok(!JSON.stringify(view(second).referrals).includes(member));
 });

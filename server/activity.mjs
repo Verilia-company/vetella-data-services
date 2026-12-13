@@ -79,7 +79,7 @@ export function report(data,{activity,accounts},days,now=Date.now()){
  'New accounts':accounts.filter(a=>inside(a[1])).length,
  'Contributor sessions':members.reduce((n,u)=>n+(u.sessions||0),0),
  'New contributor profiles':profiles.filter(p=>inside(p.agreements?.acceptedAt)).length,
- 'Referred signups':data.referrals.filter(r=>inside(r.joinedAt)).length,
+ 'Task referrals':data.referrals.filter(r=>inside(r.joinedAt)).length,
  'Certificates issued':data.courseCertificates.filter(c=>inside(c.date)).length,
  'Approvals':approved.length,
  'Revision requests':revisions.length,

@@ -74,6 +74,7 @@ import { Button } from "../../components/button";
 import { flushSync } from "react-dom";
 import {
   TaskDetail,
+  TaskChoices,
   Profile,
   type Detail,
 } from "../../components/workspace-forms";
@@ -337,6 +338,8 @@ function ThemeSwitch() {
 }
 
 type Job = {
+  active:boolean;
+  refer:boolean;
   chat: boolean;
   id: string;
   title: string;
@@ -422,10 +425,8 @@ function JobCard({ job: j }: { job: Job }) {
         ? Images
         : Layers;
   return (
-    <a
-      href={taskUrl(j)}
-      className={surface + " block p-4 hover:bg-blue-400/10"}
-    >
+    <article className={surface + " min-w-0 p-4"}>
+    <a href={taskUrl(j)} className="block">
       <div className="flex items-center gap-3">
         <TopicArt topic={j.skill} icon={Icon} size={48} />
         <div className="min-w-0 flex-1">
@@ -462,6 +463,8 @@ function JobCard({ job: j }: { job: Job }) {
         </p>
       )}
     </a>
+    {j.refer && <div className="mt-4"><TaskChoices key={j.id} id={j.id} active={j.active} paid={j.reward!=="Unpaid"} href={taskUrl(j)}/></div>}
+    </article>
   );
 }
 
@@ -698,16 +701,16 @@ function Dashboard({ data }: { data: Data }) {
         {section === "referrals" && role === "contributor" && (
           <section className="mb-5 rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 text-white">
             <UserPlus size={26} aria-hidden />
-            <h2 className="mt-4 text-2xl font-bold">Invite a contributor</h2>
+            <h2 className="mt-4 text-2xl font-bold">Refer someone to a task</h2>
             <p className="mt-2 text-sm">
               Earn <strong className="text-[#cdf36b]">10%</strong> of each
-              reward they earn on the task you share.
+              approved reward on the shared task only. New and existing contributors can join.
             </p>
             <a
               className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#cdf36b] px-4 text-sm font-semibold text-[#102142]"
               href="/workspace/tasks"
             >
-              Find a paid task <ChevronRight size={18} />
+              Find a task <ChevronRight size={18} />
             </a>
           </section>
         )}
@@ -716,7 +719,7 @@ function Dashboard({ data }: { data: Data }) {
             <h2 className="text-lg font-semibold">No referrals yet</h2>
             <div className="mt-4 flex gap-3 text-sm text-soft">
               <Link2 className="shrink-0 text-lime" size={20} />
-              Share the task’s referral link with a new contributor.
+              Choose Refer on a task. Activity appears when someone applies or starts.
             </div>
             <div className="mt-4 flex gap-3 text-sm text-soft">
               <Coins className="shrink-0 text-lime" size={20} />
