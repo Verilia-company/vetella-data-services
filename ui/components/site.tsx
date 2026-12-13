@@ -52,7 +52,7 @@ export function meta(id: string) {
   return {
     title,
     description,
-    alternates: { canonical },
+    alternates: id === "certificate" ? undefined : { canonical },
     robots: {
       index: !(
         review ||
@@ -70,7 +70,7 @@ export function meta(id: string) {
     openGraph: {
       title,
       description,
-      url: canonical,
+      url: id === "certificate" ? undefined : canonical,
       images: ["https://vetelladata.com/assets/workspace-512.png"],
     },
     twitter: {

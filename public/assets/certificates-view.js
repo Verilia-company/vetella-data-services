@@ -4,7 +4,7 @@ import {getSession,progressKey,readLocal} from './contributor-state.js';
 import {certificateArt,certificateDate,downloadCertificate} from './certificate-art.js';
 import {api} from './workspace-cloud.js';
 import {action,empty,esc,link} from './workspace-ui.js';
-import {shareButton} from './share-link.js';
+import {certificateShare,bindCopy} from './certificate-share.js';
 
 export const myCertificates=()=>readLocal('courseCertificates',[]);
 export function certificateView(){
@@ -20,7 +20,7 @@ export function certificateView(){
   const cards=records.map(record=>'<article class="work-row" data-record-id="'+esc(record.id)+'"><h3>'+esc(record.title)+'</h3>'+
     '<p>Issued '+certificateDate(record.date)+'</p><details><summary>View certificate</summary>'+certificateArt(record)+'</details>'+
     '<div class="work-row-actions">'+action('download-certificate:'+record.id,'Download PDF')+
-    action('share-certificate:'+record.id,'Create share link')+'</div>'+
+    action('share-certificate:'+record.id,'Share certificate')+'</div>'+
     '<div data-certificate-share></div></article>');
   const claims=available.map(course=>'<article class="work-row"><h3>'+esc(course.title)+'</h3>'+
     action('claim-certificate:'+course.id,'Get certificate','primary')+'</article>');
@@ -31,8 +31,9 @@ export async function showCertificateShare(record,target){
   const {proof}=await api('share-certificate',{id:record.course});
   const path='/certificate?'+new URLSearchParams({proof});
   target.innerHTML='<p>Anyone with this link can see the recipient’s name, course and issue date.</p>'+
-    '<div class="work-row-actions">'+shareButton('certificate',record.title,path)+
+    certificateShare(record,path)+'<div class="work-row-actions">'+
     '<a class="button outline" target="_blank" rel="noopener" href="'+esc(path)+'">Open verification link</a></div>';
-  target.querySelector('button')?.focus();
+  bindCopy(target,path);
+  target.querySelector('a')?.focus();
 }
 export {downloadCertificate};
