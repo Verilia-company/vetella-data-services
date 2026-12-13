@@ -8,7 +8,13 @@ const key = 'vetella-curriculum-v1';
 export const categories = ['Foundations','Collection','Annotation','Evaluation','Quality'];
 let editions;
 export const revisions = () => editions ?? readLocal(key,{});
-export async function refreshEditions(editing=false) {
+export async function refreshEditions(editing=false,session) {
+  if(editing){
+    const {api}=await import('./workspace-cloud.js');
+    const result=await api('studio-read',{},session);
+    if(result.access==='admin')editions=result.editions;
+    return result.access;
+  }
   const {rpc}=await import('./studio-cloud.js');
   editions=await rpc('studio_editions',{editing},!editing);
 }

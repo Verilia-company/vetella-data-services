@@ -68,34 +68,6 @@ if (catalogView) {
     }
     summary.textContent = done + ' courses completed · ' + started + ' in progress';
   }
-  const filters = catalogView.querySelectorAll('[data-academy-filter]');
-  const search = document.querySelector('#academy-search');
-  const access = document.querySelector('#academy-access');
-  const clear = document.querySelector('#academy-clear-filters');
-  const filterKey=['academy-filters',getSession()?.email||'guest'];
-  const filtersSaved=readDraft(filterKey);
-  let category = filtersSaved?.category||'All';
-  if(filtersSaved){search.value=filtersSaved.term;access.value=filtersSaved.access;}
-  function filterCourses() {
-    writeDraft(filterKey,{term:search.value,access:access.value,category});
-    const term=search.value.trim().toLowerCase();
-    let total=0;
-    for(const card of cards) {
-      const meta=catalogue[card.dataset.courseCard];
-      const matches=(!term || [meta.title,meta.summary,meta.category].join(' ').toLowerCase().includes(term)) &&
-        (category==='All'||meta.category===category) && (!access.value||card.dataset.access===access.value);
-      card.hidden=!matches;
-      if(matches)total++;
-    }
-    clear.hidden=!term && !access.value && category==='All';
-    document.querySelector('#academy-filter-status').textContent=total?total+' courses shown':'No courses match these filters.';
-    filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.academyFilter===category)));
-  }
-  filters.forEach(button=>button.addEventListener('click',()=>{category=button.dataset.academyFilter;filterCourses();}));
-  search.addEventListener('input',filterCourses);
-  access.addEventListener('change',filterCourses);
-  clear.addEventListener('click',()=>{category='All';access.value='';search.value='';filterCourses();search.focus();});
-  filterCourses();
   document.querySelector('#academy-export').addEventListener('click',()=>{
     download('vetella-academy-progress.json',JSON.stringify({version:1,records},null,2),'application/json');
     status.textContent='Progress backup prepared.';

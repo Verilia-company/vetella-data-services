@@ -1,38 +1,104 @@
+import {readAcademy,reconnect} from './academy-load.js';
+import {api,workspaceSnapshot} from './workspace-cloud.js';
 import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {mountPromotion} from './promotions.js';
 import {offer,incoming,enableOffers,redemption,available} from './course-offer.js';
 import {pointValue,coursePoints} from './learning-points.js';
 import {enableSharing,shareButton} from './share-link.js';
 import {authPath,currentPage} from './auth-route.js';
-import {api,refreshWorkspace} from './workspace-cloud.js';
 import {courses, owns, money, orders, suspended} from './commerce.js';
-import {getSession} from './contributor-state.js';
-import {refreshEditions,revisions,metaFor} from './curriculum.js';
+import {hydrate,getSession} from './contributor-state.js';
+import {catalogIndex,refreshEditions,revisions,metaFor} from './curriculum.js';
 import {coursePage,coursePath,esc} from './course-view.mjs';
 
 const params=new URLSearchParams(location.search);
 const host=document.querySelector('#course-host');
 const staticRoot=document.querySelector('[data-academy-course]');
 const id=host?(host.dataset.course||params.get('course')):staticRoot?.dataset.academyCourse;
-let initialCourse;
-try {
-  const view=await refreshWorkspace(undefined,id && params.get('preview')!=='draft'?{course:id}:{});
-  initialCourse=view.course;
-} catch(e){
-  const target=document.querySelector('main');target.textContent='The academy could not connect. Refresh to retry.';throw e;
+// Search the public catalogue immediately, even during a cold start.
+function setupFilters(catalogView){
+  if(!catalogView)return ()=>{};
+  let catalogue=catalogIndex();
+  catalogView.querySelector('#academy-summary').closest('section').hidden=true;
+  const filters = catalogView.querySelectorAll('[data-academy-filter]');
+  const search = document.querySelector('#academy-search');
+  const access = document.querySelector('#academy-access');
+  const clear = document.querySelector('#academy-clear-filters');
+  access.disabled=true;
+  let filterKey;
+  let category='All',changed=false;
+  function filterCourses() {
+    changed=true;
+    if(filterKey)writeDraft(filterKey,{term:search.value,access:access.value,category});
+    const term=search.value.trim().toLowerCase();
+    let total=0;
+    for(const card of catalogView.querySelectorAll('[data-course-card]')) {
+      const meta=catalogue[card.dataset.courseCard];
+      if(!meta)continue;
+      const matches=(!term || [meta.title,meta.summary,meta.category].join(' ').toLowerCase().includes(term)) &&
+        (category==='All'||meta.category===category) && (!access.value||card.dataset.access===access.value);
+      card.hidden=!matches;
+      if(matches)total++;
+    }
+    clear.hidden=!term && !access.value && category==='All';
+    document.querySelector('#academy-filter-status').textContent=total?total+' courses shown':'No courses match these filters.';
+    filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.academyFilter===category)));
+  }
+  filters.forEach(button=>button.addEventListener('click',()=>{category=button.dataset.academyFilter;filterCourses();}));
+  search.addEventListener('input',filterCourses);
+  access.addEventListener('change',filterCourses);
+  clear.addEventListener('click',()=>{category='All';access.value='';search.value='';filterCourses();search.focus();});
+  return online=>{
+    catalogue=catalogIndex();
+    access.disabled=!online;
+    catalogView.querySelector('#academy-summary').closest('section').hidden=!online;
+    filterKey=['academy-filters',getSession()?.email||'guest'];
+    const saved=readDraft(filterKey);
+    if(!changed && saved){
+      search.value=saved.term;category=saved.category;
+      if(online)access.value=saved.access;
+    }
+    if(!online)filterKey=null;
+    filterCourses();
+  };
 }
+const catalogView=document.querySelector('[data-academy-catalog]');
+const syncFilters=setupFilters(catalogView);
+const root=host??staticRoot;
+function unavailable(){
+  if(catalogView){
+    syncFilters(false);
+    const banner=document.createElement('div');
+    banner.className='wrap actions';
+    catalogView.querySelector('.page-hero').after(banner);
+    reconnect(banner,'You can still browse courses. Reconnect for prices and saved progress.');
+    return;
+  }
+  const item=Object.hasOwn(catalogIndex(),id)?catalogIndex()[id]:null;
+  const panel=document.createElement('section');
+  panel.className='enrol-panel';
+  panel.innerHTML='<a href="/academy">← All courses</a><h1>'+esc(item?.title||'Vetella Academy')+'</h1>'+
+    (item?'<p>'+esc(item.summary)+'</p><p>'+item.lessons+' lessons · '+item.minutes+' min</p>':'');
+  reconnect(panel,'Reconnect to open this course.');
+  (root?.isConnected?root:document.querySelector('main')).replaceChildren(panel);
+}
+async function openAcademy(){
+const preview=params.get('preview')==='draft';
+const view=await readAcademy(()=>workspaceSnapshot(undefined,id && !preview?{course:id}:{}));
+hydrate(view);
+const initialCourse=view.course;
 const user=getSession();
-
 let verifiedPreview=false;
-if(params.get('preview')==='draft' && user?.role==='admin') {
-  await refreshEditions(true);verifiedPreview=true;
+if(preview && user?.role==='admin'){
+  const access=await readAcademy(()=>refreshEditions(true));
+  if(access!=='admin')throw Error('Preview unavailable');
+  verifiedPreview=true;
 }
 const authored=revisions();
 const admin=user?.role==='admin';
 const draft=verifiedPreview && params.get('preview')==='draft' && authored[id]?.draft;
 const catalog=courses(Boolean(draft));
 const course=catalog.find(c=>c.id===id);
-const root=host??staticRoot;
 const signInUrl=authPath(currentPage());
 enableSharing(document);
 const invite=params.get('invite');
@@ -158,6 +224,7 @@ async function start() {
   }
   if(!root) {
     catalogueCards();
+    syncFilters(true);
     const hero=document.querySelector('[data-academy-catalog] .page-hero');
     if(hero){
       const slot=document.createElement('div');
@@ -167,7 +234,7 @@ async function start() {
     const canRead=draft || course && !course.draftOnly && !user?.paused && !suspended(user?.email) &&
       (admin || owns(user?.email,id) || course.published && !course.price);
     if(!canRead) {checkout();return;}
-    const doc=draft || initialCourse || await api('document',{id});
+    const doc=draft || initialCourse || await readAcademy(()=>api('document',{id}));
     if(doc) {
       const shell=document.createElement('div');
       shell.innerHTML=coursePage(doc);
@@ -190,10 +257,9 @@ async function start() {
   await import('./academy.js');
   if(location.hash && root) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 }
-start().catch(()=>{
-  const target=root?.isConnected?root:document.querySelector('main');
-  target.innerHTML='<section class="enrol-panel"><h1>Course could not load</h1><p>Refresh to try again.</p><a href="/academy">Back to courses</a></section>';
-});
+await start();
+}
+openAcademy().catch(unavailable);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 window.addEventListener('storage',e=>{
   if(['vetella-curriculum-v1','vetella-course-settings','vetella-course-orders','vetella-paused-users'].includes(e.key)) location.reload();

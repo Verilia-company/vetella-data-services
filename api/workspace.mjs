@@ -71,6 +71,10 @@ export default async function handler(req,res){
      recordActivity(database,token,state,'course promotion '+event,{placement:slot,course:id});
    return res.status(200).json({ok:true});
  }
+ if(body.action==='studio-read'){
+   const state=stateFor(await database('workspace_load',token,{}));
+   return res.status(200).json(perform(state,'studio-read',{}));
+ }
  if(body.action==='snapshot'){
    const load=await database('workspace_load',token,{});
    const state=stateFor(load);

@@ -1,12 +1,24 @@
 import {bindDraft,clearFormDraft} from "./tab-drafts.js";
 import {authPath,currentPage} from './auth-route.js';
 import {signOut} from './workspace-cloud.js';
+import {refreshEditions} from './curriculum.js';
+import {readAcademy} from './academy-load.js';
 import {auth,rpc} from './studio-cloud.js';
 import {esc} from './course-view.mjs';
 export async function enterStudio(app) {
-  const session=await auth.getSession();
-  if(session.error) throw Error(session.error.message || 'Sign-in service unavailable. Refresh to retry.');
-  if(session.data?.user && await rpc('studio_access')==='admin')return session.data.user.id||session.data.user.email;
+  const session=await readAcademy(async()=>{
+    const result=await auth.getSession();
+    if(result.error&&result.error.status!==401)throw Error('Session unavailable');
+    return result;
+  });
+  if(session.data?.user){
+    const access=await readAcademy(()=>refreshEditions(true,session));
+    if(access==='admin')return session.data.user.id||session.data.user.email;
+    if(access==='switch'){
+      app.innerHTML='<h1>Course Studio</h1><p>Switch to your administrator workspace to manage courses.</p><a class="button primary" href="/workspace/more">Switch workspace</a>';
+      return false;
+    }
+  }
   location.replace(authPath(currentPage()));return false;
 }
 

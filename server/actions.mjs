@@ -216,6 +216,10 @@ function onboardMember(u,i){
 }
 export function perform(state,a,i){
  const u=state.user;
+ if(a==='studio-read'){
+   if(u?.role!=='admin'||u.paused)return {access:u?.canSwitch?'switch':'signin'};
+   return {access:'admin',editions:state.data['vetella-curriculum-v1']};
+ }
  if(a==='snapshot'){
    const view=snapshot(state);
    // Only include a lesson through the normal document authorisation and redaction path.

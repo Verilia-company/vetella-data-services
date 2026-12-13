@@ -118,6 +118,7 @@ export const signIn = disabled;
 export const signOut = () => location.replace("/auth");
 export const change = disabled;
 export async function api(action, input = {}) {
+  if(action==="studio-read")return {access:"admin",editions:{}};
   if (["document", "editor-document"].includes(action)) {
     const docs = await (await fetch("/assets/example-courses.json")).json();
     return docs[input.id];

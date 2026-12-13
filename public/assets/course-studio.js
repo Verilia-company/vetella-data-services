@@ -1,6 +1,7 @@
 import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {enterStudio,management} from './studio-access.js';
-import {catalogIndex,refreshEditions,saveSharedDocument} from './curriculum.js';
+import {readAcademy,reconnect} from './academy-load.js';
+import {catalogIndex,saveSharedDocument} from './curriculum.js';
 import {courseAssessments} from './course-assessments.mjs';
 import {mediaLink} from './media-sources.mjs';
 function earlierEdition(id){
@@ -343,7 +344,6 @@ async function start() {
   const id=new URLSearchParams(location.search).get('course');
   const owner=await enterStudio(app);if(!owner)return;
   draftKey=['studio',owner,id||'new'];
-  await refreshEditions(true);
   if(!id && !new URLSearchParams(location.search).has('new')) {
     management(app,catalogIndex(true),owner);
     return;
@@ -352,7 +352,7 @@ async function start() {
     const legacy=earlierEdition(id);
     if(!revisions()[id] && id.startsWith('studio-') && (legacy?.draft || legacy?.live)){
       doc=legacy.draft??legacy.live;dirty=true;
-    } else ({doc,version}=await loadEditor(id));
+    } else ({doc,version}=await readAcademy(()=>loadEditor(id)));
   }
   else {doc=newCourse(); dirty=true;}
   const saved=readDraft(draftKey);
@@ -362,4 +362,7 @@ async function start() {
   render();
   if(saved?.doc && saved.version!==version)showMessage('A newer course version was saved. Your old changes were not applied.');
 }
-start().catch(err=>{app.textContent=err.message;});
+start().catch(()=>{
+  app.innerHTML='<h1>Course Studio</h1><a href="/workspace/courses">Back to courses</a>';
+  reconnect(app,'We couldn’t open the editor. Reconnect and try again.');
+});
