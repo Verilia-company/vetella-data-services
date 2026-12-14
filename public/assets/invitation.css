@@ -1,0 +1,37 @@
+body #main section.page-hero.invitation{background:radial-gradient(ellipse at 75% 80%,#244ec2,transparent 62%),#0b1d4c!important;color:white;padding:0;overflow:hidden;text-align:left}
+.invite-grid,.invite-detail{width:min(1152px,90%);margin:auto;padding:clamp(36px,6vw,84px) 0}
+.invite-grid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:5%}
+.invitation .invite-copy h1{font-size:clamp(42px,5vw,72px);color:white;line-height:1.01;letter-spacing:-.053em;margin:22px 0;text-wrap:balance}
+.invite-copy h1 em{color:#d1fb69;font-style:normal}
+.invitation .invite-copy p{font-size:clamp(17px,1.5vw,21px);line-height:1.5;color:#e2ebff;margin:0}
+.invite-brand,.invite-actions,.invite-actions a,.invite-actions button,.invite-picture div,.invite-steps a{display:flex;align-items:center;gap:10px;font-weight:700}
+.invite-brand{text-transform:uppercase;letter-spacing:.14em;font-size:13px;color:#d1fb69}
+.invite-actions{margin:26px 0 14px;flex-wrap:wrap}
+.invitation .invite-actions a,.invite-detail .invite-steps a,.invite-actions button{border-radius:14px;background:#d1fb69;color:#07183a;text-decoration:none;padding:0 19px;min-height:52px;font-size:16px;width:fit-content;cursor:pointer}
+.invite-actions a:hover,.invite-steps a:hover{background:white}
+.invitation .invite-login,.invite-actions button{color:#fff;font-size:15px}
+.invite-actions button{background:#ffffff12;border:1px solid #ffffff55}
+.invite-share span:not(:empty){display:block;margin-top:4px;font-size:14px}
+.invite-picture{position:relative}
+.invite-picture img{display:block;width:100%;border-radius:32px 32px 96px 32px;aspect-ratio:1.23;object-fit:cover}
+.invite-picture div{position:absolute;bottom:7%;left:-4%;background:white;color:#0b1d4c;padding:10px 16px;border-radius:15px;box-shadow:0 10px 26px #08123342;font-size:14px}
+.invite-picture svg{background:#d1fb69;border-radius:50%;padding:4px;width:26px;height:26px}
+.invite-roles{display:grid;gap:30px;grid-template-columns:repeat(3,1fr);margin:36px 0}
+.invite-roles h3{margin:12px 0 6px}
+.invite-roles p{margin:0}
+.invite-roles svg{color:#4971ee}
+.invite-steps{border-radius:24px;background:#102859;color:white;padding:clamp(22px,4vw,50px)}
+.invite-steps h2{color:white}
+.invite-steps ol{padding-left:22px;margin:22px 0}
+.invite-steps li{margin:12px 0}
+#academy-search{scroll-margin-top:180px}
+.academy-cover{background:linear-gradient(0deg,#081946cc,transparent 65%),url('/assets/academy-hero.webp') center 38%/cover;display:flex;align-items:end;height:clamp(150px,25vw,265px);padding:20px;margin:18px 0;border-radius:18px;color:#fff;font-size:22px;font-weight:700}
+@media(max-width:760px){
+.invite-grid,.invite-roles{grid-template-columns:1fr;gap:24px}
+.invite-grid{padding:30px 0 22px}
+.invitation .invite-copy h1{font-size:clamp(34px,10.5vw,52px);margin:15px 0}
+.invite-picture img{aspect-ratio:1.82;object-position:center 35%;border-radius:20px 20px 55px 20px}
+.invite-picture div{left:4%;font-size:12px;padding:6px 10px}
+.invitation .invite-actions a,.invite-actions button{font-size:14px;gap:7px;min-height:48px;padding:0 11px}
+.invite-actions{margin:20px 0 12px;gap:8px}
+}

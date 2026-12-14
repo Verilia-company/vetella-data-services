@@ -121,11 +121,11 @@ function checkout() {
   }
   const summary=course.summary??'';
   let currentQuote={amount:course.price,code:''};
-  root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><p class="eyebrow">'+esc(course.category)+'</p>'+
+  root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><div class="academy-cover"><span>Vetella Academy</span></div><p class="eyebrow">'+esc(course.category)+'</p>'+
     '<h1>'+esc(course.title)+'</h1><p>'+esc(summary)+'</p><dl class="enrol-facts"><div><dt>Lessons</dt><dd>'+course.lessons+'</dd></div>'+
     '<div><dt>Video sessions</dt><dd>'+course.videos+'</dd></div><div><dt>Study time</dt><dd>'+course.minutes+' min</dd></div></dl>'+
     '<div class="enrol-price"><span>One-time course access</span><strong>'+money(course.price)+'</strong></div>'+
-    '<p>Includes written lessons, the practical assignment and all course assessments.</p>'+
+    '<p>Practise with a hands-on assignment. Complete the lessons and pass the assessments to earn a shareable certificate.</p>'+
     incoming(course,invite)+offer(course)+
     (user?.role==='contributor'?redemption(course.price)+'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><div data-payment><form>'+phoneField+'<button type="submit" class="button primary" data-buy>Pay with Mobile Money</button></form></div>':
       (user?.role==='client'?'<p>Course purchases use a contributor account.</p><a class="button primary" href="'+signInUrl+'">Switch workspace account</a>':'<a class="button primary" href="'+signInUrl+'">Sign in to enrol</a>'))+

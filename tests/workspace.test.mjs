@@ -439,3 +439,16 @@ test('course snapshots avoid a second fetch while enforcing enrolment and answer
  assert.equal(run(guest,'snapshot',{course:'missing'}).course,undefined);
  assert.equal(run(fixture(m,'contributor',[],{paused:true}),'snapshot',{course:'foundations'}).course,undefined);
 });
+
+test('learner catalogue shares admin visuals while limiting actions and unpublished courses',async()=>{
+ const {learnerCourses}=await import('../public/assets/operations.js');
+ const s=fixture(m,'contributor');
+ s.data['vetella-course-settings']={foundations:{published:false}};
+ const html=withState(s,()=>learnerCourses({email:m}));
+ assert.match(html,/class="course-heading"/);
+ assert.match(html,/class="course-resources"/);
+ assert.match(html,/Enrol now/);
+ assert.match(html,/Start course/);
+ assert.match(html,/data-course-invite/);
+ assert.doesNotMatch(html,/AI Data Services Foundations|Pricing and visibility|Edit curriculum|data-form="course"|Create course/);
+});

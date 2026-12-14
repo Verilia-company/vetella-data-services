@@ -16,7 +16,14 @@ async function prepare() {
   const session = await workspaceSession(auth);
   if (session.error && session.error.status !== 401)
     throw Error("Session unavailable");
-  if (session.error || !session.data?.user) return null;
+  if (session.error || !session.data?.user) {
+    const landing=location.pathname==='/workspace/learning'?'/academy':location.pathname==='/workspace'?'/contributors':null;
+    if(landing && !location.search && !location.hash){
+      location.replace(landing);
+      return 'redirecting';
+    }
+    return null;
+  }
   const view = await refreshWorkspace(session,{openWorkspace:true});
   if (
     !view.user ||

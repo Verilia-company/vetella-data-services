@@ -831,3 +831,16 @@ p {
 .workspace-content label.staff-toggle input {flex:none;margin:0;accent-color:#2251bd;}
 .workspace-content label.button:has(input[type=file]) {display:inline-flex;align-items:center;margin:0;}
 .workspace-content label.button input[hidden] {display:none;}
+.invite-share button,.share-academy summary{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600;cursor:pointer}
+.invite-share svg,.share-academy summary{color:var(--accent)}
+.invite-share input{max-width:100%}
+.share-academy{display:flex;align-items:start;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;margin-bottom:10px}
+.share-academy details[open]{width:100%}
+.workspace-content .learner-actions,.learn-progress{display:flex;align-items:center;gap:10px}
+.workspace-content .learner-actions>a,.learn-progress progress{flex:1;min-width:0}
+.learn-progress{font-size:13px;font-weight:700;accent-color:var(--accent)}
+.workspace-content .learn-offer{display:grid;font-size:13px;gap:4px;padding:12px 0;border-top:1px solid var(--line)}
+.workspace-content .learn-offer strong{display:flex;align-items:center;gap:7px}
+.workspace-content .learn-offer :is(button,a,svg){color:var(--accent);font-weight:700;text-align:left}
+.workspace-content .learn-offer button{min-height:42px;cursor:pointer}
+.workspace-content .learn-offer input{min-width:0;width:100%}

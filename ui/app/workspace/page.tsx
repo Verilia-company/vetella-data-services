@@ -1,4 +1,5 @@
 "use client";
+import {ShareInvite} from "../../components/share-invite";
 import {WorkspaceSwitch,StaffProfile,type StaffControls} from "../../components/staff-profile";
 import {LearningWallet,type WalletView} from "../../components/learning-wallet";
 import {ChartColumn} from "lucide-react";
@@ -739,6 +740,10 @@ function Dashboard({ data }: { data: Data }) {
         )}
         {role==="admin" && section==="analytics" && data.analytics && <Analytics load={data.analytics}/>}
         {section!=="overview" && section!=="community" && data.promotion && <div ref={data.promotion} className="empty:hidden" />}
+        {(section==="learning"||section==="courses")&&<div className="share-academy">
+          <ShareInvite academy label="Share Academy"/>
+          {section==="learning"&&data.learningWallet&&<details><summary>Learning points</summary><LearningWallet wallet={data.learningWallet}/></details>}
+        </div>}
         <div className="workspace-content empty:hidden">
           {detail && selectedJob && (
             <TaskDetail task={detail} job={selectedJob} />
@@ -960,35 +965,7 @@ function Dashboard({ data }: { data: Data }) {
             </div>
           </>
         )}
-        {tab==="Learn"&&data.learningWallet&&<LearningWallet wallet={data.learningWallet}/>}
-        {tab === "Learn" && (
-          <div className="mb-5 flex flex-wrap gap-3">
-            <Button asChild className="h-11 rounded-xl">
-              <a href="/academy">
-                <BookOpen />
-                Browse courses
-              </a>
-            </Button>
-            <Button
-              asChild
-              className="h-11 rounded-xl bg-panel text-inherit hover:bg-blue-400/15"
-            >
-              <a href={path("certificates")}>
-                <Award />
-                Certificates
-              </a>
-            </Button>
-          </div>
-        )}
-        {tab === "Learn" && !learning.length && (
-          <div className="flex items-center gap-3 text-soft">
-            <TopicArt topic="courses" />
-            Choose your first course to track your progress here.
-          </div>
-        )}
-        {(tab === "Learn"
-          ? learning
-          : tab === "Home" && course
+        {(tab === "Home" && course
             ? [course]
             : []
         ).map((c) => (
@@ -1025,6 +1002,7 @@ function Dashboard({ data }: { data: Data }) {
           )}
         {section === "more" && (
           <div className={surface + " divide-y divide-white/10 px-4"}>
+            <ShareInvite label="Invite a contributor"/>
             {data.staff && <div className="workspace-content"><WorkspaceSwitch staff={data.staff} name={name} email={data.email} admin={role==="admin"}/></div>}
             {data.tracking && <Preference option={data.tracking}/>}
             {Object.entries(tabs)

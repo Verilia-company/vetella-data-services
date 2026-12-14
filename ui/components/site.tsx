@@ -1,3 +1,5 @@
+import {invitations} from "../../public/assets/invitations.js";
+import {InviteHero,Contribute} from "./invite-hero";
 import {coursePreview} from '../../public/assets/course-preview.js';
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -41,7 +43,7 @@ function read(id: string) {
 const review = process.env.NEXT_PUBLIC_REVIEW === "yes";
 export function meta(id: string) {
   const html = read(id);
-  const card=coursePreview(id);
+  const card=id==="contributors"||id==="academy"?invitations[id]:coursePreview(id);
   const socialImage=card ? {
     url:"https://vetelladata.com"+card.image,width:1200,height:1200,type:"image/jpeg",alt:card.alt
   } : "https://vetelladata.com/assets/workspace-512.png";
@@ -74,7 +76,7 @@ export function meta(id: string) {
     },
     openGraph: {
       title:card?.headline||title,
-      ...(card?{type:"website" as const,siteName:"Vetella Academy"}:{}),
+      ...(card?{type:"website" as const,siteName:id==="contributors"?"Vetella":"Vetella Academy"}:{}),
       description,
       url: id === "certificate" ? undefined : canonical,
       images: [socialImage],
@@ -180,6 +182,8 @@ export function Site({ id }: { id: string }) {
     replace(node) {
       if (!(node instanceof Element)) return;
       const cls = node.attribs.class || "";
+      if(id==="contributors"&&node.name==="main") return <Contribute/>;
+      if(id==="academy"&&cls==="page-hero") return <InviteHero academy/>;
       if (
         node.name === "script" ||
         cls === "skip" ||
@@ -300,6 +304,7 @@ export function Site({ id }: { id: string }) {
         <link key={s} rel="stylesheet" href={s} precedence="default" />
       ))}
       <link rel="stylesheet" href="/assets/public-ui.css" precedence="last" />
+      <link rel="stylesheet" href="/assets/invitation.css" precedence="last" />
       {
         <>
           <a className="skip" href="#main">

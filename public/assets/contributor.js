@@ -1,3 +1,4 @@
+import {enableOffers} from './course-offer.js';
 import {watchWorkspaceForms,clearFormDraft,readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {mountPromotion} from './promotions.js';
 import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
@@ -43,7 +44,7 @@ import { courses, orders, money, owns } from "./commerce.js";
 import { coursePath } from "./course-view.mjs";
 
 import {
-  operations,
+  operations, learnerCourses,
   receipts,
   reviewCards,
   earnings,
@@ -76,6 +77,7 @@ import {
 const app = document.querySelector("#contributor-app");
 enableQuestionEditor(app);
 enableSharing(app);
+enableOffers();
 const adminTabs = {
   analytics:"Analytics",
   overview: "Overview",
@@ -282,6 +284,7 @@ function panel(user, tab, admin) {
       : operations(adminTabs[tab], tasks());
   const mine = entries().filter((row) => row.email === user.email);
   if (tab === "submissions") return reviewCards(mine);
+  if (tab === "learning") return learnerCourses(user);
   if (tab === "certificates") return certificateView();
   if (tab === "earnings")
     return (

@@ -6,9 +6,12 @@ import {financialSummary} from './task-operations.js';
 import {readiness,trainingRequirements,taskRequirements} from './task-readiness.js';
 import {projects} from './projects.js';
 import {assessments} from './competency.js';
-import {courses,orders,money,suspended} from './commerce.js';
+import {courses,orders,money,suspended,owns} from './commerce.js';
 import {coursePath} from './course-view.mjs';
-import {readLocal} from './contributor-state.js';
+import {learningPath,alignedProgress} from './course-progress.js';
+import {offer} from './course-offer.js';
+import {shareButton} from './share-link.js';
+import {readLocal,progressKey} from './contributor-state.js';
 import {revisions} from './curriculum.js';
 import {people,entries,tasks,discounts,skillTypes,profile,payoutTotals,taskCurrencyLocked} from './workspace-data.js';
 import {tabPath,esc,hidden,submit,action,link,field,area,select,status,empty,dateLabel,metric,listing} from './workspace-ui.js';
@@ -38,16 +41,36 @@ export function reviewCards(rows,admin=false) {
       (admin && s.status==='Submitted'?'<details><summary>Review work</summary><form data-form="review">'+hidden('id',s.id)+select('decision','Decision',[['Approved','Approve work'],['Revision requested','Request revision']])+area('feedback','Feedback for the contributor','',2000)+submit('Save decision')+'</form></details>':'')};
   }),{title:'submissions',filters:['Submitted','Revision requested','Approved'],emptyTitle:'No submissions yet',emptyText:admin?'Submitted tasks will enter this review queue.':'Start a task and submit your work to receive feedback.'});
 }
-function courseManagement() {
-  const editions=revisions();
-  const items=courses(true).map(c=>{
-    const state=c.draftOnly || !c.published?'Draft':'Published';
+export function learnerCourses(user){
+  return courseManagement(user);
+}
+function courseManagement(learner=null) {
+  const editions=learner?{}:revisions();
+  const records=learner?readLocal(progressKey(),{}):{};
+  const pending=new Set(learner?orders().filter(o=>o.email===learner.email&&o.status==='pending').map(o=>o.course):[]);
+  const items=courses(!learner).filter(c=>!learner||(!c.draftOnly&&(c.published||owns(learner.email,c.id)))).map(c=>{
+    const owned=learner&&owns(learner.email,c.id);
+    const unlocked=owned||!c.price;
+    const path=learner&&unlocked?learningPath(alignedProgress(records[c.id],c),c):null;
+    const state=learner?(path&&path.done===path.max?'Completed':path?.done?'In progress':owned?'Enrolled':pending.has(c.id)?'Payment pending':'Available'):
+      c.draftOnly || !c.published?'Draft':'Published';
     const counts=[['videos',c.videos],['playlists',c.playlists],['readings',c.readings],['assessments',c.assessments?.length??1],['questions',c.questions]];
-    return {search:c.title+' '+c.category,state,html:'<div class="course-heading"><span data-art="'+esc(c.id)+'"></span><div><div class="course-byline"><span>'+esc(c.category)+'</span>'+status(state)+'</div><h3>'+esc(c.title)+'</h3></div></div>'+
-      '<div class="course-info"><span>'+(c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>Position '+c.position+'</span></div>'+
+    const search=c.title+' '+c.category;
+    const heading='<div class="course-heading"><span data-art="'+esc(c.id)+'"></span><div><div class="course-byline"><span>'+esc(c.category)+'</span>'+status(state)+'</div><h3>'+esc(c.title)+'</h3></div></div>'+
+      '<div class="course-info"><span>'+(owned?'Purchased':c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>'+(learner?c.minutes+' min':'Position '+c.position)+'</span></div>';
+    const resources='<div class="course-resources">'+counts.filter(([key,count])=>key!=='playlists'||count).map(([key,count])=>'<span data-resource="'+key+'">'+(count??0)+'</span>').join('')+'</div>';
+    if(learner){
+      const label=!unlocked?(pending.has(c.id)?'Continue checkout':'Enrol now'):path.done===path.max?'View completion':path.done?'Continue learning':'Start course';
+      const url=coursePath(c.id)+(path?.done?'#'+path.next:'');
+      return {search,state,html:heading+resources+
+        (path?.done?'<div class="learn-progress"><progress aria-label="Course progress" value="'+path.done+'" max="'+path.max+'"></progress>'+Math.round(100*path.done/path.max)+'%</div>':'')+
+        '<div class="learner-actions">'+link(url,label,'primary')+(c.published?shareButton('course',c.title,coursePath(c.id)):'')+'</div>'+
+        (c.published?offer(c):'')};
+    }
+    return {search,state,html:heading+
       '<p>Course referrals · '+(c.price?'Up to '+paidPoints(c.price)+' points per confirmed purchase':freePoints+' points per certificate')+'</p>'+
       (editions[c.id]?.draft?'<p>Curriculum draft saved</p>':'')+
-      '<div class="course-resources">'+counts.filter(([key,count])=>key!=='playlists'||count).map(([key,count])=>'<span data-resource="'+key+'">'+(count??0)+'</span>').join('')+'</div>'+
+      resources+
       '<div class="work-row-actions">'+link('/workspace/courses/editor?course='+encodeURIComponent(c.id),'Edit curriculum')+
       (!c.draftOnly?link(coursePath(c.id),'View course'):'')+'</div>'+
       campaignForm(c)+'<details><summary>Pricing and visibility</summary><form data-form="course">'+hidden('id',c.id)+field('position','Catalogue position',c.position,'type="number" min="1" max="999" required')+
@@ -55,6 +78,8 @@ function courseManagement() {
       select('published','Enrolment',[['yes','Open enrolment'],['no','Close enrolment']],c.published?'yes':'no')+
       (c.draftOnly?'<p>The course becomes available after the curriculum is published.</p>':'')+submit('Save settings')+'</form></details>'};
   });
+  if(learner)return '<div class="work-toolbar course-tools">'+link(tabPath('certificates'),'Certificates')+link(tabPath('purchases'),'Purchases')+'</div>'+
+    listing(items,{title:'courses',filters:['Available','Enrolled','In progress','Completed','Payment pending'],placeholder:'Course title or specialty',emptyTitle:'No courses available',emptyText:'Check back for new courses.'});
   return '<div class="work-toolbar course-tools">'+link('/workspace/courses/editor?new=1','Create course','primary')+link('/academy','View catalogue')+action('export-catalogue','Download inventory CSV')+'</div>'+
     listing(items,{title:'courses',filters:['Published','Draft'],placeholder:'Course title or specialty'});
 }

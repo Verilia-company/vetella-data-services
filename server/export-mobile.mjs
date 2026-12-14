@@ -17,7 +17,8 @@ await cp("ui/out/_next", out + "/_next", { recursive: true });
 const sources = (await readdir("public", { recursive: true })).filter(
   (p) => p.endsWith(".html") && p !== "mobile.html" && !p.startsWith("_next/"),
 );
-for (const page of new Set([...sources, "workspace.html"])) {
+const workspacePages = new Set(["workspace.html", "workspace/learning.html"]);
+for (const page of new Set([...sources, ...workspacePages])) {
   await mkdir(dirname(out + "/" + page), { recursive: true });
   await copyFile("ui/out/" + page, out + "/" + page);
 }
@@ -94,17 +95,17 @@ function preload(url, urls) {
     preload(dep.external ? dep.path : dep.path.slice(out.length),urls);
   }
 }
-for (const page of new Set([...sources, "workspace.html"])) {
+for (const page of new Set([...sources, ...workspacePages])) {
   const path = out + "/" + page;
   let html = await readFile(path,"utf8");
   const urls = new Set();
   for (const [source, version] of versions) {
     if (!html.includes(source)) continue;
     html = html.replaceAll(source, version);
-    if (page !== "workspace.html" && version.endsWith(".js")) preload(version,urls);
+    if (!workspacePages.has(page) && version.endsWith(".js")) preload(version,urls);
   }
   let boot = "";
-  if (page === "workspace.html") {
+  if (workspacePages.has(page)) {
     const url = versions.get("/assets/workspace-entry.js");
     preload(url,urls);
     boot = '<script type="module" id="workspace-boot" src="' + url + '"></script>';
@@ -116,5 +117,6 @@ for (const page of new Set([...sources, "workspace.html"])) {
   await writeFile(path,html.replace("</head>", connect + hints + boot + "</head>"));
 }
 
-import {buildFlyers} from './course-flyers.mjs';
+import {buildFlyers,buildInvitations} from './course-flyers.mjs';
 await buildFlyers(out);
+await buildInvitations(out);

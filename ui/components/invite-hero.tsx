@@ -1,0 +1,23 @@
+import {ArrowRight,AudioLines,ScanLine,MessagesSquare,GraduationCap,Check} from "lucide-react";
+import {ShareInvite} from "./share-invite";
+const join="/auth?next=%2Fworkspace%3Fjoin%3Dcontributor";
+export function InviteHero({academy=false}){
+ const Icon=academy?GraduationCap:AudioLines;
+ return <section className="page-hero invitation"><div className="invite-grid">
+ <div className="invite-copy"><div className="invite-brand"><Icon/>{academy?"Vetella Academy":"Contributor network"}</div>
+ <h1>{academy?"Learn the skills ":"Become an AI "}<em>{academy?"behind AI.":"Data Contributor"}</em></h1>
+ <p>{academy?"Learn to label images, transcribe speech and evaluate AI responses. Practise at your own pace and earn a certificate when you pass.":"Your voice, language and eye for detail can help AI understand more people. Apply for paid tasks that match your skills."}</p>
+ <div className="invite-actions"><a href={academy?"#academy-search":join}>{academy?"Explore courses":"Join as a contributor"}<ArrowRight size={20}/></a><ShareInvite academy={academy}/></div>
+ <a className="invite-login" href={academy?"/workspace/learning":"/auth?next=%2Fworkspace"}>{academy?"Go to my learning":"Already a member? Sign in"}</a></div>
+ <div className="invite-picture"><img src={"/assets/"+(academy?"academy":"contributors")+"-hero.webp"} alt="" fetchPriority="high"/><div><Check size={19}/>{academy?"Practical exercises":"Project-based work"}</div></div>
+ </div></section>
+}
+export function Contribute(){
+ return <main id="main"><InviteHero/><section className="invite-detail">
+ <h2>How you can contribute</h2><div className="invite-roles">{([
+ [AudioLines,"Record speech","Read short prompts in a language you speak so AI can recognise different accents."],
+ [ScanLine,"Label images","Outline objects in photos to teach AI what to look for."],
+ [MessagesSquare,"Review answers","Compare two AI responses and explain which one is more useful."]] as const).map(([Icon,title,body])=><article key={title}><Icon size={32}/><h3>{title}</h3><p>{body}</p></article>)}</div>
+ <div className="invite-steps"><h2>From profile to payment</h2><ol><li>Tell us your languages and skills.</li><li>Check the requirements and reward before applying. Availability varies by project.</li><li>Submit your work for review. Track earnings for approved submissions in your dashboard.</li></ol>
+ <a href={join}>Create my profile <ArrowRight size={19}/></a></div></section></main>
+}

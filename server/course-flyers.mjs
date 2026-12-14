@@ -85,3 +85,28 @@ export async function buildFlyers(out){
      .jpeg({quality:89,mozjpeg:true}).toFile(out+c.image);
  }
 }
+
+import {invitations} from '../public/assets/invitations.js';
+export async function buildInvitations(out){
+ const mark=await sharp('public/assets/vetella-logo.webp').resize(210).greyscale().negate().linear(1.24,-4).png().toBuffer();
+ for(const [id,meta] of Object.entries(invitations)){
+  const work=id==='contributors';
+  const image=await sharp('public/assets/'+id+'-hero.webp').resize(1200,630,{position:'centre'}).png().toBuffer();
+  const layer=Buffer.from(`<svg width="1200" height="1200" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="blue" x2="1" y2="1"><stop stop-color="#163ba9"/><stop offset="1" stop-color="#061941"/></linearGradient>
+  <linearGradient id="fade" x2="0" y2="1"><stop stop-color="#091f55" stop-opacity="0"/><stop offset="1" stop-color="#102e85"/></linearGradient></defs>
+  <rect y="552" width="1200" height="648" fill="url(#blue)"/>
+  <rect y="386" width="1200" height="168" fill="url(#fade)"/>
+  <rect x="46" y="42" width="246" height="105" rx="22" fill="#0c2457"/>
+  <path d="M65 552H194" stroke="${lime}" stroke-width="9"/>
+  ${text(222,563,33,work?'CONTRIBUTOR NETWORK':'VETELLA ACADEMY',lime,1,'start')}
+  ${text(60,700,112,work?'Become an AI':'Learn the skills','white',4.7,'start')}
+  ${text(60,823,112,work?'Data Contributor':'behind AI.','white',4.7,'start')}
+  ${text(66,916,43,work?'Record speech. Label images. Evaluate AI.':'Practise on datasets. Earn a certificate.','#e2ecff',.7,'start')}
+  <rect x="60" y="990" width="632" height="128" rx="64" fill="${lime}"/>
+  ${text(112,1072,48,work?'Explore paid tasks':'Explore courses','#0a2052',2,'start')}
+  <path d="M568 1055h64m-28-28 28 28-28 28" fill="none" stroke="#0a2052" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  ${text(1130,1068,39,'vetelladata.com','white',.8,'end')}</svg>`);
+  await sharp({create:{width:1200,height:1200,channels:3,background:'#102e85'}}).composite([{input:image,top:0,left:0},{input:layer},{input:mark,top:55,left:64,blend:'screen'}]).jpeg({quality:88,mozjpeg:true}).toFile(out+meta.image);
+ }
+}

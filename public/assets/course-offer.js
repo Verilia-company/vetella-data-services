@@ -3,7 +3,6 @@ import {authPath,currentPage} from './auth-route.js';
 import {money,orders} from './commerce.js';
 import {getSession,readLocal} from './contributor-state.js';
 import {coursePath,esc} from './course-view.mjs';
-import {api} from './workspace-cloud.js';
 import {wallet,freePoints,paidPoints,coursePoints,pointValue} from './learning-points.js';
 
 export const available=()=>wallet(getSession()?.email,readLocal('learningRewards',[]),orders()).available;
@@ -36,6 +35,7 @@ export function enableOffers(id,invite){
   const box=button.closest('.learn-offer'),status=box.querySelector('small');
   button.disabled=true;
   try{
+   const {api}=await import('./workspace-cloud.js');
    if(button.hasAttribute('data-join-course')){
     await api('join-free',{id,invite});
     history.replaceState(null,'',coursePath(id));
