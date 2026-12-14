@@ -1,3 +1,4 @@
+import {ContributionRow} from "./contribution-row";
 import {invitations} from "../../public/assets/invitations.js";
 import {InviteHero,Contribute} from "./invite-hero";
 import {coursePreview} from '../../public/assets/course-preview.js';
@@ -182,6 +183,8 @@ export function Site({ id }: { id: string }) {
     replace(node) {
       if (!(node instanceof Element)) return;
       const cls = node.attribs.class || "";
+      if(id==="collaborate" && node.name==="div" && cls==="cards three")
+        return <ContributionRow collaborate>{domToReact(node.children as DOMNode[], options)}</ContributionRow>;
       if(id==="contributors"&&node.name==="main") return <Contribute/>;
       if(id==="academy"&&cls==="page-hero") return <InviteHero academy/>;
       if (
