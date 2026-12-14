@@ -53,3 +53,15 @@ test("versioned public assets are preloaded and private API routes are excluded"
   const immutable=rules.filter(rule=>rule.headers.some(h=>h.key==="Cache-Control"&&h.value.includes("immutable")));
   assert.deepEqual(immutable.map(rule=>rule.source).sort(),["/_next/static/:path*","/assets/neon-sdk-0.7.0-beta.js","/assets/v/:path*"]);
 });
+
+test("Courses owns the editor and legacy Studio bookmarks redirect", () => {
+  const config=JSON.parse(readFileSync("vercel.json","utf8"));
+  assert.equal(config.redirects.find(r=>r.source==="/course-studio")?.destination,"/workspace/courses");
+  assert.equal(existsSync("public/course-studio.html"),false);
+  assert.ok(existsSync("public/workspace/courses/editor.html"));
+  assert.doesNotMatch(readFileSync("ui/app/workspace/page.tsx","utf8"),/Course Studio|href="\/course-studio"/);
+  const operations=readFileSync("public/assets/operations.js","utf8");
+  assert.match(operations,/\/workspace\/courses\/editor\?new=1/);
+  assert.match(operations,/\/workspace\/courses\/editor\?course=/);
+  assert.match(operations,/data-form="admin-invite"/);
+});

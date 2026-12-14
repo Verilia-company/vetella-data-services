@@ -1,7 +1,7 @@
 import {readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
-import {enterStudio,management} from './studio-access.js';
+import {enterStudio} from './studio-access.js';
 import {readAcademy,reconnect} from './academy-load.js';
-import {catalogIndex,saveSharedDocument} from './curriculum.js';
+import {saveSharedDocument} from './curriculum.js';
 import {courseAssessments} from './course-assessments.mjs';
 import {mediaLink} from './media-sources.mjs';
 function earlierEdition(id){
@@ -166,7 +166,7 @@ function render() {
   const legacy=earlierEdition(doc.id);
   const importLocal=!version && legacy && (legacy.draft || legacy.live) ? act('import-local','Import this browser’s earlier edition') : '';
   const area={Overview:overview,Lessons:lessons,Media:media,Assessment:assessments,Practical:practical,Publish:release};
-  app.innerHTML='<div class="studio-top"><div><a href="/course-studio">← Course management</a><h1>'+esc(doc.title||'Untitled course')+'</h1></div>'+
+  app.innerHTML='<div class="studio-top"><div><a href="/workspace/courses">← Courses</a><h1>'+esc(doc.title||'Untitled course')+'</h1></div>'+
     '<div class="studio-save"><span data-save-state>'+(dirty?'Unsaved changes':version?'Saved to Neon':'Editing original')+'</span>'+importLocal+act('discard','Discard local edits')+act('save','Save draft','primary')+'</div></div>'+
     '<div class="studio-layout"><nav class="studio-nav" aria-label="Course editor">'+sections.map(s=>'<button type="button" data-do="section:'+s+'" aria-current="'+(s===section?'page':'false')+'">'+({Media:'Videos & readings',Assessment:'Assessments'}[s]??s)+'</button>').join('')+
     (live?'<small>Last published '+esc(new Date(live).toLocaleDateString())+'</small>':'')+'</nav><div class="studio-content"><p role="status" tabindex="-1">'+esc(message)+'</p>'+
@@ -202,7 +202,7 @@ async function save(publish=false) {
   try {version=await saveSharedDocument(doc,version,publish);} finally {app.inert=false;}
   dirty=false;forgetDraft(draftKey);
   message=publish?'Curriculum published.':'Draft saved.';
-  history.replaceState(null,'','/course-studio?course='+encodeURIComponent(doc.id));
+  history.replaceState(null,'','/workspace/courses/editor?course='+encodeURIComponent(doc.id));
 }
 function removeItem(action,n) {
   if(action==='remove-quiz') {
@@ -345,7 +345,7 @@ async function start() {
   const owner=await enterStudio(app);if(!owner)return;
   draftKey=['studio',owner,id||'new'];
   if(!id && !new URLSearchParams(location.search).has('new')) {
-    management(app,catalogIndex(true),owner);
+    location.replace('/workspace/courses');
     return;
   }
   if(id) {
@@ -363,6 +363,6 @@ async function start() {
   if(saved?.doc && saved.version!==version)showMessage('A newer course version was saved. Your old changes were not applied.');
 }
 start().catch(()=>{
-  app.innerHTML='<h1>Course Studio</h1><a href="/workspace/courses">Back to courses</a>';
+  app.innerHTML='<h1>Course editor</h1><a href="/workspace/courses">Back to courses</a>';
   reconnect(app,'We couldn’t open the editor. Reconnect and try again.');
 });

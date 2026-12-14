@@ -72,6 +72,11 @@
   ],
   "redirects": [
     {
+      "source": "/course-studio",
+      "destination": "/workspace/courses",
+      "permanent": true
+    },
+    {
       "source": "/partnerships/ict",
       "destination": "/africas-data",
       "permanent": true

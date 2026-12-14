@@ -66,8 +66,8 @@ export async function sendAdminInvitationEmail(email,{apiKey=process.env.RESEND_
   const body=JSON.stringify({
     from:'Vetella Data <notifications@notify.vetelladata.com>',
     to:[recipient],
-    subject:"You're invited to Vetella Course Studio",
-    text:'An administrator invited you to manage Vetella Course Studio. Sign in with '+recipient+' and accept your invitation at https://vetella-data-services.vercel.app/course-studio\n\nVetella AI Data Services'
+    subject:"You're invited to manage Vetella courses",
+    text:'An administrator invited you to manage courses in the Vetella workspace. Sign in with '+recipient+' and accept your invitation at https://vetelladata.com/auth?next=%2Fworkspace%2Fcourses\n\nVetella AI Data Services'
   });
   try{
     const response=await send('https://api.resend.com/emails',{method:'POST',headers:{

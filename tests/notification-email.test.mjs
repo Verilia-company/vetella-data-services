@@ -29,7 +29,7 @@ test('administrator invitations send a direct email to the normalized address',a
   assert.deepEqual(result,{emailId:'invite-email-1'});
   assert.equal(request.url,'https://api.resend.com/emails');
   assert.deepEqual(JSON.parse(request.config.body).to,['invitee@example.test']);
-  assert.match(JSON.parse(request.config.body).text,/https:\/\/vetella-data-services\.vercel\.app\/course-studio/);
+  assert.match(JSON.parse(request.config.body).text,/https:\/\/vetelladata\.com\/auth\?next=%2Fworkspace%2Fcourses/);
 });
 
 test('administrator invitation delivery fails clearly when email is not configured',async()=>{

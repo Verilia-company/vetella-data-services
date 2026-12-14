@@ -91,9 +91,12 @@ test('database changes include only touched records with correct ownership',()=>
 test('all entry points preserve only recognized local return destinations',async()=>{
  const {destination,authPath}=await import('../public/assets/auth-route.js');
  const origin='https://vetella-data-services.vercel.app';
- for(const path of ['/workspace','/workspace/projects?area=client','/admin-portal/tasks','/client-portal/projects','/contributor-portal/learning','/admin-portal#users','/client-portal#projects','/course-studio?course=foundations','/contributor-portal?area=client#projects','/academy/annotation#capstone']){
+ for(const path of ['/workspace','/workspace/projects?area=client','/admin-portal/tasks','/client-portal/projects','/contributor-portal/learning','/admin-portal#users','/client-portal#projects','/workspace/courses/editor?course=foundations','/workspace/courses/editor?new=1','/contributor-portal?area=client#projects','/academy/annotation#capstone']){
    assert.equal(new URL(authPath(path,origin),origin).searchParams.get('next'),path);
  }
+ assert.equal(destination('/course-studio',origin),'/workspace/courses');
+ assert.equal(destination('/course-studio?course=foundations',origin),'/workspace/courses/editor?course=foundations');
+ assert.equal(destination('/workspace/courses?new=1',origin),'/workspace/courses/editor?new=1');
  for(const path of ['https://example.com/course-studio','//example.com/academy','/auth','/api/workspace'])assert.equal(destination(path,origin),'/workspace');
 });
 

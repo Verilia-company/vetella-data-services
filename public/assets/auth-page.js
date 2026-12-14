@@ -107,11 +107,12 @@ async function resume(){
    history.replaceState(history.state,'','/onboarding?'+new URLSearchParams({next}));
  if(!user){show('Verify your email','Verify your email address before opening the workspace.',alternate);return;}
  if(user.paused){show('Account paused','Contact Vetella to review access to '+user.email+'.','<a href="/contact">Contact Vetella</a>'+alternate);return;}
- if(target.pathname==='/course-studio'){
+ if(['/workspace/courses','/workspace/courses/editor'].includes(target.pathname)){
+   if(user.canSwitch && user.role!=='admin'){location.replace('/workspace/more');return;}
    const access=await rpc('studio_access');
    if(access==='admin'){location.replace(next);return;}
    if(access==='invited'){show('Accept your invitation','You have been invited to manage courses as '+user.email+'.','<button class="button primary" data-accept>Accept invitation</button>'+alternate);return;}
-   show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to Course Studio.','<a href="/workspace">Open my workspace</a>'+alternate);return;
+   show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to manage courses.','<a href="/workspace">Open my workspace</a>'+alternate);return;
  }
  if(referral && user.role==='new'){
    show('Join the referred task','Complete your contributor profile to open the task and check its eligibility requirements.',

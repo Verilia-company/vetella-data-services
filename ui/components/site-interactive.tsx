@@ -217,7 +217,6 @@ export function PreviewTools() {
       <a href="/workspace?previewRole=contributor">Contributor</a>
       <a href="/workspace?previewRole=admin">Admin</a>
       <a href="/workspace?previewRole=client">Client</a>
-      <a href="/course-studio">Studio</a>
     </aside>
   );
 }

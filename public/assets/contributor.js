@@ -783,6 +783,7 @@ app.addEventListener("click", (event) => {
   const root = tabPath("overview");
   if (
     url.origin !== location.origin ||
+    url.pathname === "/workspace/courses/editor" ||
     url.searchParams.has("previewRole") ||
     url.searchParams.has("ref") ||
     url.hash ||

@@ -1043,15 +1043,6 @@ function Dashboard({ data }: { data: Data }) {
                   </a>
                 );
               })}
-            {role === "admin" && (
-              <a
-                className="flex min-h-15 items-center gap-3"
-                href="/course-studio"
-              >
-                <BookOpen size={20} />
-                Course Studio
-              </a>
-            )}
             <a className="flex min-h-15 items-center gap-3" href="/academy">
               <GraduationCap size={20} />
               Browse Academy

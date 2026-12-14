@@ -279,7 +279,7 @@ async function start() {
       if(draft) {
         shell.dataset.draftPreview=id;
         const banner=document.createElement('div');banner.className='studio-preview';
-        banner.innerHTML='<strong>Draft preview</strong> <a href="/course-studio?course='+encodeURIComponent(id)+'">Back to editor</a>';
+        banner.innerHTML='<strong>Draft preview</strong> <a href="/workspace/courses/editor?course='+encodeURIComponent(id)+'">Back to editor</a>';
         shell.prepend(banner);
       }
     }

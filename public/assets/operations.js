@@ -48,14 +48,14 @@ function courseManagement() {
       '<p>Course referrals · '+(c.price?'Up to '+paidPoints(c.price)+' points per confirmed purchase':freePoints+' points per certificate')+'</p>'+
       (editions[c.id]?.draft?'<p>Curriculum draft saved</p>':'')+
       '<div class="course-resources">'+counts.filter(([key,count])=>key!=='playlists'||count).map(([key,count])=>'<span data-resource="'+key+'">'+(count??0)+'</span>').join('')+'</div>'+
-      '<div class="work-row-actions">'+link('/course-studio?course='+encodeURIComponent(c.id),'Edit curriculum')+
+      '<div class="work-row-actions">'+link('/workspace/courses/editor?course='+encodeURIComponent(c.id),'Edit curriculum')+
       (!c.draftOnly?link(coursePath(c.id),'View course'):'')+'</div>'+
       campaignForm(c)+'<details><summary>Pricing and visibility</summary><form data-form="course">'+hidden('id',c.id)+field('position','Catalogue position',c.position,'type="number" min="1" max="999" required')+
       field('price','Course price in UGX · 0 for free or at least 500',c.price,'type="number" min="0" max="99999999" required')+
       select('published','Enrolment',[['yes','Open enrolment'],['no','Close enrolment']],c.published?'yes':'no')+
       (c.draftOnly?'<p>The course becomes available after the curriculum is published.</p>':'')+submit('Save settings')+'</form></details>'};
   });
-  return '<div class="work-toolbar course-tools">'+link('/course-studio?new=1','Create course','primary')+link('/academy','View catalogue')+action('export-catalogue','Download inventory CSV')+'</div>'+
+  return '<div class="work-toolbar course-tools">'+link('/workspace/courses/editor?new=1','Create course','primary')+link('/academy','View catalogue')+action('export-catalogue','Download inventory CSV')+'</div>'+
     listing(items,{title:'courses',filters:['Published','Draft'],placeholder:'Course title or specialty'});
 }
 function directory() {
@@ -126,7 +126,7 @@ export function operations(tab,tasks) {
     (projectQueue.length?'<article class="work-row"><h3>'+projectQueue.length+' client projects in operations</h3>'+link(tabPath('projects'),'Open projects')+'</article>':'')+
     (assessorQueue.length?'<article class="work-row"><h3>'+assessorQueue.length+' specialty assessments need a reviewer</h3>'+link(tabPath('assessments'),'Open assessments')+'</article>':'')+
     (!projectQueue.length&&!assessorQueue.length&&!waiting.length&&!drafts.length?empty('Your review queue is clear','Published tasks and submitted work will appear in the workspace.',link(tabPath('tasks'),'Manage tasks')):'')+
-    '</div><h2>Course operations</h2><div class="work-row-actions">'+link('/course-studio?new=1','Create a course')+link(tabPath('discounts'),'Manage discounts')+link(tabPath('orders'),'View orders')+'</div>';
+    '</div><h2>Course operations</h2><div class="work-row-actions">'+link('/workspace/courses/editor?new=1','Create a course')+link(tabPath('discounts'),'Manage discounts')+link(tabPath('orders'),'View orders')+'</div>';
 }
 export function taskForm(task,source) {
   const all=people().filter(p=>p.role==='contributor' && (!suspended(p.email) || p.email===task?.assignee));

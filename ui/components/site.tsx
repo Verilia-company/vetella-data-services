@@ -62,7 +62,7 @@ export function meta(id: string) {
       index: !(
         review ||
         html.includes('name="robots"') ||
-        ["404", "certificate", "partnerships/ict", "course-studio"].includes(id)
+        ["404", "certificate", "partnerships/ict", "workspace/courses/editor"].includes(id)
       ),
     },
     ...(html.includes('rel="manifest"')

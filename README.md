@@ -1,6 +1,6 @@
 # Vetella AI Data Services
 
-The Vercel app serves the website from public/ and runs the workspace API in api/workspace.mjs. The API uses Neon Auth and the Neon Data API. The unified sign-in, registration and invitation page is /auth. Google, One Tap and verified email/password sign-in are shared by the contributor portal, client workspace and Course Studio. Account roles are chosen once. Administrator access follows the existing Google email invitation workflow.
+The Vercel app serves the website from public/ and runs the workspace API in api/workspace.mjs. The API uses Neon Auth and the Neon Data API. The unified sign-in, registration and invitation page is /auth. Google, One Tap and verified email/password sign-in are shared by the contributor portal, client workspace and the course editor. Account roles are chosen once. Administrator access follows the existing Google email invitation workflow.
 
 ## Running locally
 
@@ -18,13 +18,13 @@ Open http://localhost:3000/workspace. Full sign-in and workspace actions use the
 
 For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` then `server/workspace-community.sql` and `server/workspace-chats.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators.
 
-For a new database, use the database owner connection to insert the verified Google email of the first administrator into `studio_private.admins` with `accepted=true`. Store the email in lowercase. Subsequent administrators can be invited through Course Studio.
+For a new database, use the database owner connection to insert the verified Google email of the first administrator into `studio_private.admins` with `accepted=true`. Store the email in lowercase. Subsequent administrators can be invited through Workspace → Users.
 
 Generate a separate high-entropy secret for each database branch. Store its SHA-256 hexadecimal digest in workspace_private.control (singleton=true, key_hash=digest). Configure the matching raw WORKSPACE_SERVICE_KEY only in the Vercel server environment. WORKSPACE_ENV=development selects the development branch. Production uses the production branch by default. No credentials are distributed in this package.
 
 ## Operations
 
-Client briefs, tasks, review history, specialist credentials, contributor progress, orders, discounts and enquiries use the database. A paid order opens access after an administrator records a verified payment reference. Refund and payout actions record transfers completed through the team's payment channel. Course content and quizzes are served through the API. Course Studio uses the existing versioned publishing and invitation functions.
+Client briefs, tasks, review history, specialist credentials, contributor progress, orders, discounts and enquiries use the database. A paid order opens access after an administrator records a verified payment reference. Refund and payout actions record transfers completed through the team's payment channel. Course content and quizzes are served through the API. The course editor uses the existing versioned publishing and invitation functions.
 
 Local demonstration accounts have no standing in the connected workspace. A learner may import lesson tracking and practical text through the Academy backup control. Quiz credit is awarded by the server. Unsigned free-course practice and unfinished form drafts can be stored on a device.
 
@@ -44,7 +44,7 @@ Vercel builds pushes to `main` for the production site at https://vetella-data-s
 
 Run `npm ci` with Node 24 and `npm run preview` in a POSIX shell. Open
 http://localhost:3000/ for public pages, /workspace for the dashboard,
-or /course-studio for course editing.
+or /workspace/courses?previewRole=admin for course management and editing.
 Use the preview links to switch between sample roles. Run `npm test`
 after the build to include generated route and asset checks.
 

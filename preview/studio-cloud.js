@@ -1,7 +1,7 @@
 // No provider, session cookies or remote credentials in design previews.
 const selected = new URLSearchParams(location.search).get('previewRole');
 if(['admin','client','contributor'].includes(selected))sessionStorage.setItem('previewRole',selected);
-const role=location.pathname==='/course-studio'?'admin':sessionStorage.getItem('previewRole')||'contributor';
+const role=location.pathname==='/workspace/courses/editor'?'admin':sessionStorage.getItem('previewRole')||'contributor';
 export const person = {
   name:
     role === "admin" ? "Sam A." : role === "client" ? "Alex J." : "Amina Kato",
