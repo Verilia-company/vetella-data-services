@@ -15,6 +15,7 @@ import parse, {
 import {
   Building2,
   Users,
+  MessageCircle,
   LifeBuoy,
   ArrowUpRight,
   ScanLine,
@@ -251,6 +252,10 @@ export function Site({ id }: { id: string }) {
                   <a className="button outline" href="/services">
                     Explore services
                   </a>
+                </div>
+                <div className="vd-community-links">
+                  <a href="/contributors"><Users size={18} aria-hidden/>Become a contributor</a>
+                  <a href="/workspace/community"><MessageCircle size={18} aria-hidden/>Community chat</a>
                 </div>
               </div>
               <Example />

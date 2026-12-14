@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Menu,
+  Users,
+  MessageCircle,
   BriefcaseBusiness,
   BookOpen,
   Globe2,
@@ -29,22 +31,16 @@ const services = [
   ["Prototype evaluation", "ai-prototyping"],
   ["Media preparation", "creative-media"],
 ];
-const navIcons = [
-  BriefcaseBusiness,
-  BookOpen,
-  Globe2,
-  Building2,
-  Handshake,
-  Mail,
-];
 const links = [
-  ["Our work", "work"],
-  ["Courses", "academy"],
-  ["Africa’s Data", "africas-data"],
-  ["About", "about"],
-  ["Collaborate", "collaborate"],
-  ["Contact", "contact"],
-];
+  ["Our work", "work", BriefcaseBusiness],
+  ["Courses", "academy", BookOpen],
+  ["Contributors", "contributors", Users],
+  ["Community", "workspace/community", MessageCircle],
+  ["Africa’s Data", "africas-data", Globe2],
+  ["About", "about", Building2],
+  ["Collaborate", "collaborate", Handshake],
+  ["Contact", "contact", Mail],
+] as const;
 export function Header({ id }: { id: string }) {
   const [open, set] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -110,8 +106,7 @@ export function Header({ id }: { id: string }) {
               ))}
             </div>
           </details>
-          {links.map(([label, key], i) => {
-            const Icon = navIcons[i];
+          {links.map(([label, key, Icon]) => {
             return (
               <a
                 key={key}

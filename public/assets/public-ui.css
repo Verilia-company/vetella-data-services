@@ -41,7 +41,7 @@ body:not(.workspace-page) :is(a, button, summary) {
   width: 126px;
 }
 .vd-bar nav {
-  gap: clamp(14px, 1.75vw, 28px);
+  gap: 15px;
   margin: auto;
 }
 .vd-bar a,
@@ -140,6 +140,27 @@ body:not(.workspace-page) :is(a, button, summary) {
   text-transform: uppercase;
   color: #cfef88;
   font-weight: 750;
+}
+.vd-community-links {
+  display:flex;
+  gap:0 22px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+.vd-community-links a {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  color:white;
+  font-weight:600;
+  font-size:0.94rem;
+  min-height:44px;
+  text-underline-offset:4px;
+}
+.vd-community-links svg,.vd-community-links a:hover {color:#c9f569}
+@media(max-width:480px){
+  .vd-community-links{column-gap:14px}
+  .vd-community-links a{font-size:0.84rem;gap:5px}
 }
 .vd-hero .actions {
   margin-top: 30px;
@@ -295,7 +316,7 @@ body:not(.workspace-page) :is(input, select, textarea) {
 body:not(.workspace-page) .project-guide {
   bottom: max(12px, env(safe-area-inset-bottom));
 }
-@media (max-width: 1080px) {
+@media (max-width: 1199px) {
   .vd-bar {
     min-height: 66px;
     gap: 9px;
@@ -641,7 +662,7 @@ body .auth-layout .google-sign-in {
 .vd-bar nav .vd-services a:hover {
   background: var(--soft);
 }
-@media (max-width: 1080px) {
+@media (max-width: 1199px) {
   .vd-services div {
     position: static;
     box-shadow: none;
@@ -665,7 +686,12 @@ body .auth-layout .google-sign-in {
 .page-hero .vd-topic{margin-bottom:14px}
 .course-card>.topic-art{margin-bottom:14px}
 a.button>svg{flex-shrink:0;margin-inline-start:5px}
-@media(max-width:1080px){
+@media(max-width:1199px){
  .vd-bar nav a:has(.vd-nav-symbol){display:flex;gap:12px;align-items:center}
  .vd-nav-symbol{display:block;color:var(--blue)}
+}
+@media(min-width:1200px){
+  .vd-head .vd-bar{width:min(1300px,calc(100% - 48px));gap:12px}
+  .vd-bar nav{white-space:nowrap;gap:clamp(12px,calc(6vw - 60px),20px)}
+  .vd-bar nav>a,.vd-bar nav .vd-services summary{font-size:.9rem}
 }
