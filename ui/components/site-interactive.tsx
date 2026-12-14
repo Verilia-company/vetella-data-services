@@ -36,7 +36,7 @@ const links = [
   ["Contributors", "contributors", Users],
   ["Africa’s Data", "africas-data", Globe2],
   ["About", "about", Building2],
-  ["Collaborate", "collaborate", Handshake],
+  ["Partner", "partner", Handshake],
   ["Contact", "contact", Mail],
 ] as const;
 export function Header({ id }: { id: string }) {

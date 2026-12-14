@@ -80,7 +80,7 @@ if (guide) {
     collect:['Start by specifying the data type, volume, permitted sources and quality requirements.','/services','Browse collection services'],
     label:['Bring representative samples, boundary cases and your expected labels or evaluation rubric.','/services/annotation','Review annotation capabilities'],
     public:['Our proposed six-week bilingual pilot has milestones, review measures and a downloadable brief.','/partnerships/ict-pilot','Review the ICT pilot'],
-    join:['Review the screening process and choose the individual contributor or delivery partner route.','/collaborate','Explore collaboration']
+    join:['Review the screening process and choose the individual contributor or delivery partner route.','/partner','Explore partnerships']
   };
   function toggle(open) {
     panel.hidden = !open;

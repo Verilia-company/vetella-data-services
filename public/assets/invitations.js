@@ -1,4 +1,9 @@
 export const invitations={
+ partner:{
+  headline:'Partner with Vetella | AI data projects',
+  description:'Bring your studio, language team or campus network to AI projects. See where your team fits and introduce your capabilities to Vetella.',
+  image:'/assets/partner-share-v1.jpg',alt:'Partner with Vetella on AI data projects. Introduce your team.'
+ },
  contributors:{
   headline:'Become an AI Data Contributor | Vetella',
   description:'Use your voice, language skills or eye for detail to train AI. Explore projects, check the reward and apply for paid tasks that fit your skills.',

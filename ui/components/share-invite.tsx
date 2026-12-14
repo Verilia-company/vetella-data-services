@@ -2,9 +2,9 @@
 import {useState} from "react";
 import {Share2} from "lucide-react";
 import {invitations} from "../../public/assets/invitations.js";
-export function ShareInvite({academy=false,label="Share"}:{academy?:boolean,label?:string}){
+export function ShareInvite({academy=false,partner=false,label="Share"}:{academy?:boolean,partner?:boolean,label?:string}){
  const [status,setStatus]=useState("");
- const path=academy?"academy":"contributors";
+ const path=partner?"partner":academy?"academy":"contributors";
  const url="https://vetelladata.com/"+path;
  async function share(){
    setStatus("");

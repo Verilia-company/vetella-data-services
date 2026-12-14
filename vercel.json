@@ -71,6 +71,8 @@
     }
   ],
   "redirects": [
+    {"source": "/collaborate", "destination": "/partner", "permanent": true},
+    {"source": "/collaborate.html", "destination": "/partner", "permanent": true},
     {
       "source": "/course-studio",
       "destination": "/workspace/courses",

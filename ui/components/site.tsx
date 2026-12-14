@@ -1,4 +1,4 @@
-import {ContributionRow} from "./contribution-row";
+import {Partner} from "./partner";
 import {invitations} from "../../public/assets/invitations.js";
 import {InviteHero,Contribute} from "./invite-hero";
 import {coursePreview} from '../../public/assets/course-preview.js';
@@ -45,7 +45,7 @@ function read(id: string) {
 const review = process.env.NEXT_PUBLIC_REVIEW === "yes";
 export function meta(id: string) {
   const html = read(id);
-  const card=id==="contributors"||id==="academy"?invitations[id]:coursePreview(id);
+  const card=id==="contributors"||id==="partner"||id==="academy"?invitations[id]:coursePreview(id);
   const socialImage=card ? {
     url:"https://vetelladata.com"+card.image,width:1200,height:1200,type:"image/jpeg",alt:card.alt
   } : "https://vetelladata.com/assets/workspace-512.png";
@@ -78,7 +78,7 @@ export function meta(id: string) {
     },
     openGraph: {
       title:card?.headline||title,
-      ...(card?{type:"website" as const,siteName:id==="contributors"?"Vetella":"Vetella Academy"}:{}),
+      ...(card?{type:"website" as const,siteName:id==="contributors"||id==="partner"?"Vetella":"Vetella Academy"}:{}),
       description,
       url: id === "certificate" ? undefined : canonical,
       images: [socialImage],
@@ -134,7 +134,7 @@ function Footer() {
           Community: [
             ["Courses", "academy"],
             ["Contributors", "contributors"],
-            ["Collaborate", "collaborate"],
+            ["Partner", "partner"],
             ["Workspace", "workspace"],
             ["Install app", "install"],
           ],
@@ -168,7 +168,7 @@ function Footer() {
   );
 }
 export function Site({ id }: { id: string }) {
-  const html = read(id);
+  const html = read(id).replaceAll('href="/collaborate"', 'href="/partner"').replaceAll('>Collaborate</a>', '>Partner</a>');
   const scripts = Array.from(
     html.matchAll(/<script type="module" src="([^"]+)"/g),
     (m) => m[1],
@@ -184,8 +184,7 @@ export function Site({ id }: { id: string }) {
     replace(node) {
       if (!(node instanceof Element)) return;
       const cls = node.attribs.class || "";
-      if(id==="collaborate" && node.name==="div" && cls==="cards three")
-        return <ContributionRow collaborate>{domToReact(node.children as DOMNode[], options)}</ContributionRow>;
+      if(id==="partner" && node.name==="main") return <Partner/>;
       if(id==="contributors"&&node.name==="main") return <Contribute/>;
       if(id==="academy"&&cls==="page-hero") return <InviteHero academy/>;
       if (

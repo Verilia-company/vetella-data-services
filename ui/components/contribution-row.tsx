@@ -2,10 +2,10 @@
 
 import {useRef, type ReactNode} from "react";
 
-export function ContributionRow({children, collaborate=false}:{children:ReactNode, collaborate?:boolean}) {
+export function ContributionRow({children, partner=false}:{children:ReactNode, partner?:boolean}) {
   const drag = useRef<{x:number,left:number}|null>(null);
-  return <div className={collaborate?"cards three contribution-row":"invite-roles contribution-row"}
-    tabIndex={0} role="region" aria-label={collaborate?"Ways to collaborate":"How you can contribute"}
+  return <div className={"invite-roles contribution-row"}
+    tabIndex={0} role="region" aria-label={partner?"Ways to partner":"How you can contribute"}
     onPointerDown={e=>{
       if(e.pointerType!=="mouse"||e.button!==0)return;
       e.currentTarget.setPointerCapture(e.pointerId);

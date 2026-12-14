@@ -18,6 +18,9 @@ http.createServer(async(req,res)=>{
  if(['/course-studio','/course-studio.html'].includes(pathname)){
    res.writeHead(308,{Location:'/workspace/courses'+new URL(req.url,'http://localhost').search}).end();return;
  }
+ if(['/collaborate','/collaborate.html'].includes(pathname)){
+   res.writeHead(308,{Location:'/partner'+new URL(req.url,'http://localhost').search}).end();return;
+ }
  const alias=pathname.match(/^\/(?:mobile|(?:admin|client|contributor)-portal)(?:\/([a-z-]+))?\/?$/);
  if(alias){res.writeHead(308,{Location:'/workspace'+(alias[1]?'/'+alias[1]:'')+new URL(req.url,'http://localhost').search}).end();return;}
  let f=path.resolve(root,'.'+pathname);if(f!==path.resolve(root)&&!f.startsWith(root)){res.writeHead(403).end();return;}
