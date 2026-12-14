@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   Menu,
   Users,
-  MessageCircle,
   BriefcaseBusiness,
   BookOpen,
   Globe2,
@@ -35,7 +34,6 @@ const links = [
   ["Our work", "work", BriefcaseBusiness],
   ["Courses", "academy", BookOpen],
   ["Contributors", "contributors", Users],
-  ["Community", "workspace/community", MessageCircle],
   ["Africa’s Data", "africas-data", Globe2],
   ["About", "about", Building2],
   ["Collaborate", "collaborate", Handshake],
