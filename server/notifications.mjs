@@ -11,8 +11,8 @@ export function recordNotifications(state,updates,before,action) {
   const pending=data.notifications;
   const date=new Date().toISOString();
   const add=(email,tab,title,detail,id,actionable=false,recordKind='',recordId='',recordVersion)=>{
-    // Provider decisions and certificate issuance can originate in the learner's own session.
-    if(email===user?.email && !['receipt','payment-failed','certificate','course-access'].includes(recordKind))return;
+    // These confirmations can originate in the recipient's own session.
+    if(email===user?.email && !['receipt','payment-failed','certificate','course-access','task-application'].includes(recordKind))return;
     pending.push({id:crypto.randomUUID(),email,tab,title,detail,link:link(tab,id),date,actionable,recordKind,recordId,recordVersion});
   };
   for(const [kind,id,,row] of updates){
@@ -32,12 +32,17 @@ export function recordNotifications(state,updates,before,action) {
         for(const email of recipients)add(email,'tasks','Task deadline changed',row.title,id,true,'task-deadline',id);
       }
       break;
-    case 'eligibility':
-      if(row.status==='Pending')add('','tasks','Eligibility application to review','A contributor applied to join a task.',row.task,true,'eligibility',id);
+    case 'eligibility': {
+      const title=data['vetella-test-tasks'].find(task=>task.id===row.task)?.title;
+      if(row.status==='Pending' && (old?.status!=='Pending' || old.criteriaKey!==row.criteriaKey)){
+        add('','tasks','Eligibility application to review','A contributor applied to join a task.',row.task,true,'eligibility',id);
+        add(row.email,'tasks','Application received',title??'Your Vetella task',row.task,false,'task-application',id);
+      }
       if(row.status==='Approved'||row.status==='Declined')
         add(row.email,'tasks',row.status==='Approved'?'You’re eligible to start':'Eligibility application declined',
-          data['vetella-test-tasks'].find(task=>task.id===row.task)?.title??'Open Tasks for your screening decision.',row.task,row.status==='Approved','eligibility-approved',id);
+          title??'Open Tasks for your screening decision.',row.task,row.status==='Approved','eligibility-approved',id);
       break;
+    }
     case 'taskUpdate':
       if(row.status==='Blocked' && old?.status!=='Blocked'){
         const task=data['vetella-test-tasks'].find(t=>t.id===row.task);

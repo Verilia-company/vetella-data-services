@@ -6,6 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {stateFor,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
+import {recordNotifications} from '../server/notifications.mjs';
+import {sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {operations} from '../public/assets/operations.js';
 import {payoutTotals} from '../public/assets/workspace-data.js';
 import {approvedBilling,byTaskCurrency,submissionWindow,taskCurrency,taskFinancials,taskMoney} from '../public/assets/task-terms.js';
@@ -202,6 +204,35 @@ test('manual eligibility gates task entry and invalidates outdated screening dec
  run(admin,'screen',{id:final.id,key:final.date,decision:'Approved',feedback:'Eligible.'});
  run(member,'start',{id});
  assert.equal(flatten(member.data).has('started\n'+m+'/'+id),true);
+});
+
+test('a saved task application sends the applicant one email with profile, courses and help links',async()=>{
+ const admin=fixture(a,'admin');
+ const id=run(admin,'task',{title:'Review samples',description:'Check labels',instructions:'Flag ambiguity',
+   reward:'12000',skill:'Image annotation',requiresApproval:'yes',publish:true});
+ const member=fixture(m,'contributor',[['task',id,'',admin.data['vetella-test-tasks'][0]]]);
+ const requests=[];
+ function apply(){
+   const before=flatten(structuredClone(member.data));
+   assert.equal(run(member,'start',{id}),'Pending');
+   withState(member,()=>recordNotifications(member,changes(before,flatten(member.data)),before,'start'));
+   return sendCommittedNotificationEmails(changes(before,flatten(member.data)),{apiKey:'fixture',
+     send:async (url,{body})=>{
+       requests.push({url,...JSON.parse(body)});
+       return Response.json({id:'application-email'});
+     }});
+ }
+ assert.equal((await apply()).length,1);
+ assert.ok(member.data.notifications.some(notice=>notice.recordKind==='eligibility'&&notice.email===''));
+ assert.deepEqual(await apply(),[]);
+ assert.equal(requests.length,1);
+ const [email]=requests;
+ assert.equal(email.url,'https://api.resend.com/emails');
+ assert.deepEqual(email.to,[m]);
+ assert.equal(email.subject,'We received your Vetella task application');
+ assert.match(email.text,/Review samples.*pending review/);
+ for(const path of ['/workspace/tasks?item='+id,'/workspace/profile','/academy','/help'])
+   assert.ok(email.text.includes('https://vetelladata.com'+path+'\n'),path);
 });
 
 test('repeat deliveries have separate review slots and preserve agreed rates and privacy',()=>{

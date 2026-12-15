@@ -8,6 +8,20 @@ const subjectByTitle=new Map([
   ['Referral payout recorded','Vetella recorded your referral payout']
 ]);
 
+function applicationMessage(notice,link){
+  return {
+    subject:'We received your Vetella task application',
+    text:[
+      'Thanks for applying for '+notice.detail+'. Your application is pending review. You can check its status in your workspace.',
+      'Check your application\n'+link.href,
+      'Complete any remaining profile details and keep your skills, languages and availability up to date.\nhttps://vetelladata.com/workspace/profile',
+      'Explore Vetella Academy and take courses to build the skills you need for future tasks.\nhttps://vetelladata.com/academy',
+      'Need help with your application, profile or courses? Visit the Help Centre.\nhttps://vetelladata.com/help',
+      'Vetella AI Data Services'
+    ].join('\n\n')
+  };
+}
+
 export async function sendCommittedNotificationEmails(changes,{apiKey=process.env.RESEND_API_KEY,send=fetch,saleRecipients=async()=>[],pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
   if(!apiKey)return [];
   const results=[];
@@ -19,10 +33,10 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
     const body=JSON.stringify({
       from:'Vetella Data <notifications@notify.vetelladata.com>',
       to:[email],
-      ...(message??{
+      ...(message??(notice.recordKind==='task-application'?applicationMessage(notice,link):{
         subject:subjectByTitle.get(notice.title),
         text:notice.title+'\n\n'+notice.detail+'\n\nOpen your workspace\n'+link.href+'\n\nVetella AI Data Services'
-      })
+      }))
     });
     for(let attempt=0;attempt<2;attempt++){
       try{
@@ -43,7 +57,7 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
   for(const [kind,id,,notice] of changes){
     if(kind!=='notification'||!notice)continue;
     const message=academyMessage(notice,changes);
-    if(!message&&!subjectByTitle.has(notice.title))continue;
+    if(!message&&notice.recordKind!=='task-application'&&!subjectByTitle.has(notice.title))continue;
     if(notice.email){
       results.push(await deliver(id,notice,notice.email,message));
     }else if(notice.recordKind==='sale'&&message){
