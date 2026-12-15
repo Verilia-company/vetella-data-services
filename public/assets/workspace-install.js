@@ -34,6 +34,7 @@ function updateInstallPage(){
         : 'In Chrome or Edge, open the browser menu and choose Install app or Add to Home Screen.';
 }
 if(installPage){
+  import('./workspace-navigation.js').then(({trackPublicNavigation})=>trackPublicNavigation()).catch(()=>{});
   updateInstallPage();
   installPage.querySelector('[data-install-app]').onclick=async()=>{
     const event=installEvent;

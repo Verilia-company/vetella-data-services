@@ -1,3 +1,4 @@
+import {trackNavigation} from "./workspace-navigation.js";
 import {opportunityView} from './opportunity-view.js';
 import {preliminary} from './opportunity.js';
 import {enableOffers} from './course-offer.js';
@@ -340,6 +341,7 @@ function render() {
   }
   if (location.pathname + location.search + location.hash !== path)
     history.replaceState(history.state, "", path);
+  if(learner)trackNavigation(location.pathname);
   const focused = record && openedRecord !== tab + "/" + record;
   if(admin && tab==="tasks" && focused && preliminary(tasks().find(t=>t.id===record)) && new URLSearchParams(location.search).has("edit")){
     editingTask=record;openedRecord=tab+"/"+record;
@@ -431,7 +433,9 @@ function render() {
     pipeline: tab==="opportunities" ? opportunityView(user,change,render) : undefined,
     agent: admin && tab==="agent" ? input=>api("agent",input) : undefined,
     prices: admin && tab==="pricing" ? ()=>api("price-report",{}) : undefined,
-    analytics: admin && tab==="analytics" ? days=>api("analytics",{days}) : undefined,
+    analytics: admin && tab==="analytics" ? (days,email,offset)=>email
+      ? api("analytics-sessions",{days,email,offset})
+      : api("analytics",{days}) : undefined,
     tracking: learner && tab==="more" ? {enabled:profile(user.email)?.analyticsOptIn===true,save:enabled=>change("analytics-preference",{enabled})} : undefined,
     support: tab==="support" ? form=>{bindSupport(form,api,user.email)} : undefined,
     chatApi: tab === "community" ? api : undefined,
@@ -864,5 +868,8 @@ export function openDashboard() {
     if(active==="" || typeof active==="string" && tasks().some(t=>active===t.id||active==="copy/"+t.id))editingTask=active;
   }
   window.addEventListener("popstate", onTabChange);
+  if(user.role==="contributor")document.addEventListener("visibilitychange",()=>{
+    trackNavigation(location.pathname);
+  });
   if (!redirectToCourse()) render();
 }

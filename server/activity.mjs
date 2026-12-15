@@ -31,12 +31,16 @@ export function recordActivity(database,token,state,event,promotion){
  }).then(r=>{if(!r.ok)console.warn('Analytics status',r.status)}).catch(()=>console.warn('Analytics delivery failed')));
 }
 
-export function report(data,{activity,accounts},days,now=Date.now()){
+export function report(data,{activity,accounts,pwa=[]},days,now=Date.now()){
  const day=t=>Math.floor((Date.parse(t)+10800000)/86400000);
  const end=Math.floor((now+10800000)/86400000);
  const inside=t=>day(t)>end-days&&day(t)<=end;
  const profiles=data['vetella-test-profiles'].filter(p=>p.role==='contributor');
  const users=new Map(profiles.map(p=>[p.email,{name:p.name,email:p.email,country:p.country||'Unknown',opens:0,submitted:0,approved:0,history:[]}]));
+ for(const {email,installedAt,openedAt} of pwa){
+   const user=users.get(email);
+   if(user)user.pwa={installedAt,openedAt};
+ }
  const daily=Array.from({length:days},(_,i)=>({date:new Date((end-days+1+i)*86400000).toISOString().slice(0,10),users:new Set()}));
  for(const [email,registered,login,count] of accounts){
    const u=users.get(email);
@@ -80,6 +84,7 @@ export function report(data,{activity,accounts},days,now=Date.now()){
  'Productive contributors':new Set(approved.map(r=>r.email)).size,
  'New accounts':accounts.filter(a=>inside(a[1])).length,
  'Contributor sessions':members.reduce((n,u)=>n+(u.sessions||0),0),
+ 'Contributors with PWA activity (all time)':members.filter(u=>u.pwa).length,
  'New contributor profiles':profiles.filter(p=>inside(p.agreements?.acceptedAt)).length,
  'Task referrals':data.referrals.filter(r=>inside(r.joinedAt)).length,
  'Certificates issued':data.courseCertificates.filter(c=>inside(c.date)).length,

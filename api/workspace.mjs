@@ -4,6 +4,7 @@ import {payment,configured} from '../server/iotec.mjs';
 import {slots} from '../public/assets/promotion-rules.js';
 import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
+import {navigationPath} from '../public/assets/navigation-path.js';
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
@@ -62,13 +63,32 @@ export default async function handler(req,res){
    const state=stateFor(await database('workspace_load',token,{}));
    return res.status(200).json(withState(state,()=>notificationInbox(state)));
  }
- if(body.action==='analytics'){
-   const days=body.input.days;
+ if(body.action==='navigation-event'){
+   const {id,sequence,path,standalone}=body.input;
+   if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)||
+      !Number.isInteger(sequence)||sequence<1||sequence>1000||typeof standalone!=='boolean'||
+      (path===null?standalone:navigationPath(path)!==path))
+     return res.status(400).json({error:'Invalid navigation event.'});
+   await database('workspace_record_navigation',token,{navigation_id:id,visit_number:sequence,page_path:path,standalone_mode:standalone});
+   return res.status(200).json({ok:true});
+ }
+ if(body.action==='analytics' || body.action==='analytics-sessions'){
+   const {days,email,offset}=body.input;
    if(![1,7,30,90].includes(days))return res.status(400).json({error:'Select a reporting period.'});
    const state=stateFor(await database('workspace_load',token,{}));
    if(state.user?.role!=='admin'||state.user.paused)return res.status(403).json({error:'Administrator access required.'});
-   const raw=await database('workspace_activity',token,{activity_name:null,period_days:days});
-   return res.status(200).json(report(state.data,raw,days));
+   if(body.action==='analytics-sessions'){
+     if(typeof email!=='string'||!Number.isInteger(offset)||offset<0||
+        !state.data['vetella-test-profiles'].some(p=>p.email===email&&p.role==='contributor'))
+       return res.status(400).json({error:'Select a contributor and session page.'});
+     const sessions=await database('workspace_navigation_report',token,{period_days:days,contributor_email:email,session_offset:offset});
+     return res.status(200).json(sessions);
+   }
+   const [raw,pwa]=await Promise.all([
+     database('workspace_activity',token,{activity_name:null,period_days:days}),
+     database('workspace_navigation_report',token,{period_days:days,contributor_email:null,session_offset:0})
+   ]);
+   return res.status(200).json(report(state.data,{...raw,pwa},days));
  }
  if(body.action==='promotion-event'){
    const {event,slot,id}=body.input;

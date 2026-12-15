@@ -1,3 +1,4 @@
+import {trackPublicNavigation} from './workspace-navigation.js';
 import {bindDraft} from "./tab-drafts.js";
 import './theme.js';
 import {bindSupport} from './support.js';
@@ -5,6 +6,8 @@ bindSupport(document.querySelector('[data-support]'),async (action,input)=>{
   const {api}=await import('./workspace-cloud.js');
   return api(action,input);
 });
+
+trackPublicNavigation();
 
 const filters = document.querySelectorAll('.catalog-controls [data-filter]');
 filters.forEach(button => button.addEventListener('click', () => {
