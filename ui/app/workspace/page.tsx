@@ -1,5 +1,7 @@
 "use client";
 import {PriceReport,type LoadPrices} from "../../components/price-report";
+import {Pipeline,type PipelineModel} from "../../components/pipeline";
+import {CalendarClock} from "lucide-react";
 import {WorkspaceHelp,Support} from "../../components/workspace-help";
 import {ShareInvite} from "../../components/share-invite";
 import {WorkspaceSwitch,StaffProfile,type StaffControls} from "../../components/staff-profile";
@@ -363,6 +365,7 @@ import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
   staff?: StaffControls;
   learningWallet?:WalletView;
+  pipeline?: PipelineModel;
   prices?:LoadPrices;
   analytics?:Load;
   tracking?:{enabled:boolean;save:(value:boolean)=>Promise<unknown>};
@@ -393,6 +396,7 @@ type Data = {
   learning: { title: string; done: number; max: number; url: string }[];
 };
 const icons: Record<string, LucideIcon> = {
+  opportunities:CalendarClock,
   help:CircleHelp,
   support:LifeBuoy,
   pricing:ChartColumn,
@@ -747,6 +751,10 @@ function Dashboard({ data }: { data: Data }) {
             </div>
           </section>
         )}
+        {section==="tasks"&&!detail&&<a href="/workspace/opportunities" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white">
+          <CalendarClock className="shrink-0 text-[#cdf36b]"/><span className="flex-1 font-bold">{role==="admin"?"Opportunity pipeline":"Upcoming opportunities"}<small className="block font-normal">{role==="admin"?"Reservations, pilots and forecasts":"Reserve for free · 10% extra on approved work"}</small></span><ChevronRight/>
+        </a>}
+        {data.pipeline&&<Pipeline model={data.pipeline} focus={data.record}/>}
         {section==="pricing"&&role==="admin"&&data.prices&&<PriceReport load={data.prices}/>}
         {section==="help" && <WorkspaceHelp role={role}/>}
         {section==="support" && <Support key={data.email} email={data.email} bind={data.support}/>}

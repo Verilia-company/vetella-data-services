@@ -1,3 +1,4 @@
+import {prepareOpportunity,publishUpcomingDraft,reserve,transition,invitePilot} from './opportunities.mjs';
 import {editStaff,independentReview,saveStaff,staffRecord} from './staff.mjs';
 import {campaign} from '../public/assets/promotion-rules.js';
 import {courseLink,joinFree,onOrder,cancelOrder,pointQuote,placeOrder} from './course-referrals.mjs';
@@ -113,6 +114,7 @@ function saveTask(input) {
  const plan=taskPlan(input,original,previousEntries,limit);
  const qaCost=taskAmount(input.qaCost===''?0:input.qaCost??original?.qaCost??0,currency,'QA cost');
  const t={...plan,qaCost,id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,currency,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:taskDate(input.due??''),status:input.publish===true?'published':original?.status??'draft',updated:new Date().toISOString()};
+ prepareOpportunity(t,original,input);
  writeLocal(tasksKey,original?current.map(old=>old.id===t.id?t:old):[t,...current]);return t.id;
 }
 function updateOrder(i,from,to){
@@ -127,8 +129,13 @@ function adminAction(a,i){
  role('admin');
  independentReview(a,i.id);
  switch(a){
+ case 'opportunity-stage':return transition(i);
+ case 'invite-pilot':{
+   const t=tasks().find(t=>t.id===i.id);
+   return invitePilot(i,taskAmount(i.rate,t?.currency,'pilot rate'),required(i.instructions,10,4000));
+ }
  case 'task': return saveTask(i);
- case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
+ case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(t?.pilotOf || (t?.stage && t.stage!=='Confirmed'))throw Error('Manage this opportunity from the pipeline.');if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');if(t.upcoming)publishUpcomingDraft(t);t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
  case 'screen': {
    decideEligibility(i.id,i.decision,required(i.feedback,1,1000),i.key);
    const row=readLocal('taskEligibility',[]).find(item=>item.id===i.id);
@@ -316,6 +323,7 @@ export function perform(state,a,i){
  if(u.role==='admin')return adminAction(a,i);
  role('contributor');
  switch(a){
+ case 'reserve':return reserve(u,i);
  case 'referral-link':return inviteToTask(u.email,i.id);
  case 'start':{
    const invitation=registerReferral(u,i.id,i.ref);

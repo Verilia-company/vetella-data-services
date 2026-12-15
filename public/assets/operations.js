@@ -124,7 +124,7 @@ export function earnings(rows,admin=false) {
     return '<div class="summary-strip"><div><span>Awaiting payout · '+currency+'</span><strong>'+taskMoney(due,currency)+'</strong></div>'+
       '<div><span>Recorded as paid · '+currency+'</span><strong>'+taskMoney(paid,currency)+'</strong></div></div>';
   }).join('')+
-    listing(approved.map(s=>({id:s.id,search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+taskMoney(s.reward,taskCurrency(s))+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
+    listing(approved.map(s=>({id:s.id,search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+taskMoney(s.reward,taskCurrency(s))+(s.earlyBonus?' including '+taskMoney(s.earlyBonus,taskCurrency(s))+' early bonus':'')+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
       (s.paidAt?'<p>Recorded '+dateLabel(s.paidAt)+'</p>':admin?'<details><summary>Record payout</summary><p>Confirm the contributor has received '+taskMoney(s.reward,taskCurrency(s))+'.</p><form data-form="payout">'+hidden('id',s.id)+submit('Record completed payout')+'</form></details>':'')})),
     {title:'payouts',filters:['Paid','Due'],emptyTitle:'No approved rewards yet',emptyText:'Rewards appear after a reviewer approves a task with a stated reward.'});
 }
@@ -144,7 +144,7 @@ export function operations(tab,tasks) {
   const projectQueue=projects().filter(p=>['Brief received','Scoping','In production'].includes(p.status));
   const assessorQueue=assessments().filter(a=>['Awaiting assignment','Fresh task required','Awaiting assessment'].includes(a.status));
   const drafts=tasks.filter(t=>t.status==='draft');
-  return '<div class="work-metrics">'+metric('Contributors',people().filter(p=>p.role!=='client').length,'users')+metric('Published tasks',tasks.filter(t=>t.status==='published').length,'tasks')+
+  return '<div class="work-metrics">'+metric('Contributors',people().filter(p=>p.role!=='client').length,'users')+metric('Published tasks',tasks.filter(t=>t.status==='published'&&(!t.stage||t.stage==='Confirmed')).length,'tasks')+
     metric('Awaiting review',waiting.length,'reviews')+metric('Open courses',courses().filter(c=>c.published).length,'courses')+'</div>'+
     '<h2>Needs attention</h2><div class="work-rows">'+
     (waiting.length?'<article class="work-row"><h3>'+waiting.length+(waiting.length===1?' submission':' submissions')+' to review</h3><p>Inspect the work and give contributors a decision.</p>'+link(tabPath('reviews'),'Open review queue')+'</article>':'')+

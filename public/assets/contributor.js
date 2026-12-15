@@ -1,3 +1,5 @@
+import {opportunityView} from './opportunity-view.js';
+import {preliminary} from './opportunity.js';
 import {enableOffers} from './course-offer.js';
 import {watchWorkspaceForms,clearFormDraft,readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {mountPromotion} from './promotions.js';
@@ -86,6 +88,7 @@ const adminTabs = {
   community: "Chats",
   projects: "Projects",
   tasks: "Tasks",
+  opportunities: "Upcoming opportunities",
   reviews: "Reviews",
   assessments: "Assessments",
   courses: "Courses",
@@ -111,6 +114,7 @@ const learnerTabs = {
   overview: "Overview",
   community: "Chats",
   tasks: "Tasks",
+  opportunities: "Upcoming opportunities",
   learning: "My learning",
   certificates: "Certificates",
   submissions: "Submissions",
@@ -175,7 +179,7 @@ function contribution(task, user) {
   };
 }
 function adminTasks(user) {
-  const list = tasks();
+  const list = tasks().filter(t=>!preliminary(t));
   if (editingTask !== null) return "";
   const titles = new Map(projects().map((p) => [p.id, p.title]));
   const rows = list.map((task) => {
@@ -197,11 +201,11 @@ function adminTasks(user) {
       details +
       taskAdministration(task) +
       groupButtons(
-        action("edit:" + task.id, "Edit task") +
+        task.pilotOf ? "<p>Individual paid pilot · terms locked</p>" : action("edit:" + task.id, "Edit task") +
           action("duplicate:" + task.id, "Duplicate") +
           action(
             "toggle:" + task.id,
-            state === "Draft" ? "Publish task" : "Unpublish task",
+            task.upcoming ? "Open reservations" : state === "Draft" ? "Publish task" : "Unpublish task",
           ),
       );
     const discussion = readLocal("taskDiscussionsEnabled", false)
@@ -277,6 +281,7 @@ function adminTasks(user) {
   );
 }
 function panel(user, tab, admin) {
+  if (tab === "opportunities") return "";
   if (tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
@@ -325,6 +330,9 @@ function render() {
     learner = user.role === "contributor";
   const tabs = admin ? adminTabs : learner ? learnerTabs : clientTabs;
   const { tab, path, record } = workspaceRoute(location, tabs);
+  if(tab==="tasks" && record && preliminary(tasks().find(t=>t.id===record)) && !admin){
+    location.replace("/workspace/opportunities?item="+encodeURIComponent(record));return;
+  }
   if(learner && tab==="tasks" && record){
     const token=new URLSearchParams(location.search).get("ref");
     if(token && token.length<=2400)rememberInvite(user.email,record,token);
@@ -332,6 +340,9 @@ function render() {
   if (location.pathname + location.search + location.hash !== path)
     history.replaceState(history.state, "", path);
   const focused = record && openedRecord !== tab + "/" + record;
+  if(admin && tab==="tasks" && focused && preliminary(tasks().find(t=>t.id===record)) && new URLSearchParams(location.search).has("edit")){
+    editingTask=record;openedRecord=tab+"/"+record;
+  }
   if (focused && tab === "tasks") {
     openTask = record;
   }
@@ -416,6 +427,7 @@ function render() {
           )
         : undefined,
     learningWallet: (learner && ["overview","referrals","learning"].includes(tab)) || (admin && tab==="referrals") ? learningWallet(user):undefined,
+    pipeline: tab==="opportunities" ? opportunityView(user,change,render) : undefined,
     prices: admin && tab==="pricing" ? ()=>api("price-report",{}) : undefined,
     analytics: admin && tab==="analytics" ? days=>api("analytics",{days}) : undefined,
     tracking: learner && tab==="more" ? {enabled:profile(user.email)?.analyticsOptIn===true,save:enabled=>change("analytics-preference",{enabled})} : undefined,
@@ -437,6 +449,11 @@ function render() {
             save: async (input) => {
               const id = await change("task", input);
               editingTask = null;
+              if(input.publish && input.upcoming || input.id && preliminary(tasks().find(t=>t.id===input.id))){
+                forgetDraft(["builder",user.email]);
+                location.assign("/workspace/opportunities?item="+encodeURIComponent(id));
+                return;
+              }
               openTask = id;
               message = input.publish
                 ? "Task published."
@@ -448,7 +465,7 @@ function render() {
             },
           }
         : undefined,
-    promotion:learner && !["help","support"].includes(tab) ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
+    promotion:learner && !["help","support","opportunities"].includes(tab) ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
     content: panel(user, tab, admin),
     message: missing ? "This task is unavailable for your account." : message,
   });

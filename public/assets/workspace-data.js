@@ -1,3 +1,4 @@
+import {preliminary,payTerms} from './opportunity.js';
 import {approvedBilling,minorAmount,submissionLimit,submissionWindow,taskCurrency} from './task-terms.js';
 import {readLocal, writeLocal, getSession} from './contributor-state.js';
 export const tasksKey='vetella-test-tasks';
@@ -26,7 +27,7 @@ export function taskCurrencyLocked(task){
 }
 
 export function canStart(task,email) {
-  return task?.status==='published' && (!task.assignee || task.assignee===email);
+  return !preliminary(task) && task?.status==='published' && (!task.assignee || task.assignee===email);
 }
 export const submissionsFor=(task,email,all=entries())=>all.filter(s=>s.task===task && s.email===email);
 export function taskStatus(task,email,all=entries()) {
@@ -57,7 +58,7 @@ export function submitWork(task,user,work,submissionId='') {
   const history=prior?[...(prior.history??[]),{date:prior.reviewedAt??prior.date,status:prior.status,work:prior.work,feedback:prior.feedback}]:[];
   const billingTerms=prior ? prior.billingTerms : task.billing;
   const entry={id:prior?.id??crypto.randomUUID(),task:task.id,title:task.title,email:user.email,work,status:'Submitted',date,history,
-    number:prior?.number??(prior?1:own.length+1),reward:prior?.reward??task.reward??0,currency:taskCurrency(prior??task),
+    number:prior?.number??(prior?1:own.length+1),...(prior?{reward:prior.reward,...(prior.earlyBonus?{baseReward:prior.baseReward,earlyBonus:prior.earlyBonus}:{})}:payTerms(task,user.email)),currency:taskCurrency(prior??task),
     ...(billingTerms?{billingTerms}:{})};
   if(!prior && task.deliveryCap)task.received=(task.received??0)+1;
   writeLocal(submissionsKey,[entry,...rows.filter(s=>s.id!==entry.id)]);

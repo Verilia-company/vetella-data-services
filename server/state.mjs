@@ -8,6 +8,7 @@ configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 import {prepareOffers} from './price-test.mjs';
 const lists={
+ reservation:['reservations','id','email'],
  priceView:['priceViews','id','email'],
  certificate:['courseCertificates','id','email'],
  courseInvite:['courseInvites','id','email'],learningReward:['learningRewards','id','referrer'],
@@ -91,6 +92,7 @@ export function snapshot(state){
  }
  for(const person of data['vetella-test-profiles'])delete person.referralOrigin;
  if(!admin){
+   data.reservations=data.reservations.filter(r=>user?.role==='contributor' && r.email===user.email);
    data.learningRewards=data.learningRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referrals=data.referrals.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referralRewards=data.referralRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
@@ -98,6 +100,9 @@ export function snapshot(state){
    data.taskUpdates=data.taskUpdates.filter(item=>item.email===user?.email);
    const started=data['vetella-test-started:'+user?.email]??[];
    for(const task of data['vetella-test-tasks']){
+     if(task.stage && task.stage!=='Confirmed'){
+       for(const key of Object.keys(task))if(!['id','title','skill','description','stage','status','currency','reward','reserved','peopleCap','deliveryCap','updated','criteria','rules','requirements'].includes(key))delete task[key];
+     }
      delete task.billing;
      delete task.qaCost;
      const currentKey=eligibilityKey(task);

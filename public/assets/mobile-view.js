@@ -1,3 +1,4 @@
+import {payTerms} from './opportunity.js';
 import {canRefer} from "./task-invite.js";
 import {profileMatch,capacity} from "./task-plan.js";
 import {profile} from "./workspace-data.js";
@@ -72,7 +73,7 @@ export function mobileView({ email, name }) {
         skill: t.skill || "Annotation",
         status,
         group,
-        reward: t.reward ? taskMoney(t.reward, taskCurrency(t)) : "Unpaid",
+        reward: t.reward ? taskMoney(payTerms(t,email).reward, taskCurrency(t))+(payTerms(t,email).earlyBonus?" incl. 10% bonus":"") : "Unpaid",
         due: t.due,
         window: revision ? "" : full || window,
         rank:active?0:full||!fit.eligible?-1:fit.preferred.length,

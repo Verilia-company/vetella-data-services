@@ -20,6 +20,10 @@ export function recordNotifications(state,updates,before,action) {
     const old=before.get(kind+'\n'+id)?.[3];
     switch(kind){
     case 'task':
+      if(row.stage && old && old.stage!==row.stage){
+        for(const r of data.reservations.filter(r=>r.task===id))
+          add(r.email,'opportunities','Opportunity · '+row.stage,row.title,id);
+      }
       if(row.status==='published' && row.assignee && (old?.assignee!==row.assignee || old?.status!=='published'))
         add(row.assignee,'tasks','Task assigned',row.title,id,true,'task',id);
       if(row.status==='published' && old?.status==='published' && (old.submissionsClose!==row.submissionsClose || old.due!==row.due)){
@@ -115,6 +119,9 @@ function contributorReminders(user,data,now) {
   };
   const specialty=data['vetella-test-profiles'].find(p=>p.email===user.email)?.skill?.toLowerCase().trim();
   for(const task of data['vetella-test-tasks']){
+    if(task.stage==='Upcoming' && specialty && task.skill?.toLowerCase().trim()===specialty && Date.parse(task.updated)>=oldest &&
+       !data.reservations.some(r=>r.email===user.email && r.task===task.id))
+      results.push({id:'upcoming:'+task.id,tab:'opportunities',title:'Upcoming · reservations open',detail:task.title,link:link('opportunities',task.id),date:task.updated});
     if(!canStart(task,user.email))continue;
     const due=task.submissionsClose||task.due;
     if(/^\d{4}-\d{2}-\d{2}$/.test(due??'') && due>=today && due<=soon && hasWorkSlot(task,user.email))

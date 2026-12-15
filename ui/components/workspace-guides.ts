@@ -67,6 +67,17 @@ const referralGuides:Guide[]=[
 ];
 const roles:Record<Role,Guide[]>={
  contributor:[
+ ["Tasks","Reserve an upcoming opportunity",[
+  "Go to Tasks, open Upcoming opportunities and choose when you could start. Select Reserve for free. Use Mine to see your reservations.",
+  "These projects are under discussion. A reservation gives priority consideration for pilots. Selection, work and earnings are never guaranteed. You do not need to buy a course to reserve.",
+  "Update your availability while reservations are open. Release your spot before confirmation to withdraw and give up the bonus. If you already have a pilot invitation, contact Support."
+ ],"opportunities","Upcoming opportunities","book booking interest waitlist reserve prebook"],
+ ["Earnings","How do paid pilots and the early bonus work?",[
+  "Check Notifications or open Mine in Upcoming opportunities. Review any assigned pilot, pay and requirements before starting. A closed project can still have an outstanding paid pilot.",
+  "When production is confirmed, open the live task and complete screening. A reservation does not bypass eligibility or guarantee a production place.",
+  "Each approved pilot or production submission earns the reserved contributor 10% extra, rounded to a cent or shilling. A $20 base pays $22. Revisions do not earn a second bonus. Check Earnings for the breakdown."
+ ],"opportunities","Check my invitations","early bonus pilot payment approved submissions"],
+
  ["Referrals","Invite someone to a course",[
   "Open a course and choose Refer & earn. Copy the personal link or share the invitation. Send the link with any flyer.",
   "Ask your friend to sign in from the link before starting. For a paid course, keep Credit this invitation on purchase selected at checkout. Their price stays the same.",
@@ -131,6 +142,17 @@ const roles:Record<Role,Guide[]>={
  chats
  ],
  admin:[
+ ["Operations","Open reservations and invite a paid pilot",[
+  "Create a paid task for all contributors. Use a public title and summary without client details. Set the contributor cap, base pay and screening rules. Select Post as upcoming at review, then Open reservations.",
+  "Open the pipeline. Review availability, profile and training readiness. Open pilot, expand the roster and select an eligible volunteer. Include one deliverable, deadline and acceptance criteria in the brief.",
+  "Confirm the pilot rate before sending. Each invitation creates a separate assigned task with locked terms. Use Reviews and Task finances to approve and pay it even if the project falls through."
+ ],"opportunities","Manage reservations","book upcoming opportunity pilot invitations"],
+ ["Finance","Confirm or close an upcoming project",[
+  "Check the forecast. It estimates production assuming both the early bonus and referral costs apply to all work. Reconcile separate pilot obligations in Task finances.",
+  "Use Put on hold to pause new reservations. Reopen before confirming. Confirm & publish activates production, preserves early bonuses and sends a workspace notification. Screening and task capacity still apply.",
+  "Close permanently if negotiations end without production. Existing pilots remain separate. Reservations alone create no payment."
+ ],"opportunities","Open pipeline","conversion projected margin approval bonus cancel opportunity"],
+
  ["Referrals","Check and record a task referral payout",[
   "Open Referrals and filter rewards by Due. Match the task, contributor, referrer, approval and currency with the submission and task finances.",
   "Pay the referrer through your payout process. Record referral payout only after confirming receipt. Recording the payout does not send money.",

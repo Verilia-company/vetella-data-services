@@ -1,7 +1,7 @@
 import {capacity} from "./task-plan.js";
 
 export function canRefer(task, now = new Date()) {
-  if (!task || task.status !== "published" || task.assignee || capacity(task)) return false;
+  if (!task || (task.stage && task.stage!=="Confirmed") || task.status !== "published" || task.assignee || capacity(task)) return false;
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Africa/Kampala", year: "numeric", month: "2-digit", day: "2-digit"
   }).format(now);

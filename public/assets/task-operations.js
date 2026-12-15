@@ -14,6 +14,7 @@ export function financialSummary(rows,fallback) {
     const amount=value=>taskMoney(value,currency);
     return '<dl class="task-finance" aria-label="Task finances in '+currency+'"><div><dt>Billable on approval · '+currency+'</dt><dd>'+amount(totals.billing)+'</dd></div>'+
       '<div><dt>Contributor shares</dt><dd>'+amount(totals.shares)+'</dd></div>'+
+      '<div><dt>Early bonuses included in shares</dt><dd>'+amount(group.reduce((sum,r)=>sum+minorAmount(r.earlyBonus||0),0)/100)+'</dd></div>'+
       '<div><dt>Referral rewards</dt><dd>'+amount(costs)+'</dd></div>'+
       '<div><dt>Vetella share after referral rewards</dt><dd>'+amount(totals.retained-pricedCosts)+'</dd></div>'+
       '<div><dt>Contributor payouts due</dt><dd>'+amount(totals.due)+'</dd></div></dl>'+

@@ -95,9 +95,10 @@ export function projection(t) {
     Number(t.peopleCap) || Math.ceil(count / Number(t.submissionLimit || 1)),
   );
   const reward = units(t.reward),
+    early = t.upcoming || t.stage ? Math.floor((reward + 5) / 10) : 0,
     shares = count * reward,
     qa = count * units(t.qaCost),
-    fees = count * Math.floor((reward + 5) / 10);
+    fees = count * Math.floor((reward + early + 5) / 10);
   const gross =
     t.billingRate === "" || t.billingRate == null
       ? null
@@ -107,10 +108,11 @@ export function projection(t) {
           : t.billingBasis === "contributor"
             ? contributors
             : count);
-  const retained = gross === null ? null : gross - shares - qa - fees;
+  const retained = gross === null ? null : gross - shares - early * count - qa - fees;
   return {
     count,
     contributors,
+    early: early * count / scale,
     shares: shares / scale,
     qa: qa / scale,
     fees: fees / scale,

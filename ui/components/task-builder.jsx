@@ -302,7 +302,7 @@ function Rules({ rules, change }) {
   );
 }
 function Preview({ t, model, stats }) {
-  const cost = projection(t);
+  const cost = projection({...t, stage:model.task?.stage});
   const money = (v) => (v == null ? "Unset" : taskMoney(v, t.currency));
   return (
     <>
@@ -361,7 +361,8 @@ function Preview({ t, model, stats }) {
         </p>
         {Object.entries({
           "Client billing": cost.gross,
-          "Contributor pay": cost.shares,
+          "Contributor base pay": cost.shares,
+          ...(cost.early ? {"Early bonuses":cost.early} : {}),
           "Referral rewards": cost.fees,
           "QA cost": cost.qa,
           "Vetella retains": cost.retained,
@@ -375,6 +376,7 @@ function Preview({ t, model, stats }) {
           <strong>{cost.margin.toFixed(1)}% margin</strong>
         )}
         {cost.retained < 0 && <p role="alert">Costs exceed client billing.</p>}
+        {!!cost.early && <p>Includes the 10% early bonus on every approval.</p>}
         <p>
           Assumes all work is approved and referred at 10%. Without a target, we
           use the per-person limit for each available place, or one person if
@@ -397,6 +399,7 @@ function initial(model) {
       }
     : model.task || {};
   return {
+    upcoming: !!s.upcoming,
     title: s.title || "",
     description: s.description || "",
     instructions: s.instructions || "",
@@ -869,6 +872,10 @@ export default function TaskBuilder({ model }) {
           {step === 4 && (
             <>
               <h3>Check before publishing</h3>
+              {s.status!=="published" && !s.stage && <label className="tb-review">
+                <input type="checkbox" checked={!!t.upcoming} onChange={e=>set({upcoming:e.target.checked})}/>
+                <span>Post as upcoming<small>Unconfirmed · free reservations · 10% extra on approved work. Use a public summary without client details. Set a contributor cap to limit reservations.</small></span>
+              </label>}
               {steps.slice(0, 4).map((label, i) => (
                 <button key={i} className="tb-review" onClick={() => go(i)}>
                   <span>
@@ -975,7 +982,7 @@ export default function TaskBuilder({ model }) {
               : step === 4
                 ? s.status === "published"
                   ? "Save changes"
-                  : "Publish task"
+                  : t.upcoming ? "Open reservations" : "Publish task"
                 : step === 3
                   ? "Review task"
                   : "Continue"}
