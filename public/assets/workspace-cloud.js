@@ -27,7 +27,7 @@ export async function api(action,input={},session) {
   }
 }
 async function request(action,input,session) {
-  const response=await fetch('/api/workspace',{method:'POST',cache:'no-store',keepalive:action==='promotion-event',
+  const response=await fetch('/api/workspace',{method:'POST',cache:'no-store',keepalive:action==='promotion-event'||action==='price-view',
     headers:{Authorization:'Bearer '+await token(session),'Content-Type':'application/json'},
     body:JSON.stringify({action,input})});
   let result;

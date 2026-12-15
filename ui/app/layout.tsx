@@ -1,5 +1,6 @@
 import {ChoiceSearch} from "../components/choice-search";
 import "./choice-search.css";
+import "./help.css";
 export const metadata = {
   title: "My workspace · Vetella",
   robots: { index: false },

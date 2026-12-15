@@ -5,8 +5,9 @@ import {discounts} from './workspace-data.js';
 export function courses(includeDrafts=false) {
   const settings=readLocal('vetella-course-settings',{});
   const editions=revisions();
+  const offers=readLocal('courseOffers',{});
   return Object.entries(catalogIndex(includeDrafts)).map(([id,meta],index)=>({
-    ...meta,id,price:id==='annotation'?50000:0,position:index+1,published:true,...settings[id],
+    ...meta,id,price:id==='annotation'?50000:0,position:index+1,published:true,...settings[id],...offers[id],
     draftOnly:meta.draftOnly??(id.startsWith('studio-') && !editions[id]?.live)
   })).sort((a,b)=>a.position-b.position);
 }

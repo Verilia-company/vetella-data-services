@@ -153,14 +153,14 @@ function adminAction(a,i){
    const promotion=campaign(i);
    const existing=Object.entries(settings).reduce((n,[key,s])=>n+(key===c.id?0:s.promotion?.art?.length||0),0);
    if(existing+(promotion.art?.length||0)>64000)throw Error('Thumbnail capacity reached. Remove a previous thumbnail first.');
-   settings[c.id]={price:c.price,published:c.published,position:c.position,promotion};
+   settings[c.id]={...settings[c.id],price:c.price,published:c.published,position:c.position,promotion};
    break;
  }
  case 'course':{
    const price=Number(i.price),position=Number(i.position);
    if(belowMinimum(price))throw Error('Set UGX 500 or more for Mobile Money, or 0 for a free course.');
    if(!courses(true).some(c=>c.id===i.id)||!Number.isInteger(price)||price<0||price>99999999||!Number.isInteger(position)||position<1||position>999||!['yes','no'].includes(i.published))throw Error('Invalid course settings.');
-   readLocal('vetella-course-settings',{})[i.id]={...readLocal('vetella-course-settings',{})[i.id],price,position,published:i.published==='yes'};break;
+   readLocal('vetella-course-settings',{})[i.id]={...readLocal('vetella-course-settings',{})[i.id],price,position,published:i.published==='yes',...(['fixed','test'].includes(i.pricingMode)?{pricingMode:i.pricingMode}:{})};break;
  }
  case 'user':{
    if(!profile(i.email)||i.email===getSession().email||!['pause','activate'].includes(i.intent))throw Error('Choose an eligible account.');
@@ -216,7 +216,14 @@ function onboardMember(u,i){
    member.agreements={version:policyVersion,acceptedAt:new Date().toISOString(),items:agreements.map(([key])=>key)};
    people().push(member);
 }
+import {recordOffer,priceReport} from './price-test.mjs';
 export function perform(state,a,i){
+ if(a==='price-report'){role('admin');return priceReport();}
+ if(a==='price-view'){
+   role('contributor');
+   if(typeof i.id!=='string'||!Number.isSafeInteger(i.price)||!recordOffer(i.id,i.price))throw Error('Offer unavailable.');
+   return {ok:true};
+ }
  const u=state.user;
  if(a==='studio-read'){
    if(u?.role!=='admin'||u.paused)return {access:u?.canSwitch?'switch':'signin'};

@@ -6,7 +6,9 @@ import {metaFor} from '../public/assets/curriculum.js';
 const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
+import {prepareOffers} from './price-test.mjs';
 const lists={
+ priceView:['priceViews','id','email'],
  certificate:['courseCertificates','id','email'],
  courseInvite:['courseInvites','id','email'],learningReward:['learningRewards','id','referrer'],
  taskInvite:['taskInvites','id','email'],
@@ -20,7 +22,7 @@ const lists={
  project:['vetella-projects-v1','id','owner'],assessment:['vetella-competency-reviews-v1','id','email'],
  coupon:['vetella-discounts','code'],enquiry:['enquiries','id']
 };
-export function stateFor(load) {
+export function stateFor(load,experiment=false) {
  // Never use request fields to confer administrative access.
  const actor=load.identity;
  const ownStaff=actor?.admin&&load.rows.find(([kind,id])=>kind==='staffProfile'&&id===actor.email)?.[3];
@@ -49,7 +51,9 @@ export function stateFor(load) {
    user.canSwitch=true;
    user.memberRole=memberRole;
  }
- return {data,user};
+ const state={data,user};
+ if(experiment)data.courseOffers=withState(state,prepareOffers);
+ return state;
 }
 export function flatten(data){
  const rows=new Map();
@@ -72,7 +76,7 @@ export function changes(before,after){
 }
 export function snapshot(state){
  const {user}=state,admin=user?.role==='admin' && !user.paused;
- const {'vetella-curriculum-v1':docs,taskInvites,courseInvites,notifications,notificationReads,...workspaceData}=state.data;
+ const {'vetella-curriculum-v1':docs,priceViews,taskInvites,courseInvites,notifications,notificationReads,...workspaceData}=state.data;
  const data=structuredClone(workspaceData);
  data.courseCertificates=data.courseCertificates.filter(item=>user?.role==='contributor' && !user.paused && item.email===user.email)
    .map(({email,...certificate})=>certificate);

@@ -1,3 +1,4 @@
+import {recordOffer} from './price-test.mjs';
 import {slots} from '../public/assets/promotion-rules.js';
 import {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID} from 'node:crypto';
 import {getSession,readLocal,progressKey} from '../public/assets/contributor-state.js';
@@ -87,6 +88,8 @@ export function placeOrder(i,code){
   if(!q.price)throw Error('Open the free course directly.');
   if(q.amount!==i.amount)throw Error('The price changed. Review the current total.');
   if(belowMinimum(q.amount))throw Error('Mobile Money requires at least UGX 500. Adjust your discount or points.');
+  const experiment=recordOffer(i.id,q.price);
+  if(experiment)q.experiment=experiment;
   if(existing){
     // Only supersede a legacy, unpayable order after the learner accepts a fresh quote.
     const invitation=invites().find(v=>v.order===existing.id);

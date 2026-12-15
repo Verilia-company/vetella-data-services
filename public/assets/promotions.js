@@ -74,7 +74,7 @@ export function mountPromotion(root,slot,id=''){
   const label=slot==='community'?'Pinned course':needed?'Required training':c.retry?'Practise before your next attempt':c.started?'Pick up where you left off':slot==='completion'?'Keep learning':
     slot==='services'?'Learn this skill':slot==='submissions'?'Practise this skill':featured?'Featured course':affinity?'Based on your skills':'Vetella Academy';
   const button=c.started?'Continue learning':!needed&&c.promotion?.cta||(!c.price?'Start free course':gap?'Explore course':'Use learning points');
-  const cost=c.started?'Enrolled':!c.price?'Free':money(c.price)+' · '+(gap?points?gap+' more points needed':coursePoints(c.price)+' learning points to unlock':'Enough points to unlock');
+  const cost=c.unassigned?c.testRange:c.started?'Enrolled':!c.price?'Free':money(c.price)+' · '+(gap?points?gap+' more points needed':coursePoints(c.price)+' learning points to unlock':'Enough points to unlock');
   const url=new URL(coursePath(c.id),location.origin);
   const artwork=!needed&&c.promotion?.art;
   url.searchParams.set('placement',slot);

@@ -35,7 +35,7 @@ export function LearningWallet({wallet:w,history=false,admin=false}:{wallet:Wall
      {target&&<div className="grid gap-2">
        <a href={target.url} className="flex items-center justify-between gap-2 font-semibold">{target.title}<ArrowUpRight size={18}/></a>
        <progress className="h-2 w-full accent-[#218569]" value={Math.min(target.cost,w.available)} max={target.cost}/>
-       <p className="text-sm">{left?left+" of "+target.cost+" points left · "+Math.ceil(left/target.points)+" more full-price referrals":"You have enough points. Redeem at checkout."}</p>
+       <p className="text-sm">{left?left+" of "+target.cost+" points left · Rewards depend on what each learner pays":"You have enough points. Redeem at checkout."}</p>
      </div>}
      <p className="text-sm text-soft">Earn 20% of each referred course payment in points or 25 points per free course certificate. 1 point = UGX 100 in course credit.</p>
      {w.reserved>0&&<p>{w.reserved} points reserved for pending orders.</p>}

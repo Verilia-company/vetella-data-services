@@ -452,3 +452,20 @@ test('learner catalogue shares admin visuals while limiting actions and unpublis
  assert.match(html,/data-course-invite/);
  assert.doesNotMatch(html,/AI Data Services Foundations|Pricing and visibility|Edit curriculum|data-form="course"|Create course/);
 });
+
+test('support enquiries are searchable by reference and hidden from non-admin snapshots',()=>{
+ const guest=fixture(null);
+ const {id}=run(guest,'enquiry',{organisation:'Support · Course <issue>',email:m,service:'Courses and certificates',scope:'I cannot download my certificate.'});
+ const row=guest.data.enquiries.find(item=>item.id===id);
+ assert.equal(row.status,'New');
+ const admin=fixture(a,'admin',[['enquiry',id,null,row]]);
+ const list=withState(admin,()=>operations('Enquiries',[]));
+ assert.ok(list.includes(id.slice(0,8).toUpperCase()));
+ assert.match(list,/Course &lt;issue&gt;/);
+ for(const [email,role] of [[null,null],[m,'contributor'],[c,'client']]){
+   const view=run(fixture(email,role,[['enquiry',id,null,row]]),'snapshot');
+   assert.equal(view.data.enquiries,undefined);
+ }
+ run(admin,'resolve-enquiry',{id});
+ assert.equal(admin.data.enquiries[0].status,'Handled');
+});

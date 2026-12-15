@@ -119,12 +119,15 @@ function checkout() {
     checkoutPayment(root,pending);
     return;
   }
+  if(course.experiment)api('price-view',{id,price:course.price})
+    .catch(()=>console.warn('Checkout view could not be recorded.'));
   const summary=course.summary??'';
   let currentQuote={amount:course.price,code:''};
   root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><div class="academy-cover"><span>Vetella Academy</span></div><p class="eyebrow">'+esc(course.category)+'</p>'+
     '<h1>'+esc(course.title)+'</h1><p>'+esc(summary)+'</p><dl class="enrol-facts"><div><dt>Lessons</dt><dd>'+course.lessons+'</dd></div>'+
     '<div><dt>Video sessions</dt><dd>'+course.videos+'</dd></div><div><dt>Study time</dt><dd>'+course.minutes+' min</dd></div></dl>'+
-    '<div class="enrol-price"><span>One-time course access</span><strong>'+money(course.price)+'</strong></div>'+
+    '<div class="enrol-price"><span>'+(course.unassigned?'Sign in for your price':course.experiment?'Your price · one-time access':'One-time course access')+'</span><strong>'+(course.unassigned?course.testRange:money(course.price))+'</strong></div>'+
+    (course.experiment?'<p>We’re testing different course prices. Your price is linked to your account and may differ from another learner’s.</p>':'')+
     '<p>Practise with a hands-on assignment. Complete the lessons and pass the assessments to earn a shareable certificate.</p>'+
     incoming(course,invite)+offer(course)+
     (user?.role==='contributor'?redemption(course.price)+'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><div data-payment><form>'+phoneField+'<button type="submit" class="button primary" data-buy>Pay with Mobile Money</button></form></div>':
@@ -237,7 +240,7 @@ function catalogueCards() {
     }
     card.parentElement.append(card);
     const label=document.createElement('strong');
-    label.className='academy-price';label.textContent=owns(user?.email,item.id)?'Purchased':item.price?money(item.price):'Free';
+    label.className='academy-price';label.textContent=owns(user?.email,item.id)?'Purchased':item.unassigned||admin&&item.testRange?item.testRange:item.legacyAccess?'Enrolled':item.price?money(item.price):'Free';
     link.before(label);
     const actions=document.createElement('div');
     actions.className='actions';

@@ -57,7 +57,7 @@ function courseManagement(learner=null) {
     const counts=[['videos',c.videos],['playlists',c.playlists],['readings',c.readings],['assessments',c.assessments?.length??1],['questions',c.questions]];
     const search=c.title+' '+c.category;
     const heading='<div class="course-heading"><span data-art="'+esc(c.id)+'"></span><div><div class="course-byline"><span>'+esc(c.category)+'</span>'+status(state)+'</div><h3>'+esc(c.title)+'</h3></div></div>'+
-      '<div class="course-info"><span>'+(owned?'Purchased':c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>'+(learner?c.minutes+' min':'Position '+c.position)+'</span></div>';
+      '<div class="course-info"><span>'+(owned?'Purchased':!learner&&c.testRange?c.testRange:c.legacyAccess?'Enrolled':c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>'+(learner?c.minutes+' min':'Position '+c.position)+'</span></div>';
     const resources='<div class="course-resources">'+counts.filter(([key,count])=>key!=='playlists'||count).map(([key,count])=>'<span data-resource="'+key+'">'+(count??0)+'</span>').join('')+'</div>';
     if(learner){
       const label=!unlocked?(pending.has(c.id)?'Continue checkout':'Enrol now'):path.done===path.max?'View completion':path.done?'Continue learning':'Start course';
@@ -68,19 +68,20 @@ function courseManagement(learner=null) {
         (c.published?offer(c):'')};
     }
     return {search,state,html:heading+
-      '<p>Course referrals · '+(c.price?'Up to '+paidPoints(c.price)+' points per confirmed purchase':freePoints+' points per certificate')+'</p>'+
+      '<p>Course referrals · '+(c.testRange?'20% of payments in points':c.price?'Up to '+paidPoints(c.price)+' points per confirmed purchase':freePoints+' points per certificate')+'</p>'+
       (editions[c.id]?.draft?'<p>Curriculum draft saved</p>':'')+
       resources+
       '<div class="work-row-actions">'+link('/workspace/courses/editor?course='+encodeURIComponent(c.id),'Edit curriculum')+
       (!c.draftOnly?link(coursePath(c.id),'View course'):'')+'</div>'+
       campaignForm(c)+'<details><summary>Pricing and visibility</summary><form data-form="course">'+hidden('id',c.id)+field('position','Catalogue position',c.position,'type="number" min="1" max="999" required')+
-      field('price','Course price in UGX · 0 for free or at least 500',c.price,'type="number" min="0" max="99999999" required')+
+      select('pricingMode','Pricing mode',[['test','A/B test · UGX 5,000–50,000'],['fixed','Fixed price']],c.pricingMode??'test')+
+      field('price','Fixed price in UGX · used only in fixed mode',c.price,'type="number" min="0" max="99999999" required')+
       select('published','Enrolment',[['yes','Open enrolment'],['no','Close enrolment']],c.published?'yes':'no')+
       (c.draftOnly?'<p>The course becomes available after the curriculum is published.</p>':'')+submit('Save settings')+'</form></details>'};
   });
   if(learner)return '<div class="work-toolbar course-tools">'+link(tabPath('certificates'),'Certificates')+link(tabPath('purchases'),'Purchases')+'</div>'+
     listing(items,{title:'courses',filters:['Available','Enrolled','In progress','Completed','Payment pending'],placeholder:'Course title or specialty',emptyTitle:'No courses available',emptyText:'Check back for new courses.'});
-  return '<div class="work-toolbar course-tools">'+link('/workspace/courses/editor?new=1','Create course','primary')+link('/academy','View catalogue')+action('export-catalogue','Download inventory CSV')+'</div>'+
+  return '<div class="work-toolbar course-tools">'+link('/workspace/courses/editor?new=1','Create course','primary')+link('/academy','View catalogue')+link('/workspace/pricing','Price tests')+action('export-catalogue','Download inventory CSV')+'</div>'+
     listing(items,{title:'courses',filters:['Published','Draft'],placeholder:'Course title or specialty'});
 }
 function directory() {
@@ -130,7 +131,7 @@ export function earnings(rows,admin=false) {
 export function operations(tab,tasks) {
   if(tab==='Task finances')return financialSummary(entries())+earnings(entries(),true);
   const ledger=orders();
-  if(tab==='Enquiries')return listing(readLocal('enquiries',[]).map(v=>({search:v.email+' '+v.organisation,state:v.status,html:'<h3>'+esc(v.organisation)+'</h3><p>'+esc(v.email)+' · '+dateLabel(v.date)+'</p><p>'+esc(v.service)+' · '+esc(v.timeline)+'</p><p class="work-text">'+esc(v.scope)+'</p>'+status(v.status)+(v.status==='New'?'<form data-form="resolve-enquiry">'+hidden('id',v.id)+submit('Mark handled')+'</form>':'')})),{title:'enquiries',filters:['New','Handled'],emptyTitle:'No enquiries yet'});
+  if(tab==='Enquiries')return listing(readLocal('enquiries',[]).map(v=>({search:[v.email,v.organisation,v.service,v.id].join(' '),state:v.status,html:'<p class="row-meta">Reference '+esc(v.id.slice(0,8).toUpperCase())+'</p><h3>'+esc(v.organisation)+'</h3><p>'+esc(v.email)+' · '+dateLabel(v.date)+'</p><p>'+esc(v.service)+(v.timeline?' · '+esc(v.timeline):'')+'</p><p class="work-text">'+esc(v.scope)+'</p>'+status(v.status)+(v.status==='New'?'<form data-form="resolve-enquiry">'+hidden('id',v.id)+submit('Mark handled')+'</form>':'')})),{title:'enquiries',placeholder:'Reference, topic or email',filters:['New','Handled'],emptyTitle:'No enquiries yet'});
   if(tab==='Courses')return courseManagement();
   if(tab==='Users')return directory();
   if(tab==='Reviews')return reviewCards(entries(),true);

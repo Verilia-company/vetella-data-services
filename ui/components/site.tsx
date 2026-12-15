@@ -1,3 +1,4 @@
+import {WorkspaceHelp,Support} from "./workspace-help";
 import {Partner} from "./partner";
 import {invitations} from "../../public/assets/invitations.js";
 import {InviteHero,Contribute} from "./invite-hero";
@@ -139,6 +140,8 @@ function Footer() {
             ["Install app", "install"],
           ],
           Support: [
+            ["Workspace help", "help"],
+            ["Get support", "support"],
             ["Contact", "contact"],
             ["Working with Vetella", "working-with-us"],
             ["Workspace data notice", "privacy"],
@@ -184,6 +187,8 @@ export function Site({ id }: { id: string }) {
     replace(node) {
       if (!(node instanceof Element)) return;
       const cls = node.attribs.class || "";
+      if(node.name==="main"&&(id==="help"||id==="support"))
+        return <main id="main" className="help-public"><h1>{id==="help"?"Workspace Help":"Support"}</h1>{id==="help"?<WorkspaceHelp/>:<Support/>}</main>;
       if(id==="partner" && node.name==="main") return <Partner/>;
       if(id==="contributors"&&node.name==="main") return <Contribute/>;
       if(id==="academy"&&cls==="page-hero") return <InviteHero academy/>;

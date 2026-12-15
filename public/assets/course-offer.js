@@ -12,8 +12,8 @@ export function offer(item){
  const points=item.price?paidPoints(item.price):freePoints;
  if(!points)return '';
  const goal=coursePoints(item.price),left=Math.max(0,goal-available());
- const benefit=item.price?'Earn up to '+points+' pts per paid referral':'Earn '+points+' pts per certified learner';
- const copy=item.price?(left?Math.ceil(left/points)+' full-price referrals to unlock this course · 1 pt = UGX 100':'Enough points to unlock this course'):'When they complete this free course and pass · 1 pt = UGX 100';
+ const benefit=item.testRange?'Earn points on referred course payments':item.price?'Earn up to '+points+' pts per paid referral':'Earn '+points+' pts per certified learner';
+ const copy=item.testRange?'Earn 20% of the amount paid as learning points. 1 pt = UGX 100.':item.price?(left?Math.ceil(left/points)+' full-price referrals to unlock this course · 1 pt = UGX 100':'Enough points to unlock this course'):'When they complete this free course and pass · 1 pt = UGX 100';
  return '<div class="learn-offer"><strong>'+icon+benefit+'</strong><span>'+esc(copy)+'</span>'+
   (member?'<button type="button" data-course-invite="'+esc(item.id)+'">Refer &amp; earn ↗</button><input hidden readonly type="url" aria-label="Personal course link"><small aria-live="polite"></small>':
    !user||user.role==='new'?'<a href="'+esc(authPath(coursePath(item.id)))+'">Sign in to refer ↗</a>':'')+'</div>';

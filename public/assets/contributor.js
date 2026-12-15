@@ -78,6 +78,8 @@ const app = document.querySelector("#contributor-app");
 enableQuestionEditor(app);
 enableSharing(app);
 enableOffers();
+import {bindSupport} from './support.js';
+const resources={help:"Help",support:"Support"};
 const adminTabs = {
   analytics:"Analytics",
   overview: "Overview",
@@ -87,6 +89,7 @@ const adminTabs = {
   reviews: "Reviews",
   assessments: "Assessments",
   courses: "Courses",
+  pricing: "Price tests",
   users: "Users",
   orders: "Orders",
   discounts: "Discounts",
@@ -95,12 +98,14 @@ const adminTabs = {
   notifications: "Notifications",
   referrals: "Referrals",
   profile: "My profile",
+  ...resources,
 };
 const clientTabs = {
   overview: "Overview",
   projects: "Projects",
   notifications: "Notifications",
   profile: "My profile",
+  ...resources,
 };
 const learnerTabs = {
   overview: "Overview",
@@ -115,6 +120,7 @@ const learnerTabs = {
   notifications: "Notifications",
   referrals: "Referrals",
   profile: "My profile",
+  ...resources,
 };
 let editingTask = null,
   message = "",
@@ -271,7 +277,7 @@ function adminTasks(user) {
   );
 }
 function panel(user, tab, admin) {
-  if (tab === "analytics") return "";
+  if (tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
   if (tab === "referrals") return referralView(admin);
@@ -410,8 +416,10 @@ function render() {
           )
         : undefined,
     learningWallet: (learner && ["overview","referrals","learning"].includes(tab)) || (admin && tab==="referrals") ? learningWallet(user):undefined,
+    prices: admin && tab==="pricing" ? ()=>api("price-report",{}) : undefined,
     analytics: admin && tab==="analytics" ? days=>api("analytics",{days}) : undefined,
     tracking: learner && tab==="more" ? {enabled:profile(user.email)?.analyticsOptIn===true,save:enabled=>change("analytics-preference",{enabled})} : undefined,
+    support: tab==="support" ? form=>{bindSupport(form,api,user.email)} : undefined,
     chatApi: tab === "community" ? api : undefined,
     version: ++version,
     builder:
@@ -440,7 +448,7 @@ function render() {
             },
           }
         : undefined,
-    promotion:learner ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
+    promotion:learner && !["help","support"].includes(tab) ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
     content: panel(user, tab, admin),
     message: missing ? "This task is unavailable for your account." : message,
   });
@@ -602,8 +610,8 @@ app.addEventListener("click", async (event) => {
           courses(true).map((c) => [
             c.title,
             c.category,
-            c.price ? "Paid" : "Free",
-            c.price,
+            c.testRange ? "Price test" : c.price ? "Paid" : "Free",
+            c.testRange ?? c.price,
             c.minutes,
             c.lessons,
             c.videos - (c.playlists ?? 0),

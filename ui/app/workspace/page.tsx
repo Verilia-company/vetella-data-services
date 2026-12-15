@@ -1,4 +1,6 @@
 "use client";
+import {PriceReport,type LoadPrices} from "../../components/price-report";
+import {WorkspaceHelp,Support} from "../../components/workspace-help";
 import {ShareInvite} from "../../components/share-invite";
 import {WorkspaceSwitch,StaffProfile,type StaffControls} from "../../components/staff-profile";
 import {LearningWallet,type WalletView} from "../../components/learning-wallet";
@@ -9,6 +11,7 @@ import {
   Plus,
   SlidersHorizontal,
   CircleHelp,
+  LifeBuoy,
   ListVideo,
   Copy,
   Save,
@@ -360,8 +363,10 @@ import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
   staff?: StaffControls;
   learningWallet?:WalletView;
+  prices?:LoadPrices;
   analytics?:Load;
   tracking?:{enabled:boolean;save:(value:boolean)=>Promise<unknown>};
+  support?:(form:HTMLFormElement|null)=>void;
   chatApi?: ChatApi;
   initialRooms?: import("../../components/chats").Room[];
   version: number;
@@ -388,6 +393,9 @@ type Data = {
   learning: { title: string; done: number; max: number; url: string }[];
 };
 const icons: Record<string, LucideIcon> = {
+  help:CircleHelp,
+  support:LifeBuoy,
+  pricing:ChartColumn,
   analytics:ChartColumn,
   overview: House,
   tasks: BriefcaseBusiness,
@@ -505,7 +513,8 @@ export default function Workspace() {
                 <RefreshCw />
                 Try again
               </Button>{" "}
-              <a href="/auth">Sign in</a>
+              <a href="/auth">Sign in</a>{" "}
+              <a href="/support">Get support</a>
             </>
           ) : (
             <>
@@ -738,6 +747,9 @@ function Dashboard({ data }: { data: Data }) {
             </div>
           </section>
         )}
+        {section==="pricing"&&role==="admin"&&data.prices&&<PriceReport load={data.prices}/>}
+        {section==="help" && <WorkspaceHelp role={role}/>}
+        {section==="support" && <Support key={data.email} email={data.email} bind={data.support}/>}
         {role==="admin" && section==="analytics" && data.analytics && <Analytics load={data.analytics}/>}
         {section!=="overview" && section!=="community" && data.promotion && <div ref={data.promotion} className="empty:hidden" />}
         {(section==="learning"||section==="courses")&&<div className="share-academy">
