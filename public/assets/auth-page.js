@@ -3,7 +3,7 @@ import {googleButton} from './google-button.js';
 import {bindDraft,clearFormDraft,readDraft,writeDraft,forgetDraft,forgetSessionDrafts} from "./tab-drafts.js";
 import {consentFields} from './workspace-consent.js';
 import {auth,rpc} from './studio-cloud.js';
-import {api,signIn,workspaceSnapshot} from './workspace-cloud.js';
+import {api,endSession,signIn,workspaceSnapshot} from './workspace-cloud.js';
 import {emailAuth} from './email-auth.js';
 import {startOneTap,stopOneTap} from './google-one-tap.js';
 import {authPath,destination} from './auth-route.js';
@@ -176,7 +176,7 @@ controls.addEventListener('click',async event=>{
        if(callback||owner||params.get('choose')==='google'){
          const previous=await freshSession(auth);
          if(previous.data?.user){
-           const result=await auth.signOut();
+           const result=await endSession();
            if(result.error&&result.error.status!==401)throw Error('Please retry.');
            forgetSessionDrafts();
          }
@@ -184,7 +184,7 @@ controls.addEventListener('click',async event=>{
        await signIn(url);
      }catch{interrupted();}
    }
-   if(button.hasAttribute('data-switch')){stopOneTap();clearGoogle();window.google?.accounts?.id?.disableAutoSelect();const r=await auth.signOut();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace(authPath(next));}
+   if(button.hasAttribute('data-switch')){stopOneTap();clearGoogle();window.google?.accounts?.id?.disableAutoSelect();const r=await endSession();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace(authPath(next));}
    if(button.hasAttribute('data-accept')){await rpc('studio_accept');await resume();}
    if(button.hasAttribute('data-retry'))await resume();
  }catch(e){failure(e);}finally{button.disabled=false;}

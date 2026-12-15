@@ -115,9 +115,11 @@ export async function refreshWorkspace() {
   return view;
 }
 export const signIn = disabled;
+export const endSession = disabled;
 export const signOut = () => location.replace("/auth");
 export const change = disabled;
 export async function api(action, input = {}) {
+  if(action==="browser-push")return {configured:false,enabled:false};
   if(action==="studio-read")return {access:"admin",editions:{}};
   if (["document", "editor-document"].includes(action)) {
     const docs = await (await fetch("/assets/example-courses.json")).json();

@@ -1,3 +1,4 @@
+import {pushMarkup,openBrowserPush} from './workspace-push.js';
 import {writeLocal} from './contributor-state.js';
 import {api} from './workspace-cloud.js';
 import {dateLabel,esc,tabPath} from './workspace-ui.js';
@@ -11,7 +12,7 @@ export function bell(unread,active) {
 const bellLabel=count=>count?'Notifications, '+count+' unread':'Notifications';
 const badge=count=>count>99?'99+':String(count);
 
-export const inboxMarkup=()=>'<section class="workspace-inbox" aria-label="Notification inbox" data-inbox>'+
+export const inboxMarkup=()=>pushMarkup()+'<section class="workspace-inbox" aria-label="Notification inbox" data-inbox>'+
   '<div class="inbox-tools"><div class="inbox-filters" role="group" aria-label="Filter notifications">'+
   '<button type="button" data-inbox-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-inbox-filter="action" aria-pressed="false">Needs action</button></div>'+
@@ -47,6 +48,7 @@ function itemMarkup(item) {
 export function openInbox(app) {
   const panel=app.querySelector('[data-inbox]');
   if(!panel)return;
+  void openBrowserPush(app.querySelector('[data-browser-push]'),api);
   const status=panel.querySelector('.inbox-status');
   const list=panel.querySelector('[data-inbox-items]');
   const mark=panel.querySelector('[data-inbox-mark]');

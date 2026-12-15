@@ -30,7 +30,8 @@
     "sharp": "0.35.6",
     "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "web-push": "3.6.7"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

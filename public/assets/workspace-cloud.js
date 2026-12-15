@@ -1,3 +1,4 @@
+import {releaseBrowserPush} from './workspace-push.js';
 import {clearGoogle} from './google-session.js';
 import {forgetSessionDrafts} from "./tab-drafts.js";
 import {auth} from './studio-cloud.js';
@@ -49,4 +50,8 @@ export async function signIn(callbackURL){
   if(url.hostname==='accounts.google.com')url.searchParams.set('prompt','select_account');
   location.replace(url.href);
 }
-export const signOut=async()=>{const r=await auth.signOut();if(r.error)throw Error(r.error.message);clearGoogle();forgetSessionDrafts();location.replace('/auth');};
+export async function endSession(){
+  await Promise.race([releaseBrowserPush(api).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2000))]);
+  return auth.signOut();
+}
+export const signOut=async()=>{const r=await endSession();if(r.error)throw Error(r.error.message);clearGoogle();forgetSessionDrafts();location.replace('/auth');};

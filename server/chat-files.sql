@@ -24,7 +24,7 @@ declare
 begin
  perform workspace_private.authorize(service_key);
  actor:=workspace_private.identity();
- staff:=coalesce(public.studio_access()='admin',false);
+ staff:=coalesce(public.studio_access()='admin',false) and not workspace_private.contributing(actor);
  channel:=workspace_private.discussion_room(task_id,actor,staff);
  if channel is null then raise exception using errcode='42501',message='Discussion access required'; end if;
  if download_id is not null then
@@ -41,8 +41,11 @@ begin
      then raise exception 'Upload limit reached. Try again later.'; end if;
  end if;
  result:=public.workspace_discussion(service_key,task_id,before_id,post_body,reply_to,private_thread);
- if upload is not null then
+ if post_body is not null then
    mid:=currval(pg_get_serial_sequence('workspace_private.discussion_messages','id'));
+   result:=result || jsonb_build_object('posted',mid::text);
+ end if;
+ if upload is not null then
    insert into workspace_private.chat_files(message_id,filename,mime,bytes,uploader)
    values(mid,upload->>'name',upload->>'mime',decode(upload->>'data','base64'),actor);
  end if;

@@ -5,6 +5,7 @@ import {slots} from '../public/assets/promotion-rules.js';
 import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
 import {navigationPath} from '../public/assets/navigation-path.js';
+import {pushConfig,pushEndpoint,subscriptionKeys,deliverPush,queuePush} from '../server/web-push.mjs';
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
@@ -58,6 +59,31 @@ export default async function handler(req,res){
        'The invitation is created, but email delivery is not configured.':'The invitation is created, but its email could not be sent. Retry to send it again.'});
    }
    return res.status(200).json({status:'sent'});
+ }
+ if(body.action==='browser-push'){
+   const {operation,endpoint,keys}=body.input;
+   const vapid=pushConfig();
+   if(!['status','enable','disable','test'].includes(operation))return res.status(400).json({error:'Choose a browser notification action.'});
+   if(!vapid && operation==='status')return res.status(200).json({configured:false,enabled:false});
+   if(!vapid && operation!=='disable')return res.status(503).json({error:'Browser notifications are unavailable.'});
+   const normalized=pushEndpoint(endpoint);
+   const validKeys=operation==='enable'?subscriptionKeys(keys):null;
+   if(((endpoint!=null || operation!=='status')&&!normalized) || (operation==='enable'&&!validKeys))
+     return res.status(400).json({error:'This browser’s push subscription is unsupported or invalid.'});
+   const device=await database('workspace_push_device',token,{
+     operation,device_endpoint:normalized,device_keys:validKeys
+   });
+   if(operation==='status')return res.status(200).json({...device,configured:true,publicKey:vapid.publicKey});
+   if(operation!=='test')return res.status(200).json(device);
+   if(device.status==='wait')return res.status(429).json({error:'Wait 30 seconds before sending another test.'});
+   if(device.status!=='ready')return res.status(409).json({error:'Enable browser notifications first.'});
+   const delivery=await deliverPush({id:crypto.randomUUID(),subscription:device.subscription,test:true},{vapid});
+   if(delivery==='expired'){
+     await database('workspace_push_retire',token,{device_id:device.deviceId});
+     return res.status(410).json({error:'This subscription expired. Enable notifications again.'});
+   }
+   if(delivery!=='sent')return res.status(503).json({error:'The browser push service could not accept this test.'});
+   return res.status(200).json({ok:true});
  }
  if(body.action==='notifications'){
    const state=stateFor(await database('workspace_load',token,{}));
@@ -140,6 +166,7 @@ export default async function handler(req,res){
      task_id:task,before_id:post?null:before??null,post_body:post?(text.trim()||upload.name):null,
      reply_to:post?parent??null:null,private_thread:post && visibility==='private'
    });
+   if(post && validMessageId(result.posted))queuePush(waitUntil,database,token,['discussion:'+result.posted]);
    return res.status(200).json(result);
  }
  let rejected;
@@ -183,6 +210,8 @@ export default async function handler(req,res){
  }).then(results=>{
    for(const item of results)if(item.error)console.error('Workspace notification email failed',item.id,item.error);
  }).catch(()=>console.error('Workspace notification email delivery could not complete.'));
+ const noticeIds=diff.filter(([kind,,,notice])=>kind==='notification'&&notice).map(([,id])=>id);
+ queuePush(waitUntil,database,token,noticeIds);
  if(process.env.VERCEL_ENV==='production')waitUntil(delivery);
  else await delivery;
  }
