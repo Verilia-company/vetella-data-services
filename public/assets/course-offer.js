@@ -3,7 +3,7 @@ import {authPath,currentPage} from './auth-route.js';
 import {money,orders} from './commerce.js';
 import {getSession,readLocal} from './contributor-state.js';
 import {coursePath,esc} from './course-view.mjs';
-import {wallet,freePoints,paidPoints,coursePoints,pointValue} from './learning-points.js';
+import {wallet,freePoints,paidPoints,paidReferralCopy,coursePoints,pointValue} from './learning-points.js';
 
 export const available=()=>wallet(getSession()?.email,readLocal('learningRewards',[]),orders()).available;
 const icon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 5 0 9 4l3 4c10 0 7-8 3-4z"/></svg>';
@@ -12,8 +12,9 @@ export function offer(item){
  const points=item.price?paidPoints(item.price):freePoints;
  if(!points)return '';
  const goal=coursePoints(item.price),left=Math.max(0,goal-available());
- const benefit=item.testRange?'Earn points on referred course payments':item.price?'Earn up to '+points+' pts per paid referral':'Earn '+points+' pts per certified learner';
- const copy=item.testRange?'Earn 20% of the amount paid as learning points. 1 pt = UGX 100.':item.price?(left?Math.ceil(left/points)+' full-price referrals to unlock this course · 1 pt = UGX 100':'Enough points to unlock this course'):'When they complete this free course and pass · 1 pt = UGX 100';
+ const benefit=item.price?'Earn 20% in course credit':'Earn '+freePoints+' pts per certified learner';
+ const copy=item.price?paidReferralCopy+
+   (item.testRange?' Your friend’s price may differ from yours.':left?' '+Math.ceil(left/points)+' full-price referrals to unlock this course.':' You have enough points to enrol.'): 'They must accept your invitation and earn a certificate. 1 pt = UGX 100.';
  return '<div class="learn-offer"><strong>'+icon+benefit+'</strong><span>'+esc(copy)+'</span>'+
   (member?'<button type="button" data-course-invite="'+esc(item.id)+'">Refer &amp; earn ↗</button><input hidden readonly type="url" aria-label="Personal course link"><small aria-live="polite"></small>':
    !user||user.role==='new'?'<a href="'+esc(authPath(coursePath(item.id)))+'">Sign in to refer ↗</a>':'')+'</div>';
@@ -76,5 +77,5 @@ export function redemption(price){
  const balance=available(),max=Math.min(balance,coursePoints(price));
  return '<div class="learn-offer"><strong>'+icon+'Learning wallet · '+balance+' pts</strong><span>'+money(balance*pointValue)+' in course credit · '+coursePoints(price)+' pts for full access</span>'+
  (max?'<label>Points to use <input type="number" min="0" step="1" inputmode="numeric" max="'+max+'" value="0" data-use-points></label><button type="button" data-use-max>Use '+max+' points</button>':'')+
- '<span>Earn 1 point per UGX 500 a referred learner pays. Discounts and redeemed points reduce the reward.</span></div>';
+ '<span>'+paidReferralCopy+'</span></div>';
 }

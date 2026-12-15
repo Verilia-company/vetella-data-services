@@ -61,3 +61,29 @@ test('existing free progress, paid access and pending orders survive. Fixed mode
  assert.equal(call(fixed,'quote',{id}).amount,24000);
  assert.equal(fixed.data.courseOffers[id],undefined);
 });
+
+test('course referrals follow the buyer’s assigned price across all four offers',()=>{
+ const previous=process.env.WORKSPACE_SERVICE_KEY;
+ process.env.WORKSPACE_SERVICE_KEY='testing-only';
+ try{
+  const owner=open('referrer@example.test');
+  const invite=new URL(call(owner,'course-invite',{id}).path,'https://vetelladata.com').searchParams.get('invite');
+  const seen=new Map();
+  for(let n=0;n<100 && seen.size<prices.length;n++){
+   const buyer=open('buyer'+n+'@example.test');
+   const amount=buyer.data.courseOffers[id].price;
+   if(seen.has(amount))continue;
+   const order=call(buyer,'order',{id,amount,invite});
+   const admin=open('admin@example.test',[...flatten(buyer.data).values()],true);
+   call(admin,'confirm-payment',{id:order.id,reference:'test'+n});
+   const [reward]=admin.data.learningRewards;
+   assert.equal(reward.status,'Earned');
+   assert.equal(reward.referrer,'referrer@example.test');
+   seen.set(amount,reward.points);
+  }
+  assert.deepEqual(prices.map(price=>seen.get(price)),[10,30,60,100]);
+ }finally{
+  if(previous===undefined)delete process.env.WORKSPACE_SERVICE_KEY;
+  else process.env.WORKSPACE_SERVICE_KEY=previous;
+ }
+});

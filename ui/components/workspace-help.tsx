@@ -1,14 +1,17 @@
 "use client";
-import {useState} from "react";
-import {ArrowRight,ChevronDown,Search,Headphones,BookOpen,LifeBuoy,GraduationCap,Wallet,Briefcase,UserRound,MessagesSquare,Settings2,FolderOpen} from "lucide-react";
+import {useEffect,useState} from "react";
+import {Gift,ArrowRight,ChevronDown,Search,Headphones,BookOpen,LifeBuoy,GraduationCap,Wallet,Briefcase,UserRound,MessagesSquare,Settings2,FolderOpen} from "lucide-react";
 import {guidesFor,type Role} from "./workspace-guides";
 
-const icons:Record<string,typeof BookOpen>={Learning:GraduationCap,Account:UserRound,Tasks:Briefcase,Earnings:Wallet,Chats:MessagesSquare,Operations:Settings2,Finance:Wallet,Projects:FolderOpen};
+const icons:Record<string,typeof BookOpen>={Referrals:Gift,Learning:GraduationCap,Account:UserRound,Tasks:Briefcase,Earnings:Wallet,Chats:MessagesSquare,Operations:Settings2,Finance:Wallet,Projects:FolderOpen};
 const normal=(text:string)=>text.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 export function WorkspaceHelp({role}:{role?:Role}){
  const [audience,setAudience]=useState<Role>(role||"contributor");
  const [query,search]=useState("");
  const [category,filter]=useState("All");
+ useEffect(()=>{
+   if(role!=="client" && new URLSearchParams(window.location.search).get("topic")==="referrals")filter("Referrals");
+ },[role]);
  const articles=guidesFor(role||audience);
  const terms=normal(query).split(" ");
  const matches=articles.filter(([group,title,steps,,label,tags])=>{

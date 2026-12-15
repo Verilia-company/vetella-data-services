@@ -33,8 +33,56 @@ const chats:Guide=["Chats","Send a message, private reply or attachment",[
  "For a private question, choose the private option in the task chat before sending. Check the audience shown for replies, which inherit the original message’s visibility.",
  "Use the attachment button to add an allowed photo or file. Submit actual deliverables from the task so they enter review."
 ],"community","Open chats","community forum files photos upload admin"];
+const referralGuides:Guide[]=[
+ ["Referrals","Task rewards or course points?",[
+  "Share a personal link from the specific task or course. A homepage link, flyer or ordinary share link alone won’t track a referral.",
+  "Tasks earn money in the task currency. Courses earn learning points you can spend on course fees. You cannot withdraw points as cash.",
+  "Referrals shows course history and task activity separately. A link click or a new account alone earns nothing."
+ ],"referrals","See referral activity","cash bonus money commission invite link"],
+ ["Referrals","How many points does a course payment earn?",[
+  "We credit 20% of the confirmed amount after discounts and redeemed points, rounded down to whole points. Every full UGX 500 earns 1 point worth UGX 100.",
+  "UGX 5,000 earns 10 points. UGX 15,000 earns 30. UGX 30,000 earns 60. UGX 50,000 earns 100.",
+  "Friends can see different prices for the same course. If their final payment is UGX 12,400, you earn 24 points worth UGX 2,400. A purchase covered entirely by points or discounts earns zero."
+ ],"referrals","View course history","pricing price test percentage fee relative discount coupon 20%"],
+ ["Referrals","Will five referrals cover my course?",[
+  "Divide your remaining course fee in UGX by 100 and round up. A UGX 50,000 course needs 500 points.",
+  "Five friends paying UGX 50,000 each earn you 500 points. Five paying UGX 5,000 each earn you 50 points, worth UGX 5,000.",
+  "You can combine points from different courses. Your available balance determines how much you can redeem."
+ ],"referrals","Check points","5 friends unlock free course cost calculator"],
+ ["Referrals","Track pending, cancelled and reversed points",[
+  "Awaiting payment means an order exists. Learning means a free course invitation was accepted. Only Earned points count toward your balance.",
+  "A cancelled order earns nothing. A refund reverses its referral points. If you spent them, future earnings cover the shortfall first.",
+  "Points you use on a pending order are reserved. Payment spends them and cancellation releases them. Check the payment status before cancelling."
+ ],"referrals","Check history","refund reversal negative missing balance reserved spent cancelled"],
+ ["Referrals","When is a task referral paid?",[
+  "Each approved paid submission on the linked task earns the referrer 10%, rounded to the nearest cent for USD or shilling for UGX. The contributor keeps the full reward.",
+  "Two approved submissions worth $20 and $30 earn $5 in total. Applying, submitting or being asked for a revision does not trigger payment.",
+  "Open Referrals to follow applications, submissions and approvals. Due means the reward is owed. Paid means the payout has been recorded. Check each currency separately."
+ ],"referrals","Track task rewards","cash 10% repeat approval earnings commission payout status"],
+ ["Referrals","Why is a referral missing?",[
+  "Check the exact task or course and whether the person used the full personal link before applying, starting or ordering. Self-referrals and duplicate credit are excluded.",
+  "An existing referral cannot be replaced by another link. A course order with no cash payment earns no paid referral points.",
+  "For help, choose Earnings and referrals. Include the title, date, expected reward and status. Keep private links, PINs and passwords out of the message."
+ ],"support","Contact support","invalid invitation broken link troubleshoot missing reward no credit"]
+];
 const roles:Record<Role,Guide[]>={
  contributor:[
+ ["Referrals","Invite someone to a course",[
+  "Open a course and choose Refer & earn. Copy the personal link or share the invitation. Send the link with any flyer.",
+  "Ask your friend to sign in from the link before starting. For a paid course, keep Credit this invitation on purchase selected at checkout. Their price stays the same.",
+  "For a free course, they must choose Accept invitation before starting. You earn 25 points once they earn the certificate."
+ ],"/academy","Browse courses","share link free certificate invite friends"],
+ ["Referrals","Redeem points at checkout",[
+  "Check your available learning points. Open a paid course and apply any discount first.",
+  "Enter whole points under Points to use or select the maximum. Review the remaining amount before ordering.",
+  "If the balance is zero, no phone payment is needed. If it is between UGX 1 and 499, use fewer points to leave at least UGX 500 for Mobile Money or cover the whole fee."
+ ],"/academy","Choose a course","wallet redeem minimum checkout discount credit"],
+ ["Referrals","Refer someone to a task",[
+  "Open Tasks and choose Refer on a published task with space available. Closed, full or individually assigned tasks cannot accept new referrals.",
+  "Send the personal link to a new or existing contributor before they apply or start. Ask them to open it, sign in and complete any eligibility steps in the same tab.",
+  "The referral is recorded when they apply or start through the invitation. Share a separate link for every other task."
+ ],"tasks","Find a task","eligibility join link invite onboarding"],
+ ...referralGuides,
  ["Tasks","Find a task and check eligibility",[
   "Complete your languages, location and skills in My profile. Open Tasks and choose a project to see its requirements, deadline and reward.",
   "Finish any required training or assessments. Answer the eligibility questions and apply if approval is required.",
@@ -60,11 +108,6 @@ const roles:Record<Role,Guide[]>={
   "Open Earnings and compare the amounts owed and paid in each currency. Check your payout details in My profile.",
   "For a missing payment, include the task name, submission date, amount and currency in a support request."
  ],"earnings","View earnings","payout money balance salary owed dollars ugx usd"],
- ["Earnings","Refer someone and earn 10%",[
-  "Choose Refer on an eligible task. Share the personal link with someone who hasn’t already applied for or started that task.",
-  "They must use your link for that task. A general invitation to the workspace does not earn a referral reward.",
-  "Track progress in Referrals. Each approved paid submission on that task earns you 10% of its reward. If they earn $50, you earn $5 and they keep $50."
- ],"referrals","Track referrals","invite commission bonus"],
  ["Learning","Start a course or resume a lesson",[
   "Open Learn and search by title or specialty. Check the price, lessons and study time.",
   "Start a free course or enrol in a paid one. Use Continue learning to return to your next step.",
@@ -80,11 +123,6 @@ const roles:Record<Role,Guide[]>={
   "Approve the prompt on your phone. Enter your PIN only in your provider’s prompt.",
   "If access hasn’t opened, check Purchases and reopen the order. If you were charged, avoid paying again. Send Support your order reference, date and amount."
  ],"purchases","Check purchases","order receipt iotec momo refund airtel mtn debited checkout"],
- ["Learning","Earn and use course referral points",[
-  "Open Learn and select Refer & earn on a course. Send the personal link so the learner can accept your invitation.",
-  "Qualifying paid purchases earn points based on the amount paid. For free courses the learner must earn a certificate.",
-  "Check Learning points in My learning. Each point is worth UGX 100 towards course fees. Apply available points at checkout."
- ],"learning","View learning points","discount redeem wallet referral credits"],
  ["Learning","Download or share a certificate",[
   "Finish the course requirements while signed in. Check the completion section for any outstanding steps.",
   "Open Certificates from More or My learning. Choose the certificate to download it or share its verification link.",
@@ -93,6 +131,17 @@ const roles:Record<Role,Guide[]>={
  chats
  ],
  admin:[
+ ["Referrals","Check and record a task referral payout",[
+  "Open Referrals and filter rewards by Due. Match the task, contributor, referrer, approval and currency with the submission and task finances.",
+  "Pay the referrer through your payout process. Record referral payout only after confirming receipt. Recording the payout does not send money.",
+  "Check Paid before repeating any transfer. Keep the contributor’s own payment separate."
+ ],"referrals","Review payouts","admin due paid reconcile finance commission"],
+ ["Referrals","Audit course referral points",[
+  "Open Referrals and check the course, referrer, date, status and points. Use the order reference in Orders to verify payment or refund.",
+  "Base the calculation on the learner’s final payment. Never use the catalogue price or another learner’s offer.",
+  "Free course rewards require certification. Check for cancellations and refunds before investigating a discrepancy."
+ ],"referrals","Review course referrals","admin learning rewards refund order reconciliation"],
+ ...referralGuides,
  ["Operations","Create a task and set eligibility",[
   "Open Tasks and create a task. Describe the deliverable, instructions and review criteria.",
   "Set the reward, currency and client billing terms. Choose one submission or a repeating schedule and check the limits.",

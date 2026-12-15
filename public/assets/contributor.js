@@ -308,7 +308,7 @@ function learningWallet(user){
   const next=courses().find(c=>c.published&&!c.draftOnly&&paidPoints(c.price)>0&&!owns(user.email,c.id) &&
     !orders().some(o=>o.email===user.email&&o.course===c.id&&o.status==='pending'));
   return {...totals,rows,value:money(totals.available*pointValue),
-    goal:next?{id:next.id,title:next.title,cost:coursePoints(next.price),points:paidPoints(next.price),url:coursePath(next.id)}:undefined,
+    goal:next?{id:next.id,title:next.title,cost:coursePoints(next.price),url:coursePath(next.id)}:undefined,
     invite:id=>api("course-invite",{id})};
 }
 window.addEventListener("storage",e=>{
