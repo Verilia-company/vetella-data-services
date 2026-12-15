@@ -16,7 +16,7 @@ Open http://localhost:3000/workspace. Full sign-in and workspace actions use the
 
 ## Database setup
 
-For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` then `server/workspace-community.sql` and `server/workspace-chats.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators.
+For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` then `server/workspace-community.sql` and `server/workspace-chats.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators. Apply `server/web-push.sql` after `server/studio-access.sql` to add the browser notification devices table and its functions (see Browser notifications).
 
 For a new database, use the database owner connection to insert the verified Google email of the first administrator into `studio_private.admins` with `accepted=true`. Store the email in lowercase. Subsequent administrators can be invited through Workspace → Users.
 
@@ -27,6 +27,24 @@ Generate a separate high-entropy secret for each database branch. Store its SHA-
 Client briefs, tasks, review history, specialist credentials, contributor progress, orders, discounts and enquiries use the database. A paid order opens access after an administrator records a verified payment reference. Refund and payout actions record transfers completed through the team's payment channel. Course content and quizzes are served through the API. The course editor uses the existing versioned publishing and invitation functions.
 
 Local demonstration accounts have no standing in the connected workspace. A learner may import lesson tracking and practical text through the Academy backup control. Quiz credit is awarded by the server. Unsigned free-course practice and unfinished form drafts can be stored on a device.
+
+## Browser notifications
+
+Workspace notifications can also arrive as browser push messages, signed with a VAPID key pair. Push stays off until both keys are set. Signed-in members then see "Browser notifications are temporarily unavailable" under Notifications.
+
+1. Apply `server/web-push.sql` to each database branch (see Database setup). It stores up to eight devices per member, allows one test message every 30 seconds per device and removes subscriptions that the push service reports as expired.
+2. Generate one key pair per environment with the bundled package: `npx web-push generate-vapid-keys`. Both keys are URL-safe Base64 without padding. The public key is 65 bytes and the private key is 32 bytes.
+3. In Vercel, add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` to the Production environment. Mark the private key as Sensitive. Copy each key with no spaces or line breaks. A key that fails the length and format check turns push off without an error.
+4. Redeploy production. Vercel applies new environment variables only to deployments created after they are saved.
+5. Sign in on the live site, open Notifications, choose "Enable on this device", then "Send a test".
+
+Both keys must come from the same generated pair. A mismatched pair passes the format check, but every push service rejects the messages. The test then reports "The browser push service could not accept this test" and the function log shows `Browser push delivery failed 403`. Hobby plans keep runtime logs for about an hour.
+
+To replace the keys, generate a new pair and update both variables, then redeploy. Existing subscriptions were made with the old public key and stop receiving messages. Each device subscribes again with the new key the next time its member enables notifications. Push messages are signed with `mailto:info@vetella.tech` as the VAPID contact.
+
+Preview deployments disable the workspace API, so push works only in production and in local runs. For a local run, export both variables in the shell before `npm start`.
+
+Supported push services are Chrome and Android (FCM), Firefox, Apple (Safari and installed iPhone or iPad apps) and Microsoft Edge (Windows). On iPhone and iPad, members must add Vetella to the Home Screen and enable notifications from the installed app.
 
 ## Deployment
 
