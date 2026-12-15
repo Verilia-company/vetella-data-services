@@ -83,6 +83,7 @@ enableOffers();
 import {bindSupport} from './support.js';
 const resources={help:"Help",support:"Support"};
 const adminTabs = {
+  agent:"Task assistant",
   analytics:"Analytics",
   overview: "Overview",
   community: "Chats",
@@ -282,7 +283,7 @@ function adminTasks(user) {
 }
 function panel(user, tab, admin) {
   if (tab === "opportunities") return "";
-  if (tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
+  if (tab === "agent" || tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
   if (tab === "referrals") return referralView(admin);
@@ -428,6 +429,7 @@ function render() {
         : undefined,
     learningWallet: (learner && ["overview","referrals","learning"].includes(tab)) || (admin && tab==="referrals") ? learningWallet(user):undefined,
     pipeline: tab==="opportunities" ? opportunityView(user,change,render) : undefined,
+    agent: admin && tab==="agent" ? input=>api("agent",input) : undefined,
     prices: admin && tab==="pricing" ? ()=>api("price-report",{}) : undefined,
     analytics: admin && tab==="analytics" ? days=>api("analytics",{days}) : undefined,
     tracking: learner && tab==="more" ? {enabled:profile(user.email)?.analyticsOptIn===true,save:enabled=>change("analytics-preference",{enabled})} : undefined,

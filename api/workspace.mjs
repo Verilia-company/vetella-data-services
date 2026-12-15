@@ -1,3 +1,4 @@
+import {manage} from '../server/agent.mjs';
 import {waitUntil} from '@vercel/functions';
 import {payment,configured} from '../server/iotec.mjs';
 import {slots} from '../public/assets/promotion-rules.js';
@@ -34,6 +35,10 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>(body.action==='discussion-post'?2850000:150000)||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='agent'){
+   if(req.headers.origin && req.headers.origin!=='https://vetelladata.com' && !development)return res.status(403).json({error:'Use the Vetella workspace.'});
+   return res.status(200).json(await manage(body.input,(op,args)=>database('vetella_agent',token,{op,args})));
+ }
  if(body.action==='admin-invite'){
    const address=typeof body.input.address==='string'?body.input.address.trim().toLowerCase():'';
    if(address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return res.status(400).json({error:'Enter a valid email address.'});

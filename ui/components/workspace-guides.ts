@@ -142,6 +142,17 @@ const roles:Record<Role,Guide[]>={
  chats
  ],
  admin:[
+ ["Operations","Post a task with ChatGPT",[
+  "Open Task assistant and copy the prompt. Add the public brief, pay per approval, headcount, submission limit and deadline in ChatGPT. Keep client details and credentials private.",
+  "Paste the JSON response, then select Review task. Draft stays private. Upcoming opens reservations with a 10% early bonus. Live opens applications immediately. All three use admin screening.",
+  "Check My recent assistant posts if a request times out. Identical briefs return the original task. Edit the task under Tasks for advanced options."
+ ],"agent","Open Task assistant","ai agent chatgpt connector post json create"],
+ ["Account","Connect or disconnect the ChatGPT plugin",[
+  "If your ChatGPT workspace supports custom MCP servers, add the server URL from Task assistant using OAuth and dynamic registration. Only approve a connection you initiated.",
+  "Ask ChatGPT to preview your brief. Review the full terms before allowing post_task. The connection can post tasks and check your assistant posts. It cannot pay contributors or edit tasks.",
+  "Open Task assistant and select Disconnect ChatGPT to revoke the grant. Previously published tasks remain available. The connection expires after 30 days."
+ ],"agent","Manage ChatGPT access","revoke plugin oauth mcp admin connector"],
+
  ["Operations","Open reservations and invite a paid pilot",[
   "Create a paid task for all contributors. Use a public title and summary without client details. Set the contributor cap, base pay and screening rules. Select Post as upcoming at review, then Open reservations.",
   "Open the pipeline. Review availability, profile and training readiness. Open pilot, expand the roster and select an eligible volunteer. Include one deliverable, deadline and acceptance criteria in the brief.",
