@@ -1,6 +1,8 @@
 import {createHash} from 'node:crypto';
 import {courses,replaceableOrder} from '../public/assets/commerce.js';
 import {getSession,readLocal} from '../public/assets/contributor-state.js';
+import {latestSponsorship,sponsorshipState} from '../public/assets/sponsorship.js';
+import {sponsorshipReport} from './sponsorship.mjs';
 
 export const testId='academy-ugx-v1';
 export const prices=[5000,15000,30000,50000];
@@ -29,13 +31,18 @@ export function prepareOffers(){
      offers[c.id]={...range,price:0,legacyAccess:true};
      continue;
    }
-   offers[c.id]={...range,price:assignment(email,c.id).price,experiment:testId};
+   const price=assignment(email,c.id).price;
+   offers[c.id]={...range,price,experiment:testId};
+   // An accepted sponsorship replaces the assigned price until its offer expires.
+   const sponsor=sponsorshipState(latestSponsorship(readLocal('sponsorships',[]),email,c.id),{orders});
+   if(sponsor.status==='accepted')Object.assign(offers[c.id],{price:sponsor.record.amount,listPrice:price,
+     sponsorship:sponsor.record.id,sponsorExpires:sponsor.record.expires});
  }
  return offers;
 }
 export function recordOffer(course,price){
  const offer=readLocal('courseOffers',{})[course];
- if(offer?.experiment!==testId||offer.price!==price)return;
+ if(offer?.experiment!==testId||(offer.listPrice??offer.price)!==price)return;
  const email=getSession().email;
  const {id}=assignment(email,course);
  const views=readLocal('priceViews',[]);
@@ -60,5 +67,5 @@ export function priceReport(){
    });
    return {id:c.id,title:c.title,active:Boolean(c.testRange),rows};
  });
- return {testId,courses:report};
+ return {testId,courses:report,sponsorship:sponsorshipReport()};
 }

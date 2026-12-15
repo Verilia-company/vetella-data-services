@@ -8,7 +8,8 @@ import {pointValue,coursePoints} from './learning-points.js';
 import {enableSharing,shareButton} from './share-link.js';
 import {authPath,currentPage} from './auth-route.js';
 import {courses, owns, money, orders, suspended, belowMinimum, replaceableOrder} from './commerce.js';
-import {hydrate,getSession} from './contributor-state.js';
+import {hydrate,getSession,readLocal} from './contributor-state.js';
+import {sponsorable,sponsorshipState,latestSponsorship,sponsorFloor} from './sponsorship.js';
 import {catalogIndex,refreshEditions,revisions,metaFor} from './curriculum.js';
 import {coursePage,coursePath,esc} from './course-view.mjs';
 
@@ -104,6 +105,64 @@ const signInUrl=authPath(currentPage());
 enableSharing(document);
 const invite=params.get('invite');
 enableOffers(id,invite);
+function sponsorPanel() {
+  if(user?.role!=='contributor' || !sponsorable(course))return '';
+  const state=sponsorshipState(latestSponsorship(readLocal('sponsorships',[]),user.email,id),
+    {orders:orders().filter(o=>o.email===user.email)});
+  const list=course.listPrice??course.price;
+  const when=time=>new Date(time).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  if(state.status==='none')return '<div class="learn-offer sponsor-offer" data-sponsorship><strong>Can’t afford '+money(list)+'?</strong>'+
+    '<span>Request a sponsorship to pay a lower price. Your offer lasts 24 hours, and you can request one sponsorship per course every 30 days.</span>'+
+    '<button type="button" data-sponsor-request>Request sponsorship</button><small aria-live="polite"></small></div>';
+  if(state.status==='expired')return '<div class="learn-offer sponsor-offer"><strong>Sponsorship offer expired</strong>'+
+    '<span>Your offer ended on '+when(state.record.expires)+'. You can request a new sponsorship from '+when(state.retry)+'.</span></div>';
+  if(state.status!=='offered' && state.status!=='accepted')return '';
+  const r=state.record;
+  const body=r.arm==='choose'?'<span>Choose what you can afford instead of '+money(list)+'.</span><form data-sponsor-accept><fieldset><legend>Your price</legend>'+
+      r.options.map(n=>'<label><input type="radio" name="amount" value="'+n+'" required'+(r.amount===n?' checked':'')+'> '+money(n)+'</label>').join('')+
+      '</fieldset><button>'+(r.amount?'Change amount':'Use this amount')+'</button></form>':
+    r.arm==='name'?'<span>Enter what you can afford instead of '+money(list)+'.</span><form data-sponsor-accept><label>Amount in UGX'+
+      '<input type="number" name="amount" min="'+sponsorFloor+'" max="'+(list-1)+'" step="1" inputmode="numeric" required value="'+(r.amount??'')+'"></label>'+
+      '<small>From '+money(sponsorFloor)+' up to '+money(list-1)+'.</small><button>'+(r.amount?'Update amount':'Use this amount')+'</button></form>':
+    '<span>You qualify for a 50% sponsorship. Pay '+money(r.offer)+' instead of '+money(list)+'.</span>'+
+      (r.amount?'<span>Sponsorship redeemed. Your price below is updated.</span>':
+        '<form data-sponsor-accept><input type="hidden" name="amount" value="'+r.offer+'"><button>Redeem 50% sponsorship</button></form>');
+  return '<div class="learn-offer sponsor-offer" data-sponsorship><strong>Sponsorship offer</strong>'+body+
+    '<span class="sponsor-timer" data-sponsor-expires="'+esc(r.expires)+'"></span><small aria-live="polite"></small></div>';
+}
+function bindSponsorship() {
+  const box=root.querySelector('[data-sponsorship]');
+  if(!box)return;
+  const status=box.querySelector('small[aria-live]');
+  const timer=box.querySelector('[data-sponsor-expires]');
+  if(timer){
+    const end=Date.parse(timer.dataset.sponsorExpires);
+    const tick=()=>{
+      const left=end-Date.now();
+      if(left<=0){clearInterval(clock);location.reload();return;}
+      const hours=Math.floor(left/3600e3),minutes=Math.floor(left%3600e3/60e3);
+      timer.textContent='Offer expires in '+(hours?hours+' h ':'')+minutes+' min';
+    };
+    const clock=setInterval(tick,30e3);
+    tick();
+  }
+  box.querySelector('[data-sponsor-request]')?.addEventListener('click',async event=>{
+    event.target.disabled=true;
+    status.textContent='Preparing your offer…';
+    try{await api('sponsorship-request',{id});location.reload();}
+    catch(error){status.textContent=error.message;event.target.disabled=false;}
+  });
+  box.querySelector('[data-sponsor-accept]')?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const button=event.target.querySelector('button');
+    button.disabled=true;
+    try{
+      await api('sponsorship-accept',{id,amount:Number(new FormData(event.target).get('amount'))});
+      forgetDraft(['checkout',user?.email,id]);
+      location.reload();
+    }catch(error){status.textContent=error.message;button.disabled=false;}
+  });
+}
 function checkout() {
   const purchased=owns(user?.email,id);
   const unavailable=user?.paused || suspended(user?.email) || !course?.published && !purchased || !course || course.draftOnly;
@@ -119,22 +178,24 @@ function checkout() {
     checkoutPayment(root,pending);
     return;
   }
-  if(course.experiment)api('price-view',{id,price:course.price})
+  if(course.experiment)api('price-view',{id,price:course.listPrice??course.price})
     .catch(()=>console.warn('Checkout view could not be recorded.'));
   const summary=course.summary??'';
   let currentQuote={amount:course.price,code:''};
   root.innerHTML='<section class="enrol-panel"><a href="/academy">← All courses</a><div class="academy-cover"><span>Vetella Academy</span></div><p class="eyebrow">'+esc(course.category)+'</p>'+
     '<h1>'+esc(course.title)+'</h1><p>'+esc(summary)+'</p><dl class="enrol-facts"><div><dt>Lessons</dt><dd>'+course.lessons+'</dd></div>'+
     '<div><dt>Video sessions</dt><dd>'+course.videos+'</dd></div><div><dt>Study time</dt><dd>'+course.minutes+' min</dd></div></dl>'+
-    '<div class="enrol-price"><span>'+(course.unassigned?'Sign in for your price':course.experiment?'Your price · one-time access':'One-time course access')+'</span><strong>'+(course.unassigned?course.testRange:money(course.price))+'</strong></div>'+
+    '<div class="enrol-price"><span>'+(course.unassigned?'Sign in for your price':course.sponsorship?'Sponsored price · one-time access':course.experiment?'Your price · one-time access':'One-time course access')+'</span><strong>'+(course.unassigned?course.testRange:money(course.price)+(course.sponsorship?' <s>'+money(course.listPrice)+'</s>':''))+'</strong></div>'+
     (course.experiment?'<p>We’re testing different course prices. Your price is linked to your account and may differ from another learner’s.</p>':'')+
+    sponsorPanel()+
     '<p>Practise with a hands-on assignment. Complete the lessons and pass the assessments to earn a shareable certificate.</p>'+
     incoming(course,invite)+offer(course)+
-    (user?.role==='contributor'?redemption(course.price)+'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details><p data-total></p><div data-payment><form>'+phoneField+'<button type="submit" class="button primary" data-buy>Pay with Mobile Money</button></form></div>':
+    (user?.role==='contributor'?redemption(course.price)+(course.sponsorship?'':'<details class="discount-entry"><summary>Have a discount code?</summary><form data-discount><label>Discount code<input name="code" maxlength="24"></label><button class="button outline">Apply code</button></form></details>')+'<p data-total></p><div data-payment><form>'+phoneField+'<button type="submit" class="button primary" data-buy>Pay with Mobile Money</button></form></div>':
       (user?.role==='client'?'<p>Course purchases use a contributor account.</p><a class="button primary" href="'+signInUrl+'">Switch workspace account</a>':'<a class="button primary" href="'+signInUrl+'">Sign in to enrol</a>'))+
     '<p class="enrol-note">We confirm payment before opening paid course access.</p><p data-purchase-status role="status"></p>'+
     (course.published?shareButton('course',course.title,coursePath(id)):'')+'</section>';
   const points=root.querySelector('[data-use-points]'), buy=root.querySelector('[data-buy]');
+  bindSponsorship();
   function update(){
     const n=Number(points?.value||0);
     const credit=Math.min(currentQuote.amount,n*pointValue);

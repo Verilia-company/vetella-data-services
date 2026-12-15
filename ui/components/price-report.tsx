@@ -2,7 +2,11 @@
 import {useEffect,useState} from "react";
 import {ChartColumn,RefreshCw} from "lucide-react";
 type Row={price:number;views:number;orders:number;buyers:number;pending:number;points:number;refunds:number;revenue:number};
-type Report={testId:string;courses:{id:string;title:string;active:boolean;rows:Row[]}[]};
+type Arm={arm:"choose"|"name"|"half";requests:number;accepted:number;expired:number;orders:number;buyers:number;pending:number;refunds:number;revenue:number;chosen:number;completions:number};
+type Sponsor={arms:Arm[];requests:Record<string,number>};
+type Report={testId:string;courses:{id:string;title:string;active:boolean;rows:Row[]}[];sponsorship?:{testId:string;all:Sponsor;courses:Record<string,Sponsor>}};
+const armNames={choose:"Choose an amount",name:"Name your amount",half:"50% sponsorship"};
+const percent=(part:number,whole:number)=>whole?(part/whole*100).toFixed(1)+"%":"—";
 export type LoadPrices=()=>Promise<Report>;
 const ugx=(n:number)=>"UGX "+Math.round(n).toLocaleString("en");
 export function PriceReport({load}:{load:LoadPrices}){
@@ -46,6 +50,34 @@ export function PriceReport({load}:{load:LoadPrices}){
     </dl>
    </article>)}
   </div>
+  {data.sponsorship&&<Sponsorship report={course?data.sponsorship.courses[course]:data.sponsorship.all} views={rows}/>}
   <p className="text-sm text-soft">All-time results. Each signed-in learner counts once per course at checkout. Orders also count as views. Paid conversion counts buyers who paid money and kept access. Revenue is the amount paid after discounts and points, excluding refunds and before provider fees. Compare one course at a time and allow for small samples.</p>
+ </section>
+}
+
+function Sponsorship({report,views}:{report?:Sponsor;views:Map<number,Row>}){
+ const arms=report?.arms??[];
+ const asked=[...views.values()].filter(r=>r.price>10000);
+ return <section className="grid gap-3">
+  <h2 className="text-lg font-bold">Sponsorship options</h2>
+  <p className="text-sm text-soft">Learners assigned more than UGX 10,000 can request sponsorship. Each gets one of three options, valid for 24 hours, with a UGX 5,000 floor.</p>
+  <div className="grid gap-2 sm:grid-cols-3">
+   {asked.map(r=>{const n=report?.requests[r.price]??0;return <div key={r.price} className="bg-panel rounded-2xl p-3 text-sm">
+    <div className="text-soft">{ugx(r.price)}</div><strong className="text-lg">{n} requests</strong>
+    <div className="text-soft">{percent(n,r.views)} of checkout views</div></div>})}
+  </div>
+  <div className="grid gap-3 sm:grid-cols-3">
+   {arms.map(a=><article className="bg-panel rounded-2xl p-4" key={a.arm}>
+    <h3 className="font-bold">{armNames[a.arm]}</h3>
+    <div className="flex justify-between mt-3 text-sm"><span>Paid after request</span><strong>{percent(a.buyers,a.requests)}</strong></div>
+    <progress className="w-full h-2 accent-[#258565]" max={a.requests||1} value={a.buyers} aria-label="Paid after request"/>
+    <dl className="grid grid-cols-2 gap-3 mt-3">
+    {Object.entries({"Requests":a.requests,"Accepted":a.accepted,"Expired unused":a.expired,"Ordered":a.orders,"Paid":a.buyers,"Pending":a.pending,
+      "Refunds":a.refunds,"Average price":a.chosen?ugx(a.chosen):"—","Revenue":ugx(a.revenue),"Per request":a.requests?ugx(a.revenue/a.requests):"—",
+      "Completed course":a.completions}).map(([k,v])=><div key={k}><dt className="text-xs text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+    </dl>
+   </article>)}
+  </div>
+  {!arms.some(a=>a.requests)&&<p className="text-sm text-soft">No sponsorship requests yet.</p>}
  </section>
 }

@@ -28,6 +28,18 @@ Client briefs, tasks, review history, specialist credentials, contributor progre
 
 Local demonstration accounts have no standing in the connected workspace. A learner may import lesson tracking and practical text through the Academy backup control. Quiz credit is awarded by the server. Unsigned free-course practice and unfinished form drafts can be stored on a device.
 
+## Course pricing tests
+
+Courses whose pricing mode is not Fixed take part in the price test `academy-ugx-v1`. Each signed-in contributor receives UGX 5,000, 15,000, 30,000 or 50,000 per course, and the price stays the same across visits.
+
+Contributors assigned more than UGX 10,000 can choose "Request sponsorship" at checkout. The sponsorship test `academy-sponsor-v1` gives each learner one of three options for that course. The split is independent of the price split.
+
+- Choose an amount: UGX 5,000, 7,500 or 10,000.
+- Name your amount: any whole amount from UGX 5,000 up to below the assigned price.
+- 50% sponsorship: redeem half the assigned price.
+
+Each offer lasts 24 hours and is valid once per course every 30 days. No sponsored price is below UGX 5,000. An order placed before the offer expires keeps the sponsored amount, even if payment is confirmed later. A sponsored price can't be combined with a discount code. Orders record the assigned price in `price` and the sponsored price in `sponsoredPrice`. Workspace → Price tests shows requests by assigned price and results by option, including revenue per request and course completions. The rules are in `public/assets/sponsorship.js` and `server/sponsorship.mjs`. Sponsorship records use the existing workspace records table, so no database migration is needed.
+
 ## Browser notifications
 
 Workspace notifications can also arrive as browser push messages, signed with a VAPID key pair. Push stays off until both keys are set. Signed-in members then see "Browser notifications are temporarily unavailable" under Notifications.

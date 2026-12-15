@@ -4,6 +4,7 @@ import {taskCurrency,taskMoney,submissionWindow} from '../public/assets/task-ter
 
 const link=(tab,id)=>'/workspace/'+tab+(id?'?item='+encodeURIComponent(id):'');
 const limit=80;
+const expiryFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Kampala',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kampala',year:'numeric',month:'2-digit',day:'2-digit'});
 
 export function recordNotifications(state,updates,before,action) {
@@ -12,7 +13,7 @@ export function recordNotifications(state,updates,before,action) {
   const date=new Date().toISOString();
   const add=(email,tab,title,detail,id,actionable=false,recordKind='',recordId='',recordVersion)=>{
     // These confirmations can originate in the recipient's own session.
-    if(email===user?.email && !['receipt','payment-failed','certificate','course-access','task-application'].includes(recordKind))return;
+    if(email===user?.email && !['receipt','payment-failed','certificate','course-access','task-application','sponsorship'].includes(recordKind))return;
     pending.push({id:crypto.randomUUID(),email,tab,title,detail,link:link(tab,id),date,actionable,recordKind,recordId,recordVersion});
   };
   for(const [kind,id,,row] of updates){
@@ -103,6 +104,10 @@ export function recordNotifications(state,updates,before,action) {
         add(row.email,'purchases','Course order refunded',row.amount?detail:title,id,false,'course-refund',id);
       break;
     }
+    case 'sponsorship':
+      if(!old)add(row.email,'learning','Sponsorship offer · 24 hours',row.title+' · Expires '+expiryFormat.format(new Date(row.expires))+' (Kampala time)',
+        undefined,true,'sponsorship',id);
+      break;
     case 'paused':
       if(!old)add(id,'profile','Workspace access paused','Vetella paused your workspace access.');
       break;

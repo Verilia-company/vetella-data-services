@@ -88,8 +88,11 @@ export function placeOrder(i,code){
   if(!q.price)throw Error('Open the free course directly.');
   if(q.amount!==i.amount)throw Error('The price changed. Review the current total.');
   if(belowMinimum(q.amount))throw Error('Mobile Money requires at least UGX 500. Adjust your discount or points.');
-  const experiment=recordOffer(i.id,q.price);
+  const experiment=recordOffer(i.id,q.listPrice??q.price);
   if(experiment)q.experiment=experiment;
+  // Keep the assigned price on the order so price results group sponsored orders with their price.
+  if(q.sponsorship){q.sponsoredPrice=q.price;q.price=q.listPrice;}
+  delete q.listPrice;
   if(existing){
     // Only supersede a legacy, unpayable order after the learner accepts a fresh quote.
     const invitation=invites().find(v=>v.order===existing.id);

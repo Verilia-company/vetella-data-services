@@ -9,6 +9,7 @@ export const withState=(state,fn)=>contexts.run(state,fn);
 import {prepareOffers} from './price-test.mjs';
 const lists={
  reservation:['reservations','id','email'],
+ sponsorship:['sponsorships','id','email'],
  priceView:['priceViews','id','email'],
  certificate:['courseCertificates','id','email'],
  courseInvite:['courseInvites','id','email'],learningReward:['learningRewards','id','referrer'],
@@ -93,6 +94,7 @@ export function snapshot(state){
  for(const person of data['vetella-test-profiles'])delete person.referralOrigin;
  if(!admin){
    data.reservations=data.reservations.filter(r=>user?.role==='contributor' && r.email===user.email);
+   data.sponsorships=data.sponsorships.filter(r=>user?.role==='contributor' && r.email===user.email);
    data.learningRewards=data.learningRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referrals=data.referrals.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referralRewards=data.referralRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);

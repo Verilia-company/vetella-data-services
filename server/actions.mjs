@@ -225,6 +225,7 @@ function onboardMember(u,i){
    people().push(member);
 }
 import {recordOffer,priceReport} from './price-test.mjs';
+import {requestSponsorship,acceptSponsorship} from './sponsorship.mjs';
 export function perform(state,a,i){
  if(a==='price-report'){role('admin');return priceReport();}
  if(a==='price-view'){
@@ -370,6 +371,8 @@ export function perform(state,a,i){
  case 'course-invite':return courseLink(i.id);
  case 'join-free':return joinFree(i.id,i.invite);
  case 'cancel-order':return cancelOrder(i.id);
+ case 'sponsorship-request':return requestSponsorship(i.id);
+ case 'sponsorship-accept':return acceptSponsorship(i.id,i.amount);
  case 'quote':return pointQuote(i.id,optional(i.code,24),i.points);
  case 'order':return placeOrder(i,optional(i.code,24));
  default:throw Error('This action is unavailable for your account.');
