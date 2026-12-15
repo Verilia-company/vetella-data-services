@@ -29,7 +29,7 @@ test('automatic payment delivers a private receipt and separate sale alerts once
   assert.deepEqual(messages.map(m=>m.to),[[email],['one@example.test'],['two@example.test']]);
   assert.equal(new Set(messages.map(m=>m.key)).size,3);
   const [receipt,...admins]=messages;
-  for(const value of ['UGX 500','REF-42','EAT','Start learning','/academy/foundations','AI &lt;Basics&gt;','workspace-192.png'])assert.ok(receipt.html.includes(value));
+  for(const value of ['UGX 500','REF-42','EAT','Start learning','/academy/foundations','AI &lt;Basics&gt;','workspace-192.png','Thank you for learning with Vetella','Explore more Academy courses'])assert.ok(receipt.html.includes(value));
   assert.ok(admins.every(m=>!m.html.includes('REF-42')&&m.text.includes('/workspace/orders')));
   assert.equal((await simulate('order',paid,paid)).messages.length,0);
   assert.equal((await simulate('order',{...paid,amount:0,points:5},undefined)).messages.length,1);

@@ -4,6 +4,7 @@ import {bindDraft,clearFormDraft,readDraft,writeDraft,forgetDraft,forgetSessionD
 import {consentFields} from './workspace-consent.js';
 import {auth,rpc} from './studio-cloud.js';
 import {api,endSession,signIn,workspaceSnapshot} from './workspace-cloud.js';
+import {openBrowserPush,pushMarkup} from './workspace-push.js';
 import {emailAuth} from './email-auth.js';
 import {startOneTap,stopOneTap} from './google-one-tap.js';
 import {authPath,destination} from './auth-route.js';
@@ -189,13 +190,33 @@ controls.addEventListener('click',async event=>{
    if(button.hasAttribute('data-retry'))await resume();
  }catch(e){failure(e);}finally{button.disabled=false;}
 });
+function promptAfterOnboarding(session) {
+ return new Promise(resolve=>{
+   show('You’re all set','Turn on notifications for updates from your Vetella workspace.',
+     pushMarkup()+'<button type="button" class="button outline" data-onward>Continue to Vetella</button>');
+   controls.querySelector('[data-onward]').addEventListener('click',resolve,{once:true});
+   void openBrowserPush(controls.querySelector('[data-browser-push]'),(action,input)=>api(action,input,session),resolve);
+ });
+}
+
 controls.addEventListener('submit',async event=>{
  if(!event.target.hasAttribute('data-onboard'))return;
  event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]');if(!form.querySelector('[data-basics]').hidden){form.querySelector('[data-next]').click();return;}button.disabled=true;
- try{const input=Object.fromEntries(new FormData(form));const session=await freshSession(auth);
- if(session.error||!owner||session.data?.user?.id!==owner){interrupted();return;}
+ let session,input;
+ try{input=Object.fromEntries(new FormData(form));session=await freshSession(auth);
+ if(session.error||!owner||session.data?.user?.id!==owner){interrupted();button.disabled=false;return;}
  if(input.manualRegion)input.region=input.manualRegion;
- await api('onboard',input,session);clearFormDraft(form);forgetDraft(stepKey());if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){form.querySelector('[data-back]').click();failure(e);status.scrollIntoView({block:'center'});}finally{button.disabled=false;}
+ await api('onboard',input,session);
+ clearFormDraft(form);forgetDraft(stepKey());
+ }catch(e){form.querySelector('[data-back]').click();failure(e);status.scrollIntoView({block:'center'});button.disabled=false;return;}
+ const contributorWelcome=input.role==='contributor' &&
+   (joining || target.pathname==='/workspace' && !target.search && !target.hash);
+ await promptAfterOnboarding(session);
+ if(referral)location.replace(next);
+ else if(contributorWelcome)location.replace('/workspace?welcome=contributor');
+ else await resume().catch(error=>{
+   show('Open your workspace',error.message,'<button class="button primary" type="button" data-retry>Try again</button>');
+ });
 });
 if(params.get('choose')==='google'&&!callback){
  show('Choose your Google account','Continue with the account you want to use for Vetella.',googleButton(false));

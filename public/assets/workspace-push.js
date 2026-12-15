@@ -31,7 +31,7 @@ export async function releaseBrowserPush(api) {
   await Promise.allSettled(release);
 }
 
-export async function openBrowserPush(panel, api) {
+export async function openBrowserPush(panel, api, onEnabled) {
   if (!panel) return;
   const status = panel.querySelector('[role=status]');
   const toggle = panel.querySelector('[data-push-toggle]');
@@ -88,6 +88,7 @@ export async function openBrowserPush(panel, api) {
         subscription ??= await worker.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:key });
         await action('enable', subscription.toJSON());
         enabled = true;
+        onEnabled?.();
       }
       draw();
     } catch (error) {

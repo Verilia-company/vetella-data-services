@@ -39,13 +39,18 @@ export function academyMessage(notice,changes){
     if(kind==='receipt' && row.paymentReference)lines.push('Transaction reference · '+row.paymentReference);
     lines.push(formatDate.format(new Date(notice.date))+' EAT');
   }
-  const text=[subject,...lines,cta,href,'Vetella Academy'].join('\n\n');
+  const thanks=kind==='receipt'?'Thank you for learning with Vetella. Start your first lesson and put your new skills into practice.':'';
+  const catalogue=origin+'/academy';
+  const text=[subject,...lines,...(thanks?[thanks]:[]),cta,href,
+    ...(thanks?['Explore more Vetella Academy courses',catalogue]:[]),'Vetella Academy'].join('\n\n');
   const html='<div style="background:#f4f7fc;padding:24px 12px;font:16px/1.5 Arial,sans-serif;color:#132447">'+
     '<div style="max-width:500px;margin:auto;background:white;padding:24px;border-radius:20px">'+
     '<img src="'+origin+'/assets/workspace-192.png" width="44" height="44" alt="Vetella" style="vertical-align:middle;border-radius:10px"> <strong>Vetella Academy</strong>'+
     '<h1 style="font-size:24px;line-height:1.25">'+esc(subject)+'</h1>'+
     lines.map((line,i)=>'<p style="overflow-wrap:anywhere;margin:10px 0;font-weight:'+(i?'400':'700')+'">'+esc(line)+'</p>').join('')+
+    (thanks?'<p>'+thanks+'</p>':'')+
     '<a style="display:inline-block;margin:16px 0;padding:12px 20px;border-radius:12px;background:#2849bc;color:white;text-decoration:none;font-weight:bold" href="'+esc(href)+'">'+esc(cta)+'</a>'+
+    (thanks?'<p>Keep building your skills. <a href="'+catalogue+'">Explore more Academy courses</a>.</p>':'')+
     '<p style="font-size:13px;color:#495d79">Need help? <a href="'+origin+'/contact">Contact Vetella</a></p></div></div>';
   return {subject,text,html};
 }
