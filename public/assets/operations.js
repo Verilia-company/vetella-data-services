@@ -13,6 +13,7 @@ import {offer} from './course-offer.js';
 import {shareButton} from './share-link.js';
 import {readLocal,progressKey} from './contributor-state.js';
 import {revisions} from './curriculum.js';
+import {primaryMissing} from './profile-options.js';
 import {people,entries,tasks,discounts,skillTypes,profile,payoutTotals,taskCurrencyLocked} from './workspace-data.js';
 import {tabPath,esc,hidden,submit,action,link,field,area,select,status,empty,dateLabel,metric,listing} from './workspace-ui.js';
 
@@ -89,7 +90,7 @@ function directory() {
     field('address','Google account email','','type="email" required maxlength="254" autocomplete="email"')+
     submit('Send invitation')+'</form><p data-invite-status role="status"></p></section>';
   return invite+listing(people().map(p=>{
-    const state=suspended(p.email)?'Paused':'Active';
+    const state=suspended(p.email)?'Paused':p.role==='contributor'&&primaryMissing(p).length?'Incomplete':'Active';
     const started=Object.keys(readLocal('vetella-academy-progress-v1:'+p.email,{})).length;
     const works=entries().filter(s=>s.email===p.email);
     const fields=p.role==='client'?[['Organisation',p.organisation],['Job title',p.jobTitle]]:
@@ -105,7 +106,7 @@ function directory() {
       (p.role==='client'?'<p>'+projects().filter(item=>item.owner===p.email).length+' projects</p>':'<p>'+started+' courses started · '+works.length+' submissions</p>')+'<details><summary>Profile and account access</summary><dl class="work-definition">'+
       fields.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+esc(v||'Not supplied')+'</dd></div>').join('')+'</dl>'+
       '<form data-form="user">'+hidden('email',p.email)+hidden('intent',state==='Paused'?'activate':'pause')+submit(state==='Paused'?'Reactivate account':'Pause account','outline')+'</form></details>'};
-  }),{title:'users',filters:['Active','Paused'],placeholder:'Name, email, language or specialty'});
+  }),{title:'users',filters:['Active','Incomplete','Paused'],placeholder:'Name, email, language or specialty'});
 }
 function promotions() {
   const choices=[['','All paid courses'],...courses().map(c=>[c.id,c.title])];

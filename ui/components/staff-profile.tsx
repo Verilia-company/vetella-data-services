@@ -1,7 +1,8 @@
 "use client";
 import {useState} from "react";
 import {ArrowLeftRight, Bell, BriefcaseBusiness, Camera, Download, PenLine, Save, Trash2, UserRound} from "lucide-react";
-import {countries,languages,specialties} from "../../public/assets/profile-options.js";
+import {regions} from "../../public/assets/profile-regions.js";
+import {countries,languages,specialties,choices} from "../../public/assets/profile-options.js";
 import {agreements,policyVersion} from "../../public/assets/workspace-consent.js";
 import {readDraft,writeDraft} from "../../public/assets/tab-drafts.js";
 
@@ -31,6 +32,7 @@ export function WorkspaceSwitch({staff,admin,email,name}:{staff:StaffControls;ad
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const draft=readDraft(key)||{};
+  const [country,setCountry]=useState<string>(draft.country||"");
   const setup=admin&&staff.memberRole==="new";
   async function enter(fields:Fields){
     setBusy(true);setError("");
@@ -45,14 +47,29 @@ export function WorkspaceSwitch({staff,admin,email,name}:{staff:StaffControls;ad
         <ArrowLeftRight size={17}/>{busy?"Switching…":open&&setup?"Close setup":admin?"Switch to contributor":"Switch to admin"}</button>}
     </div>
     {staff.memberRole==="client"&&<p>This email already has a client profile.</p>}
-    {setup&&open&&<form className="work-row mt-3" onChange={e=>writeDraft(key,basics(e.currentTarget))}
+    {setup&&open&&<form className="work-row mt-3" onChange={e=>{
+      const fields=basics(e.currentTarget);
+      if(fields.country!==country){fields.region="";fields.city="";setCountry(String(fields.country));}
+      writeDraft(key,fields);
+    }}
       onSubmit={e=>{e.preventDefault();enter(Object.fromEntries(new FormData(e.currentTarget)));}}>
       <h2>Set up your contributor profile</h2>
       <p>Use the same login. Your admin profile stays separate. Switching applies across devices.</p>
       <label>Full name<input name="name" required maxLength={80} defaultValue={draft.name??name}/></label>
       {pick("country","Country",Object.keys(countries),draft.country)}
+      <div key={country}>
+        {regions(country).length?pick("region","Region or district",regions(country),draft.region):
+          <label>Region or district<input name="region" required maxLength={80} defaultValue={draft.region}/></label>}
+        <label>City or town<input name="city" required maxLength={80} defaultValue={draft.city}/></label>
+      </div>
+      <label>Phone with country code<input type="tel" name="phone" required maxLength={26} defaultValue={draft.phone}/></label>
+      {pick("contact","Preferred contact",choices.contact,draft.contact)}
+      {pick("availability","Availability",choices.availability,draft.availability)}
       {pick("languages","Primary language",languages,draft.languages)}
+      {pick("proficiency","Language proficiency",choices.proficiency,draft.proficiency)}
       {pick("skill","Specialty",specialties,draft.skill)}
+      {pick("level","Skill level",choices.level,draft.level)}
+      {pick("paid","Have you done paid work in this specialty?",choices.paid,draft.paid)}
       {agreements.map(([k,text,title,url])=><div key={k}>
         <a href={url} target="_blank" rel="noopener noreferrer" className="underline">{title}</a>
         <label className="staff-toggle"><input type="checkbox" name={k} required value={policyVersion}/>{text}</label>

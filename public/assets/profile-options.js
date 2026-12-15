@@ -608,13 +608,34 @@ export const choices = {
   quiet: ["Yes", "Sometimes", "No"],
   payout: ["Mobile money", "Bank transfer"],
 };
+export const meaningful = value => typeof value === "string" &&
+  /\p{L}/u.test(value) && !/^(?:n\/?a|none|unknown|not supplied|not listed|null|undefined)$/i.test(value.trim());
+export const validPhone = value => typeof value === "string" &&
+  /^\+[1-9]\d{6,14}$/.test(value) && !/^\+(\d)\1+$/.test(value);
+
+// Required for work. Optional matching details still count towards the full profile.
+export function primaryMissing(p = {}) {
+  const missing = [];
+  if (!meaningful(p.name) || !Object.hasOwn(countries,p.country)) missing.push("basics");
+  if (!meaningful(p.region) || !meaningful(p.city) || !choices.contact.includes(p.contact) || !validPhone(p.phone))
+    missing.push("location");
+  if (!p.languageRows?.length || p.languages !== p.languageRows.map(x=>x.name).join(", ") ||
+      !p.languageRows.every(x=>languages.includes(x.name) && choices.proficiency.includes(x.proficiency)))
+    missing.push("languages");
+  if (!p.skillRows?.length || p.skill !== p.skillRows[0].name ||
+      !p.skillRows.every(x=>specialties.includes(x.name) && choices.level.includes(x.level) && choices.paid.includes(x.paid)))
+    missing.push("skills");
+  if (!choices.availability.includes(p.availability)) missing.push("schedule");
+  return missing;
+}
 export function completion(p) {
+  const missing = primaryMissing(p);
   const checks = [
     ["basics", "Basics", p.name && p.country],
     [
       "location",
       "Location & contact",
-      p.region && p.contact && (p.contact === "Email" || p.phone),
+      !missing.includes("location"),
     ],
     [
       "languages",
@@ -647,7 +668,7 @@ export function completion(p) {
   const sections = checks.map(([id, title, done]) => ({
     id,
     title,
-    done: Boolean(done),
+    done: Boolean(done) && !missing.includes(id),
   }));
   const completed = sections.filter((x) => x.done).length;
   return {
@@ -655,6 +676,7 @@ export function completion(p) {
     completed,
     total: sections.length,
     percent: Math.round((100 * completed) / sections.length),
-    next: sections.find((x) => !x.done),
+    missing,
+    next: sections.find(x=>missing.includes(x.id)) ?? sections.find((x) => !x.done),
   };
 }

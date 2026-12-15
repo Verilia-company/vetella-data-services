@@ -1,3 +1,4 @@
+import {complete,setupFields} from './profile-fixture.mjs';
 import {policyVersion} from '../public/assets/workspace-consent.js';
 const accepted={consent:policyVersion,dataPolicy:policyVersion,privacyPolicy:policyVersion};
 import test from 'node:test';
@@ -12,7 +13,7 @@ const task={id:'referred-task',title:'Voice pilot',currency:'USD',reward:4.75,st
 function portal(){
   const records=new Map();
   for(const row of [
-    ['profile',inviter,inviter,{email:inviter,name:'Inviter',role:'contributor'}],
+    ['profile',inviter,inviter,{email:inviter,...complete,name:'Inviter',role:'contributor'}],
     ['task',task.id,'',task],
     ['task','other-task','',{...task,id:'other-task',requiresApproval:false,questions:[]}],
     ['task','unpaid','',{...task,id:'unpaid',reward:0,requiresApproval:false,questions:[]}],
@@ -46,7 +47,7 @@ test('signup creates no attribution and only approved referred-task work earns c
   assert.equal(url.searchParams.get('item'),task.id);
   assert.ok(!path.includes(inviter));
   const ref=url.searchParams.get('ref');
-  const profile={...accepted,name:'Member',role:'contributor',skill:'Speech and transcription',languages:'Luganda',availability:'Open to work',country:'Uganda',region:'Central'};
+  const profile={...setupFields,...accepted,name:'Member',role:'contributor',skill:'Speech and transcription',languages:'Luganda',availability:'Open to work',country:'Uganda',region:'Central'};
   assert.equal(call(member,'onboard',{...profile,ref}),undefined);
   assert.equal(view(inviter).referrals.length,0);
   assert.throws(()=>call(member,'start',{id:task.id,ref:'x'+ref}),/invalid/);
@@ -98,7 +99,7 @@ test('existing contributors can have independent referrers per task, never retro
  process.env.WORKSPACE_SERVICE_KEY='fixture-only-workspace-key';
  t.after(()=>{if(previous===undefined)delete process.env.WORKSPACE_SERVICE_KEY;else process.env.WORKSPACE_SERVICE_KEY=previous;});
  const call=portal(),view=email=>call(email,'snapshot').data,second='second@example.test';
- for(const email of [member,second])call(email,'onboard',{...accepted,name:'Test',role:'contributor',skill:'Speech and transcription',languages:'Luganda',country:'Uganda'});
+ for(const email of [member,second])call(email,'onboard',{...setupFields,...accepted,name:'Test',role:'contributor',skill:'Speech and transcription',languages:'Luganda',country:'Uganda'});
  const link=(email,id)=>new URL(call(email,'referral-link',{id}).path,'https://example.test').searchParams.get('ref');
  const start=(email,id)=>call(member,'start',{id,ref:link(email,id),answers:[{question:'Languages?',answer:'Luganda'}]});
  start(inviter,task.id);

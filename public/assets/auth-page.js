@@ -7,7 +7,8 @@ import {api,signIn,workspaceSnapshot} from './workspace-cloud.js';
 import {emailAuth} from './email-auth.js';
 import {startOneTap,stopOneTap} from './google-one-tap.js';
 import {authPath,destination} from './auth-route.js';
-import {countries,languages,specialties} from './profile-options.js';
+import {countries,languages,specialties,choices,validPhone,meaningful} from './profile-options.js';
+import {regions} from './profile-regions.js';
 import {esc} from './workspace-ui.js';
 const params=new URLSearchParams(location.search);
 const next=destination(params.get('next'),location.origin);
@@ -24,7 +25,14 @@ function onboardingForm({name='',role='contributor',roleChoice=true,button='Crea
  return '<form data-onboard><div class="setup-meter"><span data-step>1 of 2 · Basics</span><progress max="2" value="1"></progress></div>'+
   '<div data-basics><label>Full name<input name="name" value="'+esc(name)+'" autocomplete="name" required maxlength="80"></label>'+workspace+
   '<div data-contributor-fields>'+pick('country','Country of residence',Object.keys(countries),'country-name')+
-  pick('languages','Primary working language',languages)+pick('skill','Primary specialty',specialties)+
+  pick('region','Region or district',[],'address-level1')+
+  '<label hidden>Region or district<input name="manualRegion" autocomplete="address-level1" maxlength="80"></label>'+
+  '<label>City or town<input name="city" required autocomplete="address-level2" maxlength="80"></label>'+
+  '<label>Phone with country code<input name="phone" type="tel" autocomplete="tel" required maxlength="26" placeholder="+256 700 123456"></label>'+
+  pick('contact','Preferred contact',choices.contact)+pick('availability','Availability',choices.availability)+
+  pick('languages','Primary working language',languages)+pick('proficiency','Language proficiency',choices.proficiency)+
+  pick('skill','Primary specialty',specialties)+pick('level','Skill level',choices.level)+
+  pick('paid','Have you done paid work in this specialty?',choices.paid)+
   '<small>You can add more languages and skills in your profile.</small></div>'+
   '<button type="button" class="button primary" data-next>Continue →</button></div>'+
   '<div data-consent hidden><button type="button" class="alternate" data-back>← Back</button>'+consentFields()+
@@ -51,15 +59,35 @@ function show(heading,text,html){
  const form=controls.querySelector('[data-onboard]');
  if(form){
    const roleField=form.elements.namedItem('role'),fields=form.querySelector('[data-contributor-fields]');
-   bindDraft(form,['onboarding',owner]);
+   const {country,region,manualRegion}=form.elements;
+   const populate=()=>{
+     const options=regions(country.value);
+     region.replaceChildren(new Option('Select…',''),...options.map(v=>new Option(v,v)));
+     region.parentElement.hidden=!!country.value&&!options.length;
+     manualRegion.parentElement.hidden=!region.parentElement.hidden;
+     manualRegion.value='';
+   };
+   populate();
+   bindDraft(form,['onboarding',owner],el=>{if(el===region)populate();});
    const sync=()=>{
      const contributor=!roleField||roleField.value==='contributor';
      fields.hidden=!contributor;
      form.querySelector('[data-optional-analytics]').hidden=!contributor;
-    fields.querySelectorAll('input,select').forEach(input=>{input.disabled=!contributor;input.required=contributor&&!input.hasAttribute('data-optional');});
+    fields.querySelectorAll('input,select').forEach(input=>{input.disabled=!contributor||input.parentElement.hidden;input.required=!input.disabled;});
    };
    const basics=form.querySelector('[data-basics]'),terms=form.querySelector('[data-consent]');
+   const validate=()=>{
+     const phone=form.elements.phone;
+     phone.setCustomValidity(phone.value&&!validPhone(phone.value.replace(/[\s()-]/g,''))?'Include the country code, for example +256700123456.':'');
+     for(const key of ['name','city','manualRegion']){
+       const field=form.elements.namedItem(key);
+       field.setCustomValidity(field.value&&!meaningful(field.value)?'Enter a valid name.':'');
+     }
+   };
+   form.addEventListener('input',validate);
+   validate();
    const step=next=>{
+     validate();
      if(next&&!Array.from(basics.querySelectorAll('input,select')).every(field=>field.reportValidity()))return;
      writeDraft(stepKey(),next);
      basics.hidden=next;terms.hidden=!next;
@@ -68,7 +96,8 @@ function show(heading,text,html){
      form.querySelector('progress').value=next?2:1;
      if(next)form.scrollIntoView({block:'start'});
    };
-   roleField?.addEventListener('change',sync);sync();step(readDraft(stepKey())===true);
+   country.addEventListener('change',()=>{populate();form.elements.city.value='';sync();});
+   roleField?.addEventListener('change',sync);sync();step(readDraft(stepKey())===true && Array.from(basics.querySelectorAll("input,select")).every(el=>el.checkValidity()));
    form.querySelector('[data-next]').onclick=()=>step(true);
    form.querySelector('[data-back]').onclick=()=>step(false);
  }
@@ -122,7 +151,7 @@ async function resume(){
  }
  if(joining){
    if(user.role==='new'){
-     show('Finish your contributor profile','Choose your country, language and specialty. You can finish the rest later.',
+     show('Finish your contributor profile','Add your location, contact details, availability and experience to apply for tasks.',
        onboardingForm({name:user.name,roleChoice:false,button:'Create contributor profile'})+alternate);
    }else location.replace('/workspace');
    return;
@@ -165,7 +194,8 @@ controls.addEventListener('submit',async event=>{
  event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]');if(!form.querySelector('[data-basics]').hidden){form.querySelector('[data-next]').click();return;}button.disabled=true;
  try{const input=Object.fromEntries(new FormData(form));const session=await freshSession(auth);
  if(session.error||!owner||session.data?.user?.id!==owner){interrupted();return;}
- await api('onboard',input,session);clearFormDraft(form);forgetDraft(stepKey());if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){failure(e);}finally{button.disabled=false;}
+ if(input.manualRegion)input.region=input.manualRegion;
+ await api('onboard',input,session);clearFormDraft(form);forgetDraft(stepKey());if(referral)location.replace(next);else if(input.role==='contributor' && (joining || target.pathname==='/workspace' && !target.search && !target.hash))location.replace('/workspace?welcome=contributor');else await resume();}catch(e){form.querySelector('[data-back]').click();failure(e);status.scrollIntoView({block:'center'});}finally{button.disabled=false;}
 });
 if(params.get('choose')==='google'&&!callback){
  show('Choose your Google account','Continue with the account you want to use for Vetella.',googleButton(false));

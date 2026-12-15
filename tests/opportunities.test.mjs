@@ -1,3 +1,4 @@
+import {complete} from './profile-fixture.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {stateFor,withState,changes,flatten} from '../server/state.mjs';
@@ -9,7 +10,7 @@ import {taskFinancials} from '../public/assets/task-terms.js';
 const admin='manager',a='early',b='later';
 function setup(extra={}){
  const db=new Map();
- for(const email of [a,b])db.set('profile\n'+email,['profile',email,email,{email,name:email,role:'contributor'}]);
+ for(const email of [a,b])db.set('profile\n'+email,['profile',email,email,{email,...complete,name:email,role:'contributor'}]);
  function call(email,action,input={}){
   const rows=[...db.values()].filter(([kind,,owner,t])=>email===admin||owner===email||kind==='task'&&t.status==='published'&&(!t.assignee||t.assignee===email));
   const s=stateFor({identity:{email,admin:email===admin},rows:structuredClone(rows),editions:{}});

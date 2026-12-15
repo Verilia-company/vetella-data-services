@@ -1,3 +1,4 @@
+import {setupFields} from './profile-fixture.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {stateFor,flatten,withState} from '../server/state.mjs';
@@ -6,7 +7,7 @@ import {policyVersion} from '../public/assets/workspace-consent.js';
 import {certificateArt} from '../public/assets/certificate-art.js';
 
 const email='director@example.test',other='other@example.test';
-const setup={workspace:'contributor',name:'Member',country:'Uganda',skill:'Image annotation',languages:'English',
+const setup={...setupFields,workspace:'contributor',name:'Member',country:'Uganda',skill:'Image annotation',languages:'English',
   consent:policyVersion,dataPolicy:policyVersion,privacyPolicy:policyVersion};
 const load=(rows=[],admin=true,paused=false)=>stateFor({identity:{email,name:'Director',admin},rows,paused,editions:{}});
 const reload=s=>load([...flatten(s.data).values()]);

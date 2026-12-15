@@ -123,7 +123,7 @@ function Levels({ p, linguistic, changed }: { p: Contributor; linguistic: boolea
             label={linguistic ? "Language" : "Specialty"}
             name="entry"
             options={linguistic ? languages : specialties}
-            value={row.name}
+            value={(linguistic ? languages : specialties).includes(row.name) ? row.name : ""}
             required
           />
           {linguistic ? (
@@ -209,7 +209,7 @@ function Editor({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const value = (key: string) => String(p[key] ?? "");
-  const [contact, setContact] = useState(value("contact") || "Email");
+  const [contact, setContact] = useState(value("contact"));
   const [available, setAvailable] = useState(value("availability"));
   const [country, setCountry] = useState(value("country"));
   const pick = (
@@ -220,6 +220,7 @@ function Editor({
     <Pick
       name={key}
       label={label}
+      required={key==="contact" || key==="availability"}
       options={choices[key]}
       value={key === "contact" ? contact : value(key)}
       onSelect={onSelect}
@@ -317,35 +318,36 @@ function Editor({
             name="country"
             label="Country of residence"
             options={Object.keys(countries)}
-            value={p.country}
+            value={Object.hasOwn(countries,p.country) ? p.country : ""}
             required
             onSelect={setCountry}
           />
           {country !== original.country && (
-            <p>Changing country clears your previous region and city.</p>
+            <div key={country}>
+              {regions(country).length ? <Pick name="region" label="New region or district" options={regions(country)} value={restored?.country===country ? restored.region : ""} required/> :
+                <label>New region<input name="region" maxLength={80} required/></label>}
+              <label>New city or town<input name="city" defaultValue={restored?.country===country ? restored.city : ""} maxLength={80} required/></label>
+            </div>
           )}
         </>
       )}
       {section === "location" && (
         <>
-          <Pick
+          {regions(p.country).length ? <Pick required
             name="region"
             label={
               "Region or district · " +
               (p.country || "Select your country in Basics")
             }
-            options={[...regions(p.country), "Not listed"]}
-            value={value("region")}
-          />
-          {text("city", "City or town (optional)")}
+            options={regions(p.country)}
+            value={regions(p.country).includes(value("region")) ? value("region") : ""}
+          /> : text("region","Region or district",80,true)}
+          {text("city", "City or town",80,true)}
           {pick("contact", "Preferred contact", setContact)}
           {text(
             "phone",
-            contact === "Email"
-              ? "Phone with country code (optional)"
-              : "Phone with country code, e.g. +256…",
-            26,
-            contact !== "Email",
+            "Phone with country code, e.g. +256…",
+            26, true,
           )}
         </>
       )}
@@ -460,7 +462,7 @@ export default function ContributorProfile({
       <div className="profile-intro">
         <h2>{p.name}</h2>
         <p>{email}</p>
-        {progress.next && <p>Help us match you to suitable tasks.</p>}
+        {progress.missing.length>0 && <p>Required before applying, booking or referring · {sections.filter(s=>progress.missing.includes(s.id)).map(s=>s.title).join(", ")}</p>}
         <div className="flex justify-between gap-2">
           <strong>{progress.percent}% complete</strong>
           <span>

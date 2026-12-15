@@ -2,7 +2,7 @@ import {
   countries,
   languages,
   specialties,
-  choices,
+  choices, meaningful, validPhone, primaryMissing,
 } from "../public/assets/profile-options.js";
 import { regions } from "../public/assets/profile-regions.js";
 
@@ -25,49 +25,15 @@ function primary(list, value, previous) {
 function country(value, previous) {
   return primary(Object.keys(countries), value, previous);
 }
-function languageList(value, previous) {
-  const labels = text(value, 160);
-  if (!labels) throw Error("Complete the required fields.");
-  if (labels === previous) return labels;
-  return [...new Set(labels.split(",").map((v) => primary(languages, v)))].join(
-    ", ",
-  );
-}
-export function basics(i, previous) {
-  const p = previous ?? {};
-  const selected = country(i.country, p.country);
-  const region = pick(
-    [...regions(selected), "Not listed"],
-    i.region ?? "",
-    selected === p.country ? p.region : undefined,
-  );
-  if (i.availability && !choices.availability.includes(i.availability))
-    throw Error("Choose a valid availability.");
-  return {
-    country: selected,
-    region,
-    availability: i.availability || "",
-    ...(previous && !i.skill && !p.skill
-      ? {}
-      : { skill: primary(specialties, i.skill, p.skill) }),
-    ...(previous && !i.languages && !p.languages
-      ? {}
-      : { languages: languageList(i.languages, p.languages) }),
-  };
-}
-function rows(input, type, p) {
+function rows(input, type) {
   const language = type === "languageRows";
-  const old =
-    p[type]?.map((x) => x.name) ??
-    (language ? p.languages?.split(",").map((x) => x.trim()) : [p.skill]) ??
-    [];
   const values = input[type];
   if (!Array.isArray(values) || !values.length || values.length > 12)
     throw Error("Choose between 1 and 12 entries.");
   const seen = new Set();
   return values.map((row) => {
     const name = primary(
-      [...(language ? languages : specialties), ...old],
+      language ? languages : specialties,
       row?.name,
     );
     if (seen.has(name)) throw Error("Choose each option only once.");
@@ -92,42 +58,57 @@ function checks(input, key) {
     throw Error("Check your selections.");
   return [...new Set(values.map((value) => primary(choices[key], value)))];
 }
+function place(country, i) {
+  const list = regions(country);
+  const region = list.length ? primary(list,i.region ?? "") : text(i.region ?? "");
+  const city = text(i.city ?? "");
+  if (!meaningful(region) || !meaningful(city)) throw Error("Enter your region and city or town.");
+  return { region, city };
+}
+
+export function initialProfile(i, name) {
+  const p = {
+    country:country(i.country), skill:primary(specialties,i.skill),
+    languages:primary(languages,i.languages), availability:primary(choices.availability,i.availability ?? "")
+  };
+  Object.assign(p, profileSection(p,{...i, country:p.country, section:"location"}), {
+    languageRows: [{ name:p.languages, proficiency:primary(choices.proficiency,i.proficiency ?? "") }],
+    skillRows: [{ name:p.skill, level:primary(choices.level,i.level ?? ""), paid:primary(choices.paid,i.paid ?? "") }],
+  });
+  if (primaryMissing({...p,name}).length) throw Error("Enter your full name.");
+  return p;
+}
+
 export function profileSection(p, i) {
   switch (i.section) {
     case "basics": {
       const name = text(i.name);
-      if (!name) throw Error("Enter your full name.");
-      const selected = country(i.country, p.country);
+      if (!meaningful(name)) throw Error("Enter your full name.");
+      const selected = country(i.country);
       return {
         name,
         country: selected,
-        ...(selected !== p.country ? { region: "", city: "" } : {}),
+        ...(selected !== p.country ? place(selected, i) : {}),
       };
     }
     case "location": {
       if (i.country !== p.country)
         throw Error("Your country changed. Refresh your profile.");
-      const region = pick(
-        [...regions(p.country), "Not listed"],
-        i.region ?? "",
-        p.region,
-      );
+      const location = place(p.country,i);
       const phone = text(i.phone ?? "", 26).replace(/[\s()-]/g, "");
-      if (phone && !/^\+[1-9]\d{6,14}$/.test(phone))
+      if (!validPhone(phone))
         throw Error("Use a phone number with its international dialling code.");
-      const contact = pick(choices.contact, i.contact ?? "");
-      if (contact && contact !== "Email" && !phone)
-        throw Error("Enter a phone number for this contact method.");
-      return { region, phone, contact, city: text(i.city ?? "") };
+      const contact = primary(choices.contact, i.contact ?? "");
+      return { ...location, phone, contact };
     }
     case "languages": {
-      const languageRows = rows(i, "languageRows", p);
+      const languageRows = rows(i, "languageRows");
       const labels = languageRows.map((x) => x.name).join(", ");
       if (labels.length > 160) throw Error("Choose fewer working languages.");
       return { languageRows, languages: labels };
     }
     case "skills": {
-      const skillRows = rows(i, "skillRows", p);
+      const skillRows = rows(i, "skillRows");
       return { skillRows, skill: skillRows[0].name };
     }
     case "background":
@@ -142,6 +123,7 @@ export function profileSection(p, i) {
         systems: checks(i, "systems"),
       };
     case "schedule":
+      primary(choices.availability,i.availability ?? "");
       return {
         ...fields(i, ["availability", "hours", "start"]),
         days: checks(i, "days"),

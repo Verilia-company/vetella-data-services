@@ -3,7 +3,8 @@ import {editStaff,independentReview,saveStaff,staffRecord} from './staff.mjs';
 import {campaign} from '../public/assets/promotion-rules.js';
 import {courseLink,joinFree,onOrder,cancelOrder,pointQuote,placeOrder} from './course-referrals.mjs';
 import {taskPlan} from './task-plan.mjs';
-import {basics,profileSection} from './profile.mjs';
+import {primaryMissing,meaningful} from '../public/assets/profile-options.js';
+import {initialProfile,profileSection} from './profile.mjs';
 import {agreements,policyVersion} from '../public/assets/workspace-consent.js';
 import {certificateProof,issueCertificate,ownedCertificate} from './certificates.mjs';
 import {creditReferral,inviteToTask,recordReferralPayout,registerReferral,syncReferral} from './referrals.mjs';
@@ -212,7 +213,7 @@ function onboardMember(u,i){
      required(i.skill,1,80);required(i.languages,1,160);
      if(i.availability&&!['Open to work','Limited','Unavailable'].includes(i.availability))throw Error('Choose a valid availability.');
      required(i.country,1,80);
-     Object.assign(member,basics(i));
+     Object.assign(member,initialProfile(i,member.name));
      if(i.analytics==='yes'){member.analyticsOptIn=true;member.analyticsChoiceAt=new Date().toISOString();}
     member.mobileMoneyNumber=optional(i.mobileMoneyNumber,40);
     member.paymentAccountName=optional(i.paymentAccountName,100);
@@ -309,10 +310,10 @@ export function perform(state,a,i){
    }
    const availability=optional(i.availability??own.availability);
    if(!['','Open to work','Limited','Unavailable'].includes(availability))throw Error('Choose a valid availability.');
-   const updated=basics({...own,...i,availability},own);
-   if(updated.skill!==own.skill)delete own.skillRows;
-   if(updated.languages!==own.languages)delete own.languageRows;
-   Object.assign(own,{name,...updated,
+   // The legacy form cannot supply proficiency or location details atomically.
+   if(!meaningful(name) || !availability || ['country','region','skill','languages'].some(k=>k in i && i[k]!==own[k]))
+     throw Error('Use My profile to update your contributor details.');
+   Object.assign(own,{name,availability,
      mobileMoneyNumber:optional(i.mobileMoneyNumber??own.mobileMoneyNumber,40),
      paymentAccountName:optional(i.paymentAccountName??own.paymentAccountName,100),
      paymentAccountNumber:optional(i.paymentAccountNumber??own.paymentAccountNumber,60)});
@@ -322,6 +323,8 @@ export function perform(state,a,i){
  if(a==='client-project'){role('client');return createProject(i);}
  if(u.role==='admin')return adminAction(a,i);
  role('contributor');
+ if((a==='start'||a==='referral-link'||(a==='reserve' && i.withdraw!==true)) && primaryMissing(profile(u.email)).length)
+   throw Error('Complete your required profile details in More → My profile before applying, booking or referring.');
  switch(a){
  case 'reserve':return reserve(u,i);
  case 'referral-link':return inviteToTask(u.email,i.id);

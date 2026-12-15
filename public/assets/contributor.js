@@ -408,7 +408,7 @@ function render() {
     person,
     step: new URLSearchParams(location.search).get("step"),
     progress:
-      learner && tab === "overview"
+      learner && ["overview","tasks","opportunities","referrals"].includes(tab)
         ? completion(profile(user.email) ?? {})
         : null,
     saveSection:

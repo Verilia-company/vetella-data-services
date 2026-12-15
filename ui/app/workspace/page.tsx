@@ -389,7 +389,7 @@ type Data = {
   person?: Record<string, string>;
   step?: string;
   saveSection?: import("../../components/contributor-profile").Save;
-  progress?: { percent: number; next?: { id: string; title: string } };
+  progress?: { missing?: string[]; percent: number; next?: { id: string; title: string } };
   name: string;
   unread: number;
   balances: string[];
@@ -724,6 +724,16 @@ function Dashboard({ data }: { data: Data }) {
         >
           {data.message}
         </p>
+        {!!data.progress?.missing?.length && ["tasks","opportunities","referrals"].includes(section) && (
+          <a className="profile-nudge mb-4" href={"/workspace/profile?step="+data.progress.next?.id}>
+            <UserRound size={22} aria-hidden/>
+            <span className="flex-1">
+              <strong>Complete your profile</strong>
+              <small>Required to apply, book or refer · {data.progress.next?.title}</small>
+            </span>
+            <ChevronRight size={19} aria-hidden/>
+          </a>
+        )}
         {data.learningWallet && section==="referrals" && <LearningWallet wallet={data.learningWallet} history admin={role==="admin"}/>}
         {section === "referrals" && role === "contributor" && (
           <section className="mb-5 rounded-3xl bg-linear-to-br from-[#235ce2] to-[#14328a] p-5 text-white">
@@ -865,7 +875,7 @@ function Dashboard({ data }: { data: Data }) {
                   <b>{data.progress.percent}%</b>
                 </span>
                 <span className="flex-1">
-                  <strong>Complete your profile</strong>
+                  <strong>{data.progress.missing?.length ? "Complete your profile to apply for tasks" : "Complete your profile"}</strong>
                   <small>Next · {data.progress.next.title}</small>
                 </span>
                 <ChevronRight size={19} />

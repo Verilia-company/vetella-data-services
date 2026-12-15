@@ -100,7 +100,7 @@ const roles:Record<Role,Guide[]>={
   "Check the task for the decision. You can start once you meet all requirements and the task is open."
  ],"tasks","Find tasks","join application screening qualify work onboarding"],
  ["Account","Complete your contributor profile",[
-  "Follow the profile prompt on Home or open My profile. Choose your primary language, country and specialty.",
+  "Follow the profile prompt on Home or open My profile. Before applying, booking or referring, enter your name, country, region, city or town, phone with country code, preferred contact and availability. Select your main language and proficiency, specialty, skill level and whether you have done paid work in it.",
   "Add other languages, equipment and work preferences. Type in long dropdowns to narrow the choices.",
   "Save each section and check your profile progress on Home. Check individual task requirements separately."
  ],"profile","Complete profile","skills devices onboarding"],

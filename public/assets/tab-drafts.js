@@ -30,7 +30,7 @@ const blocked=/^(password|otp|token|secret|mobileMoneyNumber|paymentAccountName|
 export function clearFormDraft(form){
   keys.get(form)?.clear();
 }
-export function bindDraft(form,parts){
+export function bindDraft(form,parts,beforeRestore){
   if(!form||keys.has(form))return;
   const controls=Array.from(form.elements).filter(el=>
     /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)&&
@@ -53,6 +53,7 @@ export function bindDraft(form,parts){
   let baseline=values();
   if(Array.isArray(saved)&&saved.length===controls.length){
     controls.forEach((el,i)=>{
+      beforeRestore?.(el);
       if(check(el))el.checked=saved[i]===true;
       else if(typeof saved[i]==='string'&&(!el.options||Array.from(el.options).some(o=>o.value===saved[i])))el.value=saved[i];
     });
