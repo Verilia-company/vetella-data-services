@@ -31,7 +31,7 @@ export function recordActivity(database,token,state,event,promotion){
  }).then(r=>{if(!r.ok)console.warn('Analytics status',r.status)}).catch(()=>console.warn('Analytics delivery failed')));
 }
 
-export function report(data,{activity,accounts,pwa=[]},days,now=Date.now()){
+export function report(data,{activity,accounts,pwa=[],push=null},days,now=Date.now()){
  const day=t=>Math.floor((Date.parse(t)+10800000)/86400000);
  const end=Math.floor((now+10800000)/86400000);
  const inside=t=>day(t)>end-days&&day(t)<=end;
@@ -90,6 +90,12 @@ export function report(data,{activity,accounts,pwa=[]},days,now=Date.now()){
  'Certificates issued':data.courseCertificates.filter(c=>inside(c.date)).length,
  'Approvals':approved.length,
  'Revision requests':revisions.length,
- 'Awaiting review now':pending.length
+ 'Awaiting review now':pending.length,
+ ...(push?{
+ 'Push notifications delivered':push.sent,
+ 'Push notifications opened':push.opened,
+ 'Push notifications failed':push.failed,
+ 'People with push on (now)':push.people
+ }:{})
  }};
 }

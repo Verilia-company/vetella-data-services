@@ -72,3 +72,12 @@ test('navigation submits canonical paths and assigns contributor identity in the
  assert.equal(res.code,200);
  assert.equal(JSON.parse(request.mock.calls[1].arguments[1].body).page_path,null);
 });
+
+test('analytics include push delivery counts when available',()=>{
+ const empty={'vetella-test-profiles':[],'vetella-task-submissions':[],referrals:[],courseCertificates:[]};
+ const r=report(empty,{activity:[],accounts:[],push:{sent:9,opened:4,failed:1,people:3}},30);
+ assert.equal(r.metrics['Push notifications delivered'],9);
+ assert.equal(r.metrics['Push notifications opened'],4);
+ assert.equal(r.metrics['People with push on (now)'],3);
+ assert.equal(report(empty,{activity:[],accounts:[]},30).metrics['Push notifications delivered'],undefined);
+});

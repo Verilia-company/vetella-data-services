@@ -80,9 +80,29 @@ Workspace notifications can also arrive as browser push messages, signed with a 
 
 Both keys must come from the same generated pair. A mismatched pair passes the format check, but every push service rejects the messages. The test then reports "The browser push service could not accept this test" and the function log shows `Browser push delivery failed 403`. Hobby plans keep runtime logs for about an hour.
 
-To replace the keys, generate a new pair and update both variables, then redeploy. Existing subscriptions were made with the old public key and stop receiving messages. Each device subscribes again with the new key the next time its member enables notifications. Push messages are signed with `mailto:info@vetella.tech` as the VAPID contact.
+To replace the keys, generate a new pair and update both variables, then redeploy. Existing subscriptions were made with the old public key and stop receiving messages. Devices where notifications are already allowed subscribe again with the new key the next time the workspace opens. Push messages are signed with `mailto:info@vetella.tech` as the VAPID contact.
 
 Preview deployments disable the workspace API, so push works only in production and in local runs. For a local run, export both variables in the shell before `npm start`.
+
+### How members turn notifications on
+
+- **At workspace start.** About 2.5 seconds after the workspace opens, members who haven't decided yet see a request styled like their phone's own permission dialog: an iOS alert on iPhone and iPad, an Android dialog elsewhere. It follows the phone's light or dark mode. "Allow" opens the browser's real permission prompt.
+- **At useful moments.** The same request appears after a member sends a task application, submits work or starts a Mobile Money payment, with wording that fits that moment.
+- **Not now.** The request waits 3 days, then 14, then 45, then 90. A request tied to an action can appear again after 24 hours. After four refusals it stops. A member who turns notifications off under Notifications is never asked again on that device. The request waits for any other open dialog, such as the install prompt, to close first.
+- **Staying connected.** Each time the workspace opens it re-saves the device's subscription, at most weekly, without asking anything. The service worker re-subscribes when the browser replaces a subscription. Devices not re-saved for 90 days are removed.
+
+### What a notification looks like
+
+- **Content.** The notice's title and its short detail, such as a course or task name. Chat notices never include the message text.
+- **Grouping.** Several notices from one action become a single notification ("And 1 more update.").
+- **Priority.** Payment, order, payout and task notices are high priority and kept for 24 hours if the phone is offline. Chat notices are kept for 6 hours, and everything else for 12.
+- **Retries.** A push service that is busy or unreachable is retried once.
+- **Tapping a notification** opens its page and marks the notice read.
+- **Icons.** Android shows a one-colour Vetella badge in the status bar. Installed apps show the unread count on their icon where the device supports it.
+
+### Delivery numbers
+
+Admin analytics show pushes delivered, opened and failed in the selected period, and how many people currently have push on. The daily counts live in `workspace_private.push_stats` and hold no member details.
 
 Supported push services are Chrome and Android (FCM), Firefox, Apple (Safari and installed iPhone or iPad apps) and Microsoft Edge (Windows). On iPhone and iPad, members must add Vetella to the Home Screen and enable notifications from the installed app.
 

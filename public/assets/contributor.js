@@ -34,6 +34,7 @@ import { profileMatch, capacity } from "./task-plan.js";
 import { completion } from "./profile-options.js";
 
 import { api, change, signOut } from "./workspace-cloud.js";
+import { offerBrowserPush } from "./workspace-push.js";
 import { authPath, currentPage } from "./auth-route.js";
 
 import { submissionLimit, taskCurrency, taskMoney } from "./task-terms.js";
@@ -557,6 +558,8 @@ app.addEventListener("submit", async (event) => {
     }
     if (kind === "task-status") openTask = input.task;
     if (kind === "start") {rememberInvite(getSession().email,input.id,null);openTask = input.id;}
+    if (kind === "start" || kind === "deliver")
+      void offerBrowserPush(api, getSession()?.email, kind === "deliver" ? "submission" : "application").catch(() => {});
     if (kind === "screen")
       openTask = form.closest("[data-task-detail]")?.dataset.taskDetail;
     message =

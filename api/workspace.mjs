@@ -70,7 +70,7 @@ export default async function handler(req,res){
    if(device.status!=='ready')return res.status(409).json({error:'Enable browser notifications first.'});
    const delivery=await deliverPush({id:crypto.randomUUID(),subscription:device.subscription,test:true},{vapid});
    if(delivery==='expired'){
-     await database('workspace_push_retire',token,{device_id:device.deviceId});
+     await database('workspace_push_report',token,{retired_ids:[device.deviceId],sent_count:0,failed_count:0,opened_count:0});
      return res.status(410).json({error:'This subscription expired. Enable notifications again.'});
    }
    if(delivery!=='sent')return res.status(503).json({error:'The browser push service could not accept this test.'});
@@ -109,11 +109,12 @@ export default async function handler(req,res){
      const sessions=await database('workspace_navigation_report',token,{period_days:days,contributor_email:email,session_offset:offset});
      return res.status(200).json(sessions);
    }
-   const [raw,pwa]=await Promise.all([
+   const [raw,pwa,push]=await Promise.all([
      database('workspace_activity',token,{activity_name:null,period_days:days}),
-     database('workspace_navigation_report',token,{period_days:days,contributor_email:null,session_offset:0})
+     database('workspace_navigation_report',token,{period_days:days,contributor_email:null,session_offset:0}),
+     database('workspace_push_summary',token,{period_days:days}).catch(()=>null)
    ]);
-   return res.status(200).json(report(state.data,{...raw,pwa},days));
+   return res.status(200).json(report(state.data,{...raw,pwa,push},days));
  }
  if(body.action==='promotion-event'){
    const {event,slot,id}=body.input;
@@ -168,6 +169,9 @@ export default async function handler(req,res){
    if(post && validMessageId(result.posted))queuePush(waitUntil,database,token,['discussion:'+result.posted]);
    return res.status(200).json(result);
  }
+ if(body.action==='notification-read' && body.input.push===true)
+   waitUntil(database('workspace_push_report',token,{retired_ids:[],sent_count:0,failed_count:0,opened_count:1})
+     .catch(()=>console.warn('Push open could not be counted.')));
  let rejected;
  for(let attempt=0;attempt<3;attempt++){
  const load=await database('workspace_load',token,{}),state=stateFor(load),before=flatten(structuredClone(state.data));

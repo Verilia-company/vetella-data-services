@@ -1,4 +1,4 @@
-import {pushMarkup,openBrowserPush} from './workspace-push.js';
+import {pushMarkup,openBrowserPush,showAppBadge} from './workspace-push.js';
 import {writeLocal} from './contributor-state.js';
 import {api} from './workspace-cloud.js';
 import {dateLabel,esc,tabPath} from './workspace-ui.js';
@@ -22,6 +22,7 @@ export const inboxMarkup=()=>pushMarkup()+'<section class="workspace-inbox" aria
 
 function updateBell(app,count) {
   writeLocal('notificationUnread',count);
+  showAppBadge(count);
   const counter=app.querySelector('[data-inbox-badge]');
   if(!counter)return;
   counter.textContent=badge(count);

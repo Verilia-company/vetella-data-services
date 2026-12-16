@@ -1,5 +1,7 @@
 import {api} from './workspace-cloud.js';
 import {money,belowMinimum} from './commerce.js';
+import {offerBrowserPush} from './workspace-push.js';
+import {getSession} from './contributor-state.js';
 
 export function checkoutPayment(root,order,phone){
   const box=root.querySelector('[data-payment]');
@@ -32,6 +34,7 @@ export function checkoutPayment(root,order,phone){
         return;
       }
       status.textContent=result.status==='unknown'?'Waiting for ioTec. Please don’t pay again.':'Approve the prompt on your phone. Your course will open automatically once payment is confirmed.';
+      if(start)void offerBrowserPush(api,getSession()?.email,'payment').catch(()=>{});
     }catch(error){
       status.textContent=error.message;
       if(start){

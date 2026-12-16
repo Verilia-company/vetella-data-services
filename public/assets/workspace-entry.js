@@ -3,6 +3,9 @@ import { auth } from "./studio-cloud.js";
 import { refreshWorkspace } from "./workspace-cloud.js";
 import { authPath, currentPage, destination } from "./auth-route.js";
 import { offerWorkspaceInstall } from "./workspace-install.js";
+import { api } from "./workspace-cloud.js";
+import { getSession } from "./contributor-state.js";
+import { consumePushOpen, offerBrowserPush, syncBrowserPush, watchBrowserPush } from "./workspace-push.js";
 
 // Start before React mounts. Keep private data in memory for this document only.
 async function prepare() {
@@ -46,4 +49,15 @@ export async function openWorkspace(render) {
   if (!session) return location.replace(authPath(currentPage()));
   openDashboard();
   offerWorkspaceInstall(session.data.session?.id);
+  startBrowserPush();
+}
+
+// Notifications: open the notice a push was tapped for, keep this device saved, and ask once the workspace is showing.
+function startBrowserPush() {
+  const user = getSession();
+  if (!user?.email) return;
+  consumePushOpen(api);
+  watchBrowserPush(api, user.email);
+  void syncBrowserPush(api, user.email).catch(() => {});
+  setTimeout(() => void offerBrowserPush(api, user.email, user.role === "admin" ? "admin" : "start").catch(() => {}), 2500);
 }

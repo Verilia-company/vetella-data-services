@@ -4,7 +4,7 @@ import {recordNotifications} from './notifications.mjs';
 import {settleAttempt,configured} from './iotec.mjs';
 import {database} from './workspace-db.mjs';
 import {sendCommittedNotificationEmails} from './notification-email.mjs';
-import {deliverPush,pushConfig} from './web-push.mjs';
+import {deliverAll, pushReporter,pushConfig} from './web-push.mjs';
 
 // The database lets one run start every ten minutes across all servers.
 export const runInterval=600;
@@ -41,9 +41,7 @@ async function deliverNotices(diff,ids,db){
   const vapid=pushConfig();
   if(!vapid || !ids.length)return;
   const targets=await db('workspace_followup_push',null,{notice_ids:ids});
-  // Expired devices are removed the next time a member's own request delivers to them.
-  for(let index=0;index<targets.length;index+=16)
-    await Promise.allSettled(targets.slice(index,index+16).map(target=>deliverPush(target,{vapid})));
+  await deliverAll(targets,{vapid,report:pushReporter(db,null)});
 }
 
 // After a workspace request: at most one attempt per server every five minutes, never delaying the response.

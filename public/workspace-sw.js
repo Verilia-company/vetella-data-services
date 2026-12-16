@@ -13,29 +13,45 @@ self.addEventListener('fetch',event=>{
 
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 
-function pushDestination(path) {
+function pushDestination(path, notice) {
   try {
     const url = new URL(path, self.location.origin);
-    if (url.origin === self.location.origin && /^\/workspace\/[a-z-]+$/.test(url.pathname)) return url.href;
+    if (url.origin === self.location.origin && /^\/workspace\/[a-z-]+$/.test(url.pathname)) {
+      if (typeof notice === 'string' && /^[A-Za-z0-9:._-]{1,120}$/.test(notice)) url.searchParams.set('pushed', notice);
+      return url.href;
+    }
   } catch {}
   return new URL('/workspace/notifications',self.location.origin).href;
+}
+
+// The installed app icon shows how many Vetella notifications are waiting on this device.
+async function updateBadge() {
+  const badge = self.navigator?.setAppBadge;
+  if (!badge || !self.registration.getNotifications) return;
+  const waiting = (await self.registration.getNotifications())
+    .filter(notice => notice.tag?.startsWith('vetella-push-')).length;
+  await (waiting ? self.navigator.setAppBadge(waiting) : self.navigator.clearAppBadge?.());
 }
 
 self.addEventListener('push',event=>{
   let payload;
   try { payload = event.data?.json(); } catch {}
-  event.waitUntil(self.registration.showNotification(payload?.title || 'Vetella Workspace',{
-    body:payload?.body || 'You have a new workspace notification.',
-    tag:payload?.tag,
-    icon:'/assets/workspace-192.png',
-    badge:'/assets/workspace-192.png',
-    data:{ link:pushDestination(payload?.link) }
-  }));
+  event.waitUntil((async()=>{
+    await self.registration.showNotification(payload?.title || 'Vetella Workspace',{
+      body:payload?.body || 'You have a new workspace notification.',
+      tag:payload?.tag,
+      icon:'/assets/workspace-192.png',
+      badge:'/assets/workspace-badge.png',
+      data:{ link:pushDestination(payload?.link, payload?.notice) }
+    });
+    await updateBadge().catch(()=>{});
+  })());
 });
 
 self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
+    await updateBadge().catch(()=>{});
     const link = pushDestination(event.notification.data?.link);
     const windows = await self.clients.matchAll({type:'window',includeUncontrolled:true});
     const open = windows.find(client=>client.url===link);
@@ -47,5 +63,20 @@ self.addEventListener('notificationclick',event=>{
       if (navigated) return navigated.focus();
     }
     return self.clients.openWindow(link);
+  })());
+});
+
+self.addEventListener('notificationclose',event=>event.waitUntil(updateBadge().catch(()=>{})));
+
+// Browsers occasionally replace a subscription. Subscribe again with the same server key, then let any
+// open workspace page save it; otherwise the workspace saves it the next time it opens.
+self.addEventListener('pushsubscriptionchange',event=>{
+  event.waitUntil((async()=>{
+    const key = event.oldSubscription?.options?.applicationServerKey;
+    if (!event.newSubscription && key) {
+      await self.registration.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:key }).catch(()=>null);
+    }
+    for (const client of await self.clients.matchAll({type:'window',includeUncontrolled:true}))
+      client.postMessage({ type:'vetella-push-changed' });
   })());
 });

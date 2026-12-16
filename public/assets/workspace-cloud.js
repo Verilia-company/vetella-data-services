@@ -1,4 +1,4 @@
-import {releaseBrowserPush} from './workspace-push.js';
+import {releaseBrowserPush,showAppBadge} from './workspace-push.js';
 import {clearGoogle} from './google-session.js';
 import {forgetSessionDrafts} from "./tab-drafts.js";
 import {auth} from './studio-cloud.js';
@@ -40,7 +40,7 @@ export async function workspaceSnapshot(session,options={}){
   session ??= await auth.getSession();
   return signedInSnapshot(auth,session,current=>api('snapshot',options,current));
 }
-export async function refreshWorkspace(session,options){const view=await workspaceSnapshot(session,options);hydrate(view);return view;}
+export async function refreshWorkspace(session,options){const view=await workspaceSnapshot(session,options);hydrate(view);if(view?.user)showAppBadge(view.data?.notificationUnread??0);return view;}
 export async function change(action,input={}){const result=await api(action,input);await refreshWorkspace();return result;}
 export async function signIn(callbackURL){
   const r=await auth.signIn.social({provider:'google',callbackURL,disableRedirect:true});

@@ -42,38 +42,89 @@ function workspaceLink(value) {
     : '/workspace/notifications';
 }
 
-export async function deliverPush({ id, subscription, title, link, test = false }, { vapid, send = webPush.sendNotification.bind(webPush) }) {
+// How long a push service keeps an undelivered notice, and how urgently it wakes the phone.
+const urgent = new Set(['purchases', 'orders', 'earnings', 'tasks', 'reviews', 'assessments', 'submissions']);
+export function pushPriority({ id = '', tab = '' } = {}) {
+  if (String(id).startsWith('discussion:')) return { TTL: 6 * 3600, urgency: 'normal' };
+  return urgent.has(tab) ? { TTL: 24 * 3600, urgency: 'high' } : { TTL: 12 * 3600, urgency: 'normal' };
+}
+
+const retryable = error => !error.statusCode || error.statusCode === 429 || error.statusCode >= 500;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function deliverPush({ id, subscription, title, detail, link, tab, count = 1, test = false },
+  { vapid, send = webPush.sendNotification.bind(webPush), pause = wait }) {
   const endpoint = pushEndpoint(subscription?.endpoint);
   const keys = subscriptionKeys(subscription?.keys);
   if (!endpoint || !keys) return 'expired';
   const topic = createHash('sha256').update(id).digest('base64url').slice(0, 32);
+  const more = count > 1 ? (count === 2 ? 'And 1 more update.' : 'And ' + (count - 1) + ' more updates.') : '';
+  const text = typeof detail === 'string' && detail.trim() ? detail.trim().slice(0, 140) : 'Open Vetella Workspace to view the update.';
   const payload = JSON.stringify({
     title: test ? 'Vetella test notification' : (title || 'Vetella Workspace').slice(0, 100),
-    body: test ? 'Browser notifications are working on this device.' : 'Open Vetella Workspace to view the update.',
-    link: workspaceLink(link),
+    body: test ? 'Browser notifications are working on this device.' : count > 1 ? text + '\n' + more : text,
+    link: count > 1 ? '/workspace/notifications' : workspaceLink(link),
+    notice: count > 1 || test ? undefined : String(id).slice(0, 120),
     tag: 'vetella-push-' + topic
   });
-  try {
-    await send({ endpoint, keys }, payload, { vapidDetails: vapid, TTL: 3600, timeout: 3500, topic });
-    return 'sent';
-  } catch (error) {
-    if (error.statusCode === 404 || error.statusCode === 410) return 'expired';
-    console.warn('Browser push delivery failed', Number(error.statusCode) || 'network');
-    return 'failed';
+  const { TTL, urgency } = test ? { TTL: 600, urgency: 'high' } : pushPriority({ id, tab });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await send({ endpoint, keys }, payload, { vapidDetails: vapid, TTL, urgency, timeout: 3500, topic });
+      return 'sent';
+    } catch (error) {
+      if (error.statusCode === 404 || error.statusCode === 410) return 'expired';
+      if (attempt === 0 && retryable(error)) {
+        const after = Number(error.headers?.['retry-after']);
+        await pause(Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 2000) : 1000);
+        continue;
+      }
+      console.warn('Browser push delivery failed', Number(error.statusCode) || 'network');
+      return 'failed';
+    }
   }
 }
+
+// Several notices for the same device become one notification, so a single action never buzzes a phone twice.
+export function groupTargets(targets) {
+  const devices = new Map();
+  for (const target of targets) {
+    const group = devices.get(target.deviceId);
+    if (!group) devices.set(target.deviceId, { ...target, count: 1, ids: [target.id] });
+    else {
+      group.count++;
+      group.ids.push(target.id);
+      if (pushPriority(target).urgency === 'high') group.tab = urgent.has(group.tab) ? group.tab : target.tab;
+    }
+  }
+  return [...devices.values()].map(group => group.count > 1 ? { ...group, id: group.ids.sort().join('|') } : group);
+}
+
+// Delivers to every device, then records the outcome and removes expired devices in one call.
+export async function deliverAll(targets, { vapid, report, send, pause }) {
+  const outcome = { sent: 0, failed: 0, retired: [] };
+  const groups = groupTargets(targets);
+  for (let index = 0; index < groups.length; index += 16) {
+    await Promise.allSettled(groups.slice(index, index + 16).map(async target => {
+      const result = await deliverPush(target, { vapid, send, pause });
+      if (result === 'expired') outcome.retired.push(target.deviceId);
+      else outcome[result]++;
+    }));
+  }
+  if (groups.length) await report({ retired: outcome.retired, sent: outcome.sent, failed: outcome.failed });
+  return outcome;
+}
+
+const reporter = (database, token) => ({ retired, sent, failed }) =>
+  database('workspace_push_report', token, { retired_ids: retired, sent_count: sent, failed_count: failed, opened_count: 0 });
 
 export function queuePush(waitUntil, database, token, ids) {
   const vapid = pushConfig();
   if (!vapid || !ids.length) return;
   waitUntil((async () => {
     const targets = await database('workspace_push_targets', token, { notice_ids: ids });
-    for (let index = 0; index < targets.length; index += 16) {
-      await Promise.allSettled(targets.slice(index, index + 16).map(async target => {
-        if (await deliverPush(target, { vapid }) === 'expired') {
-          await database('workspace_push_retire', token, { device_id: target.deviceId });
-        }
-      }));
-    }
+    await deliverAll(targets, { vapid, report: reporter(database, token) });
   })().catch(() => console.warn('Workspace browser push could not be queued.')));
 }
+
+export function pushReporter(database, token) { return reporter(database, token); }
