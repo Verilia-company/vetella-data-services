@@ -46,21 +46,34 @@ export async function payment(state,action,input){
     return {status:'pending',reservation:externalId,send:()=>request(base+'collect',{method:'POST',headers,body})};
   }
   if(action!=='payment-check'||!attempt)return {status:'idle'};
+  return {status:await settleAttempt(row)};
+}
+
+// Asks ioTec for the result of the order's current prompt. Used by checkout and by payment follow-up.
+export async function settleAttempt(row){
+  const attempt=row.iotecAttempt;
   const txn=await request(base+'external-id/'+encodeURIComponent(attempt),{headers:await token()});
   if(!txn.id||typeof txn.id!=='string'||txn.externalId!==attempt||txn.walletId!==process.env.IOTEC_WALLET_ID||
      txn.category!=='MobileMoney'||txn.currency!=='UGX'||txn.amount!==row.amount)
     throw Error('Payment details could not be verified. Contact Vetella before paying again.');
   if(['Failed','Cancelled','Rejected'].includes(txn.status)){
     delete row.iotecAttempt;
-    return {status:'failed'};
+    row.lastFailure={date:new Date().toISOString(),reason:failureReason(txn)};
+    return 'failed';
   }
-  if(txn.status!=='Success')return {status:'pending'};
+  if(txn.status!=='Success')return 'pending';
   row.paymentReference=txn.id;
   row.status='paid';
   row.updated=new Date().toISOString();
   row.reviewedBy='ioTec';
+  delete row.lastFailure;
   onOrder(row);
-  return {status:'paid'};
+  return 'paid';
+}
+// A short, plain reason from the provider, or the transaction status when none is given.
+function failureReason(txn){
+  const text=typeof txn.statusMessage==='string'?txn.statusMessage.replace(/[\u0000-\u001f<>]/g,' ').replace(/\s+/g,' ').trim():'';
+  return (text||txn.status).slice(0,120);
 }
 
 export async function verifyIoTec(){

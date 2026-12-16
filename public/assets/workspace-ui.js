@@ -10,7 +10,7 @@ export const field=(name,label,value='',extra='')=>'<label>'+esc(label)+'<input 
 export const area=(name,label,value='',max=4000)=>'<label>'+esc(label)+'<textarea name="'+name+'" rows="4" maxlength="'+max+'" required>'+esc(value??'')+'</textarea></label>';
 export const select=(name,label,choices,current='')=>'<label>'+esc(label)+'<select name="'+name+'">'+choices.map(([v,l])=>option(v,l,current)).join('')+'</select></label>';
 export const empty=(title,text,cta='')=>'<div class="work-empty"><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p>'+cta+'</div>';
-export const status=value=>'<span class="state-tag" data-tone="'+(['Approved','Published','Paid','Active','Completed','Awarded'].includes(value)?'good':['Revision requested','Paused','Due','Fresh task required'].includes(value)?'attention':'neutral')+'">'+esc(value)+'</span>';
+export const status=value=>'<span class="state-tag" data-tone="'+(['Approved','Published','Paid','Active','Completed','Awarded'].includes(value)?'good':['Revision requested','Paused','Due','Fresh task required','Call learner'].includes(value)?'attention':'neutral')+'">'+esc(value)+'</span>';
 const dateFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'});
 export function dateLabel(value){const date=new Date(value);return value && Number.isFinite(date.getTime())?dateFormat.format(date):'';}
 export const metric=(label,value,target)=>'<a class="work-metric" href="'+tabPath(target)+'"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></a>';

@@ -1,4 +1,5 @@
 import {coursePath,esc} from '../public/assets/course-view.mjs';
+import {closesAt} from '../public/assets/payment-followup.js';
 
 const origin='https://vetelladata.com';
 const formatDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Kampala',dateStyle:'medium',timeStyle:'short'});
@@ -9,26 +10,36 @@ const labels={
   'course-refund':['Vetella recorded your course refund','View purchases'],
   'learning-reward':['You earned Vetella learning points','View points'],
   certificate:['Your Vetella Academy certificate is ready','View certificate'],
-  'course-access':['Your Vetella course is ready','Start learning']
+  'course-access':['Your Vetella course is ready','Start learning'],
+  'payment-reminder':['','Finish payment'],
+  'order-expired':['Your Vetella course order was closed','View course']
 };
 
 export function academyMessage(notice,changes){
   const kind=notice.recordKind;
   if(!Object.hasOwn(labels,kind))return;
   if(kind==='learning-reward' && notice.title!=='Learning points earned')return;
-  const [subject,cta]=labels[kind];
+  const [label,cta]=labels[kind],subject=label||notice.title;
   const [,,,row]=changes.find(([type,id])=>id===notice.recordId &&
     type===(kind==='certificate'?'certificate':kind==='learning-reward'?'learningReward':'order'))??[];
   if(!row)return;
   let href=new URL(notice.link,origin).href;
   const lines=[row.title||'Vetella Academy'];
-  if(kind==='receipt'||kind==='course-access'||kind==='payment-failed'){
+  if(['receipt','course-access','payment-failed','payment-reminder','order-expired'].includes(kind)){
     const course=new URL(coursePath(row.course),origin);
     if(course.origin===origin && course.pathname.startsWith('/academy/'))href=course.href;
   }
   if(kind==='certificate')lines.push('Congratulations on completing your course. Your certificate is ready to download and share.',row.id);
   else if(kind==='learning-reward')lines.push('Your referral earned you '+row.points+(row.points===1?' point.':' points.')+' Use your points towards another course.');
   else if(kind==='course-access')lines.push('You now have access to this course. No cash payment was needed.');
+  else if(kind==='payment-reminder'){
+    lines.push('Your order of UGX '+Number(row.amount).toLocaleString('en')+' is reserved. Finish paying with Mobile Money to start learning.');
+    if(row.lastFailure?.reason)lines.push('Your last attempt did not go through: '+row.lastFailure.reason+'.');
+    if(row.followUp?.final)lines.push('This order closes on '+formatDate.format(new Date(closesAt(row)))+' EAT. After that you can order again from the Academy.');
+    lines.push('If you were debited but the course is still locked, contact us before paying again.','Order · '+row.id.slice(0,8).toUpperCase());
+  }
+  else if(kind==='order-expired')lines.push('We closed this order because no payment was received. You can order the course again at any time.',
+    'If you were debited, contact us and we will sort it out.','Order · '+row.id.slice(0,8).toUpperCase());
   else{
     const amount='UGX '+Number(row.amount).toLocaleString('en');
     if(kind==='payment-failed')lines.push('Payment of '+amount+' was unsuccessful. If you were debited, contact us before trying again.');

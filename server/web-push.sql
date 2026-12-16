@@ -62,11 +62,10 @@ begin
   raise invalid_parameter_value;
 end $$;
 
-create or replace function public.workspace_push_targets(service_key text, notice_ids text[])
+-- Devices that should receive these notices. Callers check access first.
+create or replace function workspace_private.push_targets(notice_ids text[])
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
-  perform workspace_private.authorize(service_key);
-  if workspace_private.identity() is null then raise insufficient_privilege; end if;
   if coalesce(cardinality(notice_ids),0)>500 then raise invalid_parameter_value; end if;
   return coalesce((
     select jsonb_agg(jsonb_build_object('id',n.id,'deviceId',d.id,
@@ -87,6 +86,15 @@ begin
       or prefs.body->>'workspace'='contributor' or n.body->>'tab'='profile'
     end)
   ),'[]'::jsonb);
+end $$;
+revoke all on function workspace_private.push_targets(text[]) from public,anonymous,authenticated;
+
+create or replace function public.workspace_push_targets(service_key text, notice_ids text[])
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+  perform workspace_private.authorize(service_key);
+  if workspace_private.identity() is null then raise insufficient_privilege; end if;
+  return workspace_private.push_targets(notice_ids);
 end $$;
 
 create or replace function public.workspace_push_retire(service_key text, device_id uuid)

@@ -2,7 +2,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {getSession,readLocal} from '../public/assets/contributor-state.js';
 import {courses,orders,replaceableOrder} from '../public/assets/commerce.js';
 import {
-  sponsorTest,sponsorArms,sponsorFloor,sponsorable,choiceAmounts,halfAmount,
+  sponsorTest,sponsorArms,sponsorFloor,closed,sponsorable,choiceAmounts,halfAmount,
   latestSponsorship,sponsorshipState,offerWindow
 } from '../public/assets/sponsorship.js';
 
@@ -70,8 +70,8 @@ function summarize(rows,now){
     const cash=paid.filter(o=>o.amount>0);
     const accepted=group.filter(r=>r.amount);
     return {requests:group.length,accepted:accepted.length,
-      expired:group.filter(r=>!own.some(o=>o.sponsorship===r.id&&o.status!=='cancelled') && Date.parse(r.expires)<=now).length,
-      orders:own.filter(o=>o.status!=='cancelled').length,buyers:cash.length,pending:own.filter(o=>o.status==='pending').length,
+      expired:group.filter(r=>!own.some(o=>o.sponsorship===r.id&&!closed.includes(o.status)) && Date.parse(r.expires)<=now).length,
+      orders:own.filter(o=>!closed.includes(o.status)).length,buyers:cash.length,pending:own.filter(o=>o.status==='pending').length,
       refunds:own.filter(o=>o.status==='refunded').length,revenue:cash.reduce((sum,o)=>sum+o.amount,0),
       chosen:accepted.length?Math.round(accepted.reduce((sum,r)=>sum+r.amount,0)/accepted.length):0,
       completions:paid.filter(o=>certificates.some(c=>c.email===o.email&&c.course===o.course)).length};

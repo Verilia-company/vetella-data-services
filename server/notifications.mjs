@@ -92,7 +92,7 @@ export function recordNotifications(state,updates,before,action) {
       const detail=title+' · '+amount;
       if(row.status==='pending' && !old)add('','orders','Course order awaiting payment',title,id,true,'order',id);
       if(row.status==='pending' && old?.iotecAttempt && !row.iotecAttempt &&
-         ['payment-start','payment-check'].includes(action))
+         ['payment-start','payment-check','payment-followup'].includes(action))
         add(row.email,'purchases','Mobile Money payment failed',detail,id,false,'payment-failed',id);
       if(row.status==='paid' && old?.status!=='paid'){
         if(row.amount>0){
@@ -164,7 +164,8 @@ function requiresAttention(item,data,user) {
   case 'taskUpdate':return data.taskUpdates.some(row=>row.id===id && row.status==='Blocked');
   case 'submission':return data['vetella-task-submissions'].some(row=>row.id===id && row.status==='Submitted');
   case 'submission-revision':return data['vetella-task-submissions'].some(row=>row.id===id && row.status==='Revision requested');
-  case 'order':return data['vetella-course-orders'].some(row=>row.id===id && row.status==='pending');
+  case 'order':case 'payment-reminder':case 'payment-call':
+    return data['vetella-course-orders'].some(row=>row.id===id && row.status==='pending');
   case 'project':return data['vetella-projects-v1'].some(row=>row.id===id && row.revision===item.recordVersion && row.status!=='Completed');
   case 'assessment':return data['vetella-competency-reviews-v1'].some(row=>row.id===id && row.status===item.recordVersion);
   default:return true;

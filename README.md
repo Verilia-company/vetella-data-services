@@ -16,7 +16,7 @@ Open http://localhost:3000/workspace. Full sign-in and workspace actions use the
 
 ## Database setup
 
-For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` then `server/workspace-community.sql` and `server/workspace-chats.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators. Apply `server/web-push.sql` after `server/studio-access.sql` to add the browser notification devices table and its functions (see Browser notifications).
+For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` then `server/workspace-community.sql` and `server/workspace-chats.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators. Apply `server/web-push.sql` after `server/studio-access.sql` to add the browser notification devices table and its functions (see Browser notifications). Then apply `server/sale-recipients.sql` and `server/payment-followup.sql`, in that order (see Unfinished payments).
 
 For a new database, use the database owner connection to insert the verified Google email of the first administrator into `studio_private.admins` with `accepted=true`. Store the email in lowercase. Subsequent administrators can be invited through Workspace → Users.
 
@@ -41,6 +41,21 @@ Contributors assigned more than UGX 10,000 can choose "Request sponsorship" at c
 - 50% sponsorship: redeem half the assigned price.
 
 Each offer lasts 24 hours and is valid once per course every 30 days. No sponsored price is below UGX 5,000. An order placed before the offer expires keeps the sponsored amount, even if payment is confirmed later. A sponsored price can't be combined with a discount code. Orders record the assigned price in `price` and the sponsored price in `sponsoredPrice`. Workspace → Price tests shows requests by assigned price and results by option, including revenue per request and course completions. The rules are in `public/assets/sponsorship.js` and `server/sponsorship.mjs`. Sponsorship records use the existing workspace records table, so no database migration is needed.
+
+## Unfinished payments
+
+A course order stays pending until Mobile Money confirms it. The server follows up on pending orders without anyone opening the checkout page:
+
+1. It asks ioTec for the result of any prompt that was sent. A paid prompt unlocks the course and sends the receipt. A failed prompt records the provider's reason and tells the learner.
+2. It reminds the learner 1 hour, 24 hours and 3 days after the order was placed, in the workspace inbox, by email and by browser notification. The third reminder gives the closing time. No reminder is sent while a prompt is still waiting for an answer, or to a paused account. An order older than one stage gets only the latest due reminder.
+3. At the second reminder, orders of UGX 30,000 or more raise a "Call learner about unfinished payment" notice for administrators.
+4. The order closes 4 days after it was placed, and never less than 24 hours after the final reminder. A closed order has the status `expired` and shows as "Closed unpaid". It releases reserved learning points, cancels a pending referral and ends a sponsored price. The learner can order again.
+
+Reminders never include discounts, so they don't affect the price or sponsorship tests. Workspace → Orders shows each unfinished order's stage, such as "Prompt sent, no answer yet" or "Last attempt failed: …", and flags orders that need a call. The rules are in `public/assets/payment-followup.js` and `server/payment-followup.mjs`.
+
+Runs start in two ways. In production, a workspace request starts a run in the background, at most every 5 minutes per server. A daily Vercel scheduled job calls `/api/payment-followup` at 05:17 UTC (08:17 in Kampala) to cover quiet periods. The database allows one run every 10 minutes across all servers. If `CRON_SECRET` is set in Vercel, the scheduled call can start a run after 1 minute and returns its counts. Other callers get only `{ok:true}`.
+
+Runs have no signed-in user, so they use the functions in `server/payment-followup.sql`. These run as the Data API's anonymous role and require the workspace service key. They can read only pending orders, paused accounts and the referral records attached to pending orders. They can change only pending orders and those referral records, and add notices. They can't delete an order.
 
 ## Browser notifications
 

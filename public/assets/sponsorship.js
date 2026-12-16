@@ -22,10 +22,12 @@ export function latestSponsorship(rows,email,course){
 
 // none: may request · offered: waiting for the learner's choice · accepted: sponsored price applies
 // used: an order holds the sponsored price · expired: wait until retry before asking again
+// Orders that ended without payment free the sponsorship, like a cancellation.
+export const closed=['cancelled','expired'];
 export function sponsorshipState(record,{orders=[],now=Date.now()}={}){
   if(!record)return {status:'none'};
   const retry=Date.parse(record.created)+retryDays*day;
-  if(orders.some(o=>o.sponsorship===record.id && o.status!=='cancelled'))
+  if(orders.some(o=>o.sponsorship===record.id && !closed.includes(o.status)))
     return now<retry?{status:'used',record,retry}:{status:'none',record};
   const expires=Date.parse(record.expires);
   if(now<expires)return {status:record.amount?'accepted':'offered',record,expires};

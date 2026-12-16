@@ -10,6 +10,7 @@ import {courses,orders,money,suspended,owns} from './commerce.js';
 import {coursePath} from './course-view.mjs';
 import {learningPath,alignedProgress} from './course-progress.js';
 import {offer} from './course-offer.js';
+import {followUpStage,needsCall,closesAt} from './payment-followup.js';
 import {shareButton} from './share-link.js';
 import {readLocal,progressKey} from './contributor-state.js';
 import {revisions} from './curriculum.js';
@@ -21,16 +22,19 @@ export function receipts(rows,admin=false) {
   const catalog=courses(true);
   return listing(rows.map(o=>{
     const title=o.title??catalog.find(c=>c.id===o.course)?.title??'Course';
-    const state=o.status==='cancelled'?'Cancelled':o.status==='paid'?'Paid':o.status==='pending'?'Awaiting payment':'Refunded';
+    const state=o.status==='cancelled'?'Cancelled':o.status==='expired'?'Closed unpaid':o.status==='paid'?'Paid':o.status==='pending'?'Awaiting payment':'Refunded';
     const ref=o.id.slice(0,8).toUpperCase();
     return {id:o.id,search:[title,o.email,o.id,o.code].join(' '),state,html:'<div class="row-top"><div><p class="row-meta">Receipt '+esc(ref)+' · '+dateLabel(o.date)+'</p><h3>'+esc(title)+'</h3></div>'+status(state)+'</div>'+
       '<p>'+money(o.amount)+(o.points?' · '+o.points+' points':'')+(o.saving?' · Saved '+money(o.saving)+' with '+esc(o.code):'')+'</p>'+
+      (!admin&&o.status==='pending'&&o.followUp?.final?'<p>This order closes on '+dateLabel(new Date(closesAt(o)).toISOString())+'. You can order again after that.</p>':'')+
+      (!admin&&o.status==='expired'?'<p>Closed because no payment was received.</p>'+link(coursePath(o.course),'Order again'):'')+
       (!admin&&o.status==='pending'?link(coursePath(o.course),o.iotecAttempt?'Check payment':'Continue checkout'):'')+
       (!admin&&o.status==='pending'&&!o.iotecAttempt&&o.points?'<details><summary>Release reserved points</summary><form data-form="cancel-order">'+hidden('id',o.id)+'<p>Only cancel if you have not sent money. This releases '+o.points+' points.</p>'+submit('Cancel unpaid order')+'</form></details>':'')+
       (admin?'<p>'+esc(o.email)+'</p>':'')+
+      (admin&&(o.status==='pending'||o.status==='expired')?'<p class="row-meta">'+(needsCall(o)?status('Call learner')+' ':'')+esc(followUpStage(o))+'</p>':'')+
       (admin && o.status==='pending' && o.iotecAttempt?'<p>ioTec collection pending · '+esc(o.iotecAttempt)+'</p>':admin && o.status==='pending'?'<form data-form="confirm-payment">'+hidden('id',o.id)+field('reference','Payment reference','','required minlength="2" maxlength="160"')+submit('Confirm received payment')+'</form>':admin && o.status==='paid'?'<details><summary>Refund order</summary><form data-form="refund">'+hidden('id',o.id)+'<p>Record a completed refund of '+money(o.amount)+' and revoke this purchase.</p>'+submit('Record refund')+'</form></details>':
       !admin && o.status==='paid'?link(coursePath(o.course),'Open course'):'')};
-  }),{title:'orders',filters:['Awaiting payment','Paid','Refunded','Cancelled'],placeholder:'Course, email or receipt',emptyTitle:'No purchases yet',emptyText:'Orders appear here with the price paid and a receipt reference.',cta:admin?'':link('/academy','Explore courses')});
+  }),{title:'orders',filters:['Awaiting payment','Paid','Refunded','Cancelled','Closed unpaid'],placeholder:'Course, email or receipt',emptyTitle:'No purchases yet',emptyText:'Orders appear here with the price paid and a receipt reference.',cta:admin?'':link('/academy','Explore courses')});
 }
 export function reviewCards(rows,admin=false) {
   return listing(rows.map(s=>{

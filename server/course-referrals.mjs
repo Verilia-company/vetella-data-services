@@ -24,7 +24,7 @@ function attach(course,token,order){
   const email=getSession().email;
   if(!token)return;
   if(invites().some(i=>i.email===email && i.course===course.id) ||
-     orders().some(o=>o.email===email && o.course===course.id && o.status!=='cancelled') ||
+     orders().some(o=>o.email===email && o.course===course.id && !['cancelled','expired'].includes(o.status)) ||
      readLocal(progressKey(),{})[course.id] ||
      readLocal('courseCertificates',[]).some(c=>c.email===email && c.course===course.id))
     throw Error('You already started this course. Continue without a referral.');
@@ -63,7 +63,7 @@ export function onOrder(row){
   const invite=invites().find(i=>i.order===row.id);
   if(!invite)return;
   publish(invite,row.status==='refunded'?'Reversed':row.status==='paid'?'Earned':'Cancelled');
-  if(row.status==='cancelled')invites().splice(invites().indexOf(invite),1);
+  if(row.status==='cancelled'||row.status==='expired')invites().splice(invites().indexOf(invite),1);
 }
 export function cancelOrder(id){
   const row=orders().find(o=>o.id===id && o.email===getSession().email && o.status==='pending');

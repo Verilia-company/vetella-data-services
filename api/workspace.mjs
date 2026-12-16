@@ -12,26 +12,17 @@ import {markNotifications,notificationInbox,recordNotifications} from '../server
 import {createHmac} from 'node:crypto';
 import {stateFor as loadState,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
+import {database,endpoint} from '../server/workspace-db.mjs';
+import {scheduleFollowUp} from '../server/payment-followup-run.mjs';
 const stateFor=load=>loadState(load,true);
 const development=process.env.WORKSPACE_ENV==='development';
-const branch=development?'ep-little-rain-bh47xjwo':'ep-damp-morning-bh9j0g3u';
-const endpoint='https://'+branch+'.apirest.c-10.eu-central-1.aws.neon.tech/neondb/rest/v1/rpc/';
-async function database(name,token,params){
- const response=await fetch(endpoint+name,{method:'POST',headers:{Authorization:token,'Content-Type':'application/json'},body:JSON.stringify({...params,service_key:process.env.WORKSPACE_SERVICE_KEY}),signal:AbortSignal.timeout(15000)});
- const body=await response.json();
- if(!response.ok){const conflict=body.code==='40001',rate=body.message?.startsWith('Too many enquiries');
- const discussionAccess=['workspace_chats','workspace_discussion','workspace_media'].includes(name) && body.message==='Discussion access required';
- const discussionInput=name==='workspace_media' && body.code==='P0001';
- const error=Error(discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
- if(typeof body.code==='string' && /^[A-Z0-9]{5,9}$/.test(body.code))error.dbCode=body.code;
- error.status=discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
- return body;
-}
 export default async function handler(req,res){
   if(process.env.VERCEL_ENV==="preview")return res.status(403).json({error:"Design preview only."});
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Authorization');
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'POST required.'});}
  if(!process.env.WORKSPACE_SERVICE_KEY)return res.status(503).json({error:'Workspace service is unavailable.'});
+ // Unfinished payments are followed up in the background, throttled across all servers.
+ if(process.env.VERCEL==='1' && process.env.VERCEL_ENV==='production')scheduleFollowUp(waitUntil);
  const token=req.headers.authorization;
  if(typeof token!=='string'||!/^Bearer [A-Za-z0-9_.-]{16,12000}$/.test(token))return res.status(401).json({error:'A valid session is required.'});
  try{

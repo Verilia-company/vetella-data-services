@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/payment-followup",
+      "schedule": "17 5 * * *"
+    }
+  ],
   "trailingSlash": false,
   "cleanUrls": true,
   "headers": [
@@ -127,6 +133,9 @@
   "functions": {
     "api/workspace.mjs": {
       "includeFiles": "server/courses*.json",
+      "maxDuration": 30
+    },
+    "api/payment-followup.mjs": {
       "maxDuration": 30
     }
   },
