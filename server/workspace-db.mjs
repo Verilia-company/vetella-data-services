@@ -1,10 +1,26 @@
 const development=process.env.WORKSPACE_ENV==='development';
 const branch=development?'ep-little-rain-bh47xjwo':'ep-damp-morning-bh9j0g3u';
 export const endpoint='https://'+branch+'.apirest.c-10.eu-central-1.aws.neon.tech/neondb/rest/v1/rpc/';
+const anonymousTokenUrl='https://'+branch+'.neonauth.c-10.eu-central-1.aws.neon.tech/neondb/auth/token/anonymous';
+let anonymous=null;
+// The Data API refuses requests without a JWT, so server jobs use Neon Auth's anonymous token (role "anonymous"),
+// reused until a minute before it expires.
+export async function anonymousToken(now=Date.now()){
+ if(anonymous && anonymous.expires-60e3>now)return anonymous.header;
+ const response=await fetch(anonymousTokenUrl,{signal:AbortSignal.timeout(10000)});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok || typeof body.token!=='string')throw Object.assign(Error('Workspace service unavailable.'),{status:503});
+ const expires=Number(body.expires_at)*1000;
+ anonymous={header:'Bearer '+body.token,expires:Number.isFinite(expires)?expires:now+300e3};
+ return anonymous.header;
+}
+export const forgetAnonymousToken=()=>{anonymous=null;};
 // token is the member's bearer token, or null for server jobs, which run as the Data API's anonymous role.
 export async function database(name,token,params){
- const response=await fetch(endpoint+name,{method:'POST',headers:{...(token?{Authorization:token}:{}),'Content-Type':'application/json'},body:JSON.stringify({...params,service_key:process.env.WORKSPACE_SERVICE_KEY}),signal:AbortSignal.timeout(15000)});
+ const authorization=token??await anonymousToken();
+ const response=await fetch(endpoint+name,{method:'POST',headers:{Authorization:authorization,'Content-Type':'application/json'},body:JSON.stringify({...params,service_key:process.env.WORKSPACE_SERVICE_KEY}),signal:AbortSignal.timeout(15000)});
  const body=await response.json();
+ if(!response.ok && !token && response.status===401)forgetAnonymousToken();
  if(!response.ok){const conflict=body.code==='40001',rate=body.message?.startsWith('Too many enquiries');
  const discussionAccess=['workspace_chats','workspace_discussion','workspace_media'].includes(name) && body.message==='Discussion access required';
  // These functions raise P0001 with a message written for the person using the workspace.

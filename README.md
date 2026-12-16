@@ -55,7 +55,7 @@ Reminders never include discounts, so they don't affect the price or sponsorship
 
 Runs start in two ways. In production, a workspace request starts a run in the background, at most every 5 minutes per server. A daily Vercel scheduled job calls `/api/payment-followup` at 05:17 UTC (08:17 in Kampala) to cover quiet periods. The database allows one run every 10 minutes across all servers. If `CRON_SECRET` is set in Vercel, the scheduled call can start a run after 1 minute and returns its counts. Other callers get only `{ok:true}`.
 
-Runs have no signed-in user, so they use the functions in `server/payment-followup.sql`. These run as the Data API's anonymous role and require the workspace service key. They can read only pending orders, paused accounts and the referral records attached to pending orders. They can change only pending orders and those referral records, and add notices. They can't delete an order.
+Runs have no signed-in user, so they use the functions in `server/payment-followup.sql`. These run as the Data API's anonymous role, using an anonymous token from Neon Auth because the Data API refuses requests without one, and require the workspace service key. They can read only pending orders, paused accounts and the referral records attached to pending orders. They can change only pending orders and those referral records, and add notices. They can't delete an order.
 
 ## Account deletion
 

@@ -143,3 +143,22 @@ test('runs are throttled, paused learners get nothing, and a conflicting save is
   assert.equal(retried.fake.commits().length,2);
   assert.equal(retried.result.reminded,1);
 });
+
+test('server jobs call the Data API with a reused anonymous Neon Auth token',async t=>{
+ const {database,forgetAnonymousToken}=await import('../server/workspace-db.mjs');
+ forgetAnonymousToken();
+ process.env.WORKSPACE_SERVICE_KEY='test';
+ let issued=0,refuse=false;
+ const calls=t.mock.method(globalThis,'fetch',async(url,options={})=>{
+   if(String(url).endsWith('/auth/token/anonymous'))return Response.json({token:'anon-'+(++issued),expires_at:Math.floor(Date.now()/1000)+3600});
+   if(refuse){refuse=false;return Response.json({code:'PGRST301',message:'expired'},{status:401});}
+   return Response.json({ok:options.headers.Authorization});
+ });
+ assert.deepEqual(await database('workspace_followup_load',null,{min_interval:600}),{ok:'Bearer anon-1'});
+ assert.deepEqual(await database('workspace_followup_push',null,{notice_ids:[]}),{ok:'Bearer anon-1'});
+ assert.deepEqual(await database('workspace_load','Bearer member',{}),{ok:'Bearer member'});
+ refuse=true;
+ await assert.rejects(database('workspace_followup_load',null,{min_interval:600}));
+ assert.deepEqual(await database('workspace_followup_load',null,{min_interval:600}),{ok:'Bearer anon-2'});
+ assert.equal(calls.mock.calls.filter(c=>String(c.arguments[0]).endsWith('/token/anonymous')).length,2);
+});
