@@ -224,7 +224,7 @@ function onboardMember(u,i){
    member.agreements={version:policyVersion,acceptedAt:new Date().toISOString(),items:agreements.map(([key])=>key)};
    people().push(member);
 }
-import {recordOffer,priceReport} from './price-test.mjs';
+import {recordOffer,recordExposure,placements,priceReport} from './price-test.mjs';
 import {requestSponsorship,acceptSponsorship} from './sponsorship.mjs';
 export function perform(state,a,i){
  if(a==='price-report'){role('admin');return priceReport();}
@@ -232,6 +232,13 @@ export function perform(state,a,i){
    role('contributor');
    if(typeof i.id!=='string'||!Number.isSafeInteger(i.price)||!recordOffer(i.id,i.price))throw Error('Offer unavailable.');
    return {ok:true};
+ }
+ if(a==='price-seen'){
+   role('contributor');
+   const ids=i.ids;
+   if(!Array.isArray(ids)||!ids.length||ids.length>50||!ids.every(id=>typeof id==='string'&&id.length<=200)||!placements.includes(i.placement))
+     throw Error('Invalid price view.');
+   return {recorded:recordExposure([...new Set(ids)],i.placement)};
  }
  const u=state.user;
  if(a==='studio-read'){

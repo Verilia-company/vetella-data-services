@@ -67,8 +67,13 @@ test('name option: any whole amount from the floor up to below the assigned pric
   let s=above('name');
   const list=offer(s).price;
   call(s,'sponsorship-request',{id});
-  for(const amount of [sponsorFloor-1,list,list+1,6000.5,'6000'])
+  for(const amount of [6000.5,'6000',0,-5000])
     assert.throws(()=>call(s,'sponsorship-accept',{id,amount}),/whole amount/);
+  for(const amount of [list,list+1])
+    assert.throws(()=>call(s,'sponsorship-accept',{id,amount}),/below your price/);
+  for(const amount of [1,sponsorFloor-1])
+    assert.throws(()=>call(s,'sponsorship-accept',{id,amount}),err=>/too low/.test(err.message)&&!/5,000|5000/.test(err.message),
+      'a low amount is refused without revealing the floor');
   call(s,'sponsorship-accept',{id,amount:sponsorFloor});
   call(s,'sponsorship-accept',{id,amount:6200});
   s=reopen(s);

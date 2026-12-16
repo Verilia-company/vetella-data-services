@@ -58,7 +58,7 @@ function courseManagement(learner=null) {
     const counts=[['videos',c.videos],['playlists',c.playlists],['readings',c.readings],['assessments',c.assessments?.length??1],['questions',c.questions]];
     const search=c.title+' '+c.category;
     const heading='<div class="course-heading"><span data-art="'+esc(c.id)+'"></span><div><div class="course-byline"><span>'+esc(c.category)+'</span>'+status(state)+'</div><h3>'+esc(c.title)+'</h3></div></div>'+
-      '<div class="course-info"><span>'+(owned?'Purchased':!learner&&c.testRange?c.testRange:c.legacyAccess?'Enrolled':c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>'+(learner?c.minutes+' min':'Position '+c.position)+'</span></div>';
+      '<div class="course-info"><span'+(learner&&!owned&&c.experiment?' data-price-course="'+esc(c.id)+'"':'')+'>'+(owned?'Purchased':!learner&&c.testRange?c.testRange:c.legacyAccess?'Enrolled':c.price?money(c.price):'Free')+'</span><span>'+c.lessons+' lessons</span><span>'+(learner?c.minutes+' min':'Position '+c.position)+'</span></div>';
     const resources='<div class="course-resources">'+counts.filter(([key,count])=>key!=='playlists'||count).map(([key,count])=>'<span data-resource="'+key+'">'+(count??0)+'</span>').join('')+'</div>';
     if(learner){
       const label=!unlocked?(pending.has(c.id)?'Continue checkout':'Enrol now'):path.done===path.max?'View completion':path.done?'Continue learning':'Start course';

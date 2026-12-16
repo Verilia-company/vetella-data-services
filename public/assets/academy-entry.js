@@ -9,7 +9,8 @@ import {enableSharing,shareButton} from './share-link.js';
 import {authPath,currentPage} from './auth-route.js';
 import {courses, owns, money, orders, suspended, belowMinimum, replaceableOrder} from './commerce.js';
 import {hydrate,getSession,readLocal} from './contributor-state.js';
-import {sponsorable,sponsorshipState,latestSponsorship,sponsorFloor} from './sponsorship.js';
+import {sponsorable,sponsorshipState,latestSponsorship} from './sponsorship.js';
+import {observePrices} from './price-exposure.js';
 import {catalogIndex,refreshEditions,revisions,metaFor} from './curriculum.js';
 import {coursePage,coursePath,esc} from './course-view.mjs';
 
@@ -122,8 +123,8 @@ function sponsorPanel() {
       r.options.map(n=>'<label><input type="radio" name="amount" value="'+n+'" required'+(r.amount===n?' checked':'')+'> '+money(n)+'</label>').join('')+
       '</fieldset><button>'+(r.amount?'Change amount':'Use this amount')+'</button></form>':
     r.arm==='name'?'<span>Enter what you can afford instead of '+money(list)+'.</span><form data-sponsor-accept><label>Amount in UGX'+
-      '<input type="number" name="amount" min="'+sponsorFloor+'" max="'+(list-1)+'" step="1" inputmode="numeric" required value="'+(r.amount??'')+'"></label>'+
-      '<small>From '+money(sponsorFloor)+' up to '+money(list-1)+'.</small><button>'+(r.amount?'Update amount':'Use this amount')+'</button></form>':
+      '<input type="number" name="amount" min="1" step="1" inputmode="numeric" required value="'+(r.amount??'')+'"></label>'+
+      '<button>'+(r.amount?'Update amount':'Use this amount')+'</button></form>':
     '<span>You qualify for a 50% sponsorship. Pay '+money(r.offer)+' instead of '+money(list)+'.</span>'+
       (r.amount?'<span>Sponsorship redeemed. Your price below is updated.</span>':
         '<form data-sponsor-accept><input type="hidden" name="amount" value="'+r.offer+'"><button>Redeem 50% sponsorship</button></form>');
@@ -302,6 +303,7 @@ function catalogueCards() {
     card.parentElement.append(card);
     const label=document.createElement('strong');
     label.className='academy-price';label.textContent=owns(user?.email,item.id)?'Purchased':item.unassigned||admin&&item.testRange?item.testRange:item.legacyAccess?'Enrolled':item.price?money(item.price):'Free';
+    if(item.experiment&&!owns(user?.email,item.id))label.dataset.priceCourse=item.id;
     link.before(label);
     const actions=document.createElement('div');
     actions.className='actions';
@@ -319,6 +321,7 @@ async function start() {
   if(!root) {
     catalogueCards();
     syncFilters(true);
+    observePrices(document.querySelector('[data-academy-catalog]')??document.body,'catalogue');
     const hero=document.querySelector('[data-academy-catalog] .page-hero');
     if(hero){
       const slot=document.createElement('div');

@@ -6,7 +6,7 @@ import {metaFor} from '../public/assets/curriculum.js';
 const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
-import {prepareOffers} from './price-test.mjs';
+import {prepareOffers,seenPrices} from './price-test.mjs';
 const lists={
  reservation:['reservations','id','email'],
  sponsorship:['sponsorships','id','email'],
@@ -95,6 +95,7 @@ export function snapshot(state){
  if(!admin){
    data.reservations=data.reservations.filter(r=>user?.role==='contributor' && r.email===user.email);
    data.sponsorships=data.sponsorships.filter(r=>user?.role==='contributor' && r.email===user.email);
+   if(user?.role==='contributor' && !user.paused && data.courseOffers)data.seenPrices=seenPrices(priceViews,user.email);
    data.learningRewards=data.learningRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referrals=data.referrals.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referralRewards=data.referralRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);

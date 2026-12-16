@@ -46,6 +46,32 @@ test('only authenticated checkout views count once, checkout validates amount, a
  assert.equal(report().buyers,1);assert.equal(report().revenue,price-500);
  order.status='refunded';assert.equal(report().buyers,0);assert.equal(report().refunds,1);assert.equal(report().revenue,0);
 });
+test('prices count as seen the first time they are on screen, once per learner and course',()=>{
+ const who='seen@example.test',s=open(who),price=s.data.courseOffers[id].price;
+ const others=Object.keys(s.data.courseOffers).filter(c=>c!==id&&s.data.courseOffers[c].experiment).slice(0,2);
+ assert.throws(()=>call(open(null),'price-seen',{ids:[id],placement:'catalogue'}),/contributor/);
+ assert.throws(()=>call(open('admin@example.test',[],true),'price-seen',{ids:[id],placement:'catalogue'}),/contributor/);
+ for(const input of [{ids:[id],placement:'email'},{ids:[],placement:'catalogue'},{ids:id,placement:'catalogue'},
+   {ids:Array(51).fill(id),placement:'catalogue'},{ids:[7],placement:'catalogue'}])
+   assert.throws(()=>call(s,'price-seen',input),/Invalid price view/);
+ assert.equal(call(s,'price-seen',{ids:[id,id,...others,'missing-course'],placement:'catalogue'}).recorded,3);
+ call(s,'price-seen',{ids:[id],placement:'learning'});
+ assert.equal(s.data.priceViews.length,3,'a second sighting elsewhere is not a new view');
+ const row=s.data.priceViews.find(v=>v.course===id);
+ assert.equal(row.placement,'catalogue');assert.equal(row.price,price);assert.equal(row.checkout,undefined);
+ const snap=call(s,'snapshot').data;
+ assert.deepEqual(snap.seenPrices.sort(),[id,...others].sort(),'the client learns which prices are already counted');
+ assert.equal(snap.priceViews,undefined);
+ assert.equal(call(open('other@example.test',[...flatten(s.data).values()]),'snapshot').data.seenPrices.length,0,'never another learner’s views');
+ call(s,'price-view',{id,price});
+ assert.ok(row.checkout,'opening checkout later is recorded on the same view');
+ const legacy={...row,id:'legacy',email:'old@example.test'};delete legacy.placement;delete legacy.checkout;
+ s.data.priceViews.push(legacy);
+ const result=call(open('admin@example.test',[...flatten(s.data).values()],true),'price-report').courses.find(c=>c.id===id).rows.find(r=>r.price===price);
+ assert.equal(result.views,2);
+ assert.equal(result.checkouts,2,'views from before placements were checkout views');
+});
+
 test('existing free progress, paid access and pending orders survive. Fixed mode pauses the test',()=>{
  const legacy=open(email,[['progress',email+'/'+id,email,{lessons:[0]}]]);
  assert.equal(legacy.data.courseOffers[id].price,0);

@@ -4,6 +4,7 @@ import {preliminary} from './opportunity.js';
 import {enableOffers} from './course-offer.js';
 import {watchWorkspaceForms,clearFormDraft,readDraft,writeDraft,forgetDraft} from "./tab-drafts.js";
 import {mountPromotion} from './promotions.js';
+import {observePrices} from './price-exposure.js';
 import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
 import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
 import { workspaceRooms } from "./chat-rooms.js";
@@ -477,6 +478,7 @@ function render() {
   });
   prepareQuestionEditors(app);
   if (tab === "notifications") openInbox(app);
+  if (tab === "learning" && learner) observePrices(app, "learning");
   if (focused) {
     openedRecord = tab + "/" + record;
     const id = CSS.escape(record);

@@ -40,15 +40,34 @@ export function prepareOffers(){
  }
  return offers;
 }
+export const placements=['catalogue','learning','promotion','checkout'];
+// One price view per learner and course, recorded the first time the assigned price is on screen.
+// Views recorded before placements existed came from checkout only.
+function view(course,placement,now){
+ const offer=readLocal('courseOffers',{})[course];
+ if(offer?.experiment!==testId)return;
+ const email=getSession().email,{id,price}=assignment(email,course);
+ const views=readLocal('priceViews',[]);
+ let row=views.find(v=>v.id===id);
+ if(!row)views.push(row={id,email,course,price,experiment:testId,placement,date:now});
+ if(placement==='checkout'&&row.placement&&!row.checkout)row.checkout=now;
+ return {offer,row};
+}
+export function recordExposure(ids,placement){
+ const now=new Date().toISOString();
+ return ids.filter(course=>view(course,placement,now)).length;
+}
 export function recordOffer(course,price){
  const offer=readLocal('courseOffers',{})[course];
  if(offer?.experiment!==testId||(offer.listPrice??offer.price)!==price)return;
- const email=getSession().email;
- const {id}=assignment(email,course);
- const views=readLocal('priceViews',[]);
- if(!views.some(v=>v.id===id))views.push({id,email,course,price,experiment:testId,date:new Date().toISOString()});
+ view(course,'checkout',new Date().toISOString());
  return testId;
 }
+// Course ids whose price this learner has already been counted for, so the client sends each once.
+export function seenPrices(views,email){
+ return views.filter(v=>v.email===email&&v.experiment===testId).map(v=>v.course);
+}
+const openedCheckout=v=>!v.placement||v.placement==='checkout'||Boolean(v.checkout);
 
 export function priceReport(){
  const list=courses(true).filter(c=>!c.draftOnly);
@@ -60,7 +79,7 @@ export function priceReport(){
      const sales=orders.filter(o=>o.course===c.id&&o.price===price);
      const paid=sales.filter(o=>o.status==='paid');
      const cash=paid.filter(o=>o.amount>0);
-     return {price,views:seen.length,orders:new Set(sales.map(o=>o.email)).size,
+     return {price,views:seen.length,checkouts:seen.filter(openedCheckout).length,orders:new Set(sales.map(o=>o.email)).size,
        buyers:new Set(cash.map(o=>o.email)).size,points:paid.length-cash.length,
        pending:sales.filter(o=>o.status==='pending').length,refunds:sales.filter(o=>o.status==='refunded').length,
        revenue:cash.reduce((sum,o)=>sum+o.amount,0)};

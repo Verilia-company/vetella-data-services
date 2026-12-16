@@ -42,12 +42,13 @@ export function acceptSponsorship(id,amount,now=Date.now()){
   const state=ownState(id,now);
   if(state.status!=='offered' && state.status!=='accepted')throw Error('This sponsorship offer has expired.');
   const record=state.record;
-  const valid=Number.isSafeInteger(amount) && (
-    record.arm==='choose'?record.options.includes(amount):
-    record.arm==='half'?amount===record.offer:
-    amount>=sponsorFloor && amount<record.listPrice);
-  if(!valid)throw Error(record.arm==='name'?'Enter a whole amount from UGX '+sponsorFloor.toLocaleString('en')+
-    ' up to UGX '+(record.listPrice-1).toLocaleString('en')+'.':'Choose one of the offered amounts.');
+  if(record.arm==='name'){
+    // The accepted range is enforced here but never shown to the learner.
+    if(!Number.isSafeInteger(amount)||amount<=0)throw Error('Enter a whole amount in UGX.');
+    if(amount>=record.listPrice)throw Error('Enter an amount below your price of UGX '+record.listPrice.toLocaleString('en')+'.');
+    if(amount<sponsorFloor)throw Error('This amount is too low for a sponsorship. Enter a higher amount.');
+  }else if(!Number.isSafeInteger(amount)||(record.arm==='choose'?!record.options.includes(amount):amount!==record.offer))
+    throw Error('Choose one of the offered amounts.');
   record.amount=amount;
   record.accepted=new Date(now).toISOString();
   return record;

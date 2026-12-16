@@ -7,6 +7,7 @@ import {wallet,coursePoints} from './learning-points.js';
 import {learningPath,alignedProgress} from './course-progress.js';
 import {profile,canStart,tasks,startedTasks,entries} from './workspace-data.js';
 import {api} from './workspace-cloud.js';
+import {priceSeen} from './price-exposure.js';
 
 const day=()=>new Date(Date.now()+10800000).toISOString().slice(0,10);
 function storage(key,value){
@@ -95,6 +96,7 @@ export function mountPromotion(root,slot,id=''){
     seen.add(key);
     storage(frequency(c.id),storage(frequency(c.id))+1);
     track('viewed');
+    if(!c.unassigned&&!c.started&&c.price)priceSeen([c.id],'promotion');
   };
   if(!('IntersectionObserver' in window)){root.replaceChildren();return;}
   const observer=new IntersectionObserver(([entry])=>{

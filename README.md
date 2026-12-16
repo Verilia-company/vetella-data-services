@@ -32,10 +32,12 @@ Local demonstration accounts have no standing in the connected workspace. A lear
 
 Courses whose pricing mode is not Fixed take part in the price test `academy-ugx-v1`. Each signed-in contributor receives UGX 5,000, 15,000, 30,000 or 50,000 per course, and the price stays the same across visits.
 
+A price counts as seen once per learner and course, the first time at least half of it is on screen: on a catalogue card, in the learning list, in a course recommendation, or at checkout. Each view records where it was first seen and when checkout was opened. Workspace → Price tests reports "Saw price" and "Opened checkout", and paid conversion is buyers divided by learners who saw the price. Views recorded before this change came from checkout only, so they count as both.
+
 Contributors assigned more than UGX 10,000 can choose "Request sponsorship" at checkout. The sponsorship test `academy-sponsor-v1` gives each learner one of three options for that course. The split is independent of the price split.
 
 - Choose an amount: UGX 5,000, 7,500 or 10,000.
-- Name your amount: any whole amount from UGX 5,000 up to below the assigned price.
+- Name your amount: the learner enters what they can afford. The server accepts whole amounts from UGX 5,000 up to below the assigned price. The page doesn't show this range. Amounts outside it are refused without stating the minimum.
 - 50% sponsorship: redeem half the assigned price.
 
 Each offer lasts 24 hours and is valid once per course every 30 days. No sponsored price is below UGX 5,000. An order placed before the offer expires keeps the sponsored amount, even if payment is confirmed later. A sponsored price can't be combined with a discount code. Orders record the assigned price in `price` and the sponsored price in `sponsoredPrice`. Workspace → Price tests shows requests by assigned price and results by option, including revenue per request and course completions. The rules are in `public/assets/sponsorship.js` and `server/sponsorship.mjs`. Sponsorship records use the existing workspace records table, so no database migration is needed.

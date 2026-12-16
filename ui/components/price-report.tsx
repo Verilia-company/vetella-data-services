@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {ChartColumn,RefreshCw} from "lucide-react";
-type Row={price:number;views:number;orders:number;buyers:number;pending:number;points:number;refunds:number;revenue:number};
+type Row={price:number;views:number;checkouts:number;orders:number;buyers:number;pending:number;points:number;refunds:number;revenue:number};
 type Arm={arm:"choose"|"name"|"half";requests:number;accepted:number;expired:number;orders:number;buyers:number;pending:number;refunds:number;revenue:number;chosen:number;completions:number};
 type Sponsor={arms:Arm[];requests:Record<string,number>};
 type Report={testId:string;courses:{id:string;title:string;active:boolean;rows:Row[]}[];sponsorship?:{testId:string;all:Sponsor;courses:Record<string,Sponsor>}};
@@ -23,8 +23,8 @@ export function PriceReport({load}:{load:LoadPrices}){
  for(const c of data.courses){
    if(course&&course!==c.id)continue;
    for(const r of c.rows){
-     const sum=rows.get(r.price)??{price:r.price,views:0,orders:0,buyers:0,pending:0,points:0,refunds:0,revenue:0};
-     for(const k of ["views","orders","buyers","pending","points","refunds","revenue"] as const)sum[k]+=r[k];
+     const sum=rows.get(r.price)??{price:r.price,views:0,checkouts:0,orders:0,buyers:0,pending:0,points:0,refunds:0,revenue:0};
+     for(const k of ["views","checkouts","orders","buyers","pending","points","refunds","revenue"] as const)sum[k]+=r[k];
      rows.set(r.price,sum);
    }
  }
@@ -46,12 +46,12 @@ export function PriceReport({load}:{load:LoadPrices}){
     <div className="flex justify-between mt-3 text-sm"><span>Paid conversion</span><strong>{r.views?(r.buyers/r.views*100).toFixed(1)+"%":"No views yet"}</strong></div>
     <progress className="w-full h-2 accent-[#258565]" max={r.views||1} value={r.buyers} aria-label="Paid conversion"/>
     <dl className="grid grid-cols-2 gap-3 mt-3">
-    {Object.entries({"Checkout views":r.views,"Ordered":r.orders,"Paid":r.buyers,"Pending":r.pending,"Points only":r.points,"Refunds":r.refunds,"Revenue":ugx(r.revenue),"Per view":r.views?ugx(r.revenue/r.views):"—"}).map(([k,v])=><div key={k}><dt className="text-xs text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
+    {Object.entries({"Saw price":r.views,"Opened checkout":r.checkouts,"Ordered":r.orders,"Paid":r.buyers,"Pending":r.pending,"Points only":r.points,"Refunds":r.refunds,"Revenue":ugx(r.revenue),"Per view":r.views?ugx(r.revenue/r.views):"—"}).map(([k,v])=><div key={k}><dt className="text-xs text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
     </dl>
    </article>)}
   </div>
   {data.sponsorship&&<Sponsorship report={course?data.sponsorship.courses[course]:data.sponsorship.all} views={rows}/>}
-  <p className="text-sm text-soft">All-time results. Each signed-in learner counts once per course at checkout. Orders also count as views. Paid conversion counts buyers who paid money and kept access. Revenue is the amount paid after discounts and points, excluding refunds and before provider fees. Compare one course at a time and allow for small samples.</p>
+  <p className="text-sm text-soft">All-time results. Each signed-in learner counts once per course, the first time their price is on screen in the catalogue, learning list, a recommendation or checkout. Views recorded before this change were counted at checkout only. Orders also count as views. Paid conversion counts buyers who paid money and kept access. Revenue is the amount paid after discounts and points, excluding refunds and before provider fees. Compare one course at a time and allow for small samples.</p>
  </section>
 }
 
@@ -64,7 +64,7 @@ function Sponsorship({report,views}:{report?:Sponsor;views:Map<number,Row>}){
   <div className="grid gap-2 sm:grid-cols-3">
    {asked.map(r=>{const n=report?.requests[r.price]??0;return <div key={r.price} className="bg-panel rounded-2xl p-3 text-sm">
     <div className="text-soft">{ugx(r.price)}</div><strong className="text-lg">{n} requests</strong>
-    <div className="text-soft">{percent(n,r.views)} of checkout views</div></div>})}
+    <div className="text-soft">{percent(n,r.views)} of learners who saw this price</div></div>})}
   </div>
   <div className="grid gap-3 sm:grid-cols-3">
    {arms.map(a=><article className="bg-panel rounded-2xl p-4" key={a.arm}>
