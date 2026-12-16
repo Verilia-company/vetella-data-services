@@ -12,7 +12,7 @@ import {learningPath,alignedProgress} from './course-progress.js';
 import {offer} from './course-offer.js';
 import {followUpStage,needsCall,closesAt} from './payment-followup.js';
 import {shareButton} from './share-link.js';
-import {readLocal,progressKey} from './contributor-state.js';
+import {readLocal,progressKey,getSession} from './contributor-state.js';
 import {revisions} from './curriculum.js';
 import {primaryMissing} from './profile-options.js';
 import {people,entries,tasks,discounts,skillTypes,profile,payoutTotals,taskCurrencyLocked} from './workspace-data.js';
@@ -45,6 +45,15 @@ export function reviewCards(rows,admin=false) {
       (history.length?'<h4>Previous submissions</h4>'+history.map(h=>'<p>'+esc(h.status)+' · '+esc(dateLabel(h.date))+'</p><p class="work-text">'+esc(h.work)+'</p><p>'+esc(h.feedback??'')+'</p>').join(''):'')+'</details>'+
       (admin && s.status==='Submitted'?'<details><summary>Review work</summary><form data-form="review">'+hidden('id',s.id)+select('decision','Decision',[['Approved','Approve work'],['Revision requested','Request revision']])+area('feedback','Feedback for the contributor','',2000)+submit('Save decision')+'</form></details>':'')};
   }),{title:'submissions',filters:['Submitted','Revision requested','Approved'],emptyTitle:'No submissions yet',emptyText:admin?'Submitted tasks will enter this review queue.':'Start a task and submit your work to receive feedback.'});
+}
+// Permanent deletion. The server checks the typed email and refuses administrators and your own account.
+function deleteAccountForm(p){
+  return '<details class="danger-zone"><summary>Delete account permanently</summary>'+
+    '<p>This removes '+esc(p.name||p.email)+'’s sign-in, profile, learning progress, certificates, applications, submissions, chats, notifications and devices. It can’t be undone.</p>'+
+    '<p>Paid or refunded course orders, recorded payouts and price-test data are kept without their name or email, so revenue and test results stay correct.</p>'+
+    '<form data-form="delete-account">'+hidden('email',p.email)+
+    field('confirm','Type '+p.email+' to confirm','','required autocomplete="off" spellcheck="false" maxlength="254"')+
+    submit('Delete account permanently','danger')+'</form></details>';
 }
 export function learnerCourses(user){
   return courseManagement(user);
@@ -109,7 +118,8 @@ function directory() {
     return {search:[p.name,p.email,...fields.map(([,value])=>value)].join(' '),state,html:'<div class="row-top"><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.email)+' · '+(p.role==='client'?'Client':'Contributor')+'</p></div>'+status(state)+'</div>'+
       (p.role==='client'?'<p>'+projects().filter(item=>item.owner===p.email).length+' projects</p>':'<p>'+started+' courses started · '+works.length+' submissions</p>')+'<details><summary>Profile and account access</summary><dl class="work-definition">'+
       fields.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+esc(v||'Not supplied')+'</dd></div>').join('')+'</dl>'+
-      '<form data-form="user">'+hidden('email',p.email)+hidden('intent',state==='Paused'?'activate':'pause')+submit(state==='Paused'?'Reactivate account':'Pause account','outline')+'</form></details>'};
+      '<form data-form="user">'+hidden('email',p.email)+hidden('intent',state==='Paused'?'activate':'pause')+submit(state==='Paused'?'Reactivate account':'Pause account','outline')+'</form></details>'+
+      (p.email===getSession()?.email?'':deleteAccountForm(p))};
   }),{title:'users',filters:['Active','Incomplete','Paused'],placeholder:'Name, email, language or specialty'});
 }
 function promotions() {

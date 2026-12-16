@@ -16,7 +16,7 @@ Open http://localhost:3000/workspace. Full sign-in and workspace actions use the
 
 ## Database setup
 
-For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` then `server/workspace-community.sql` and `server/workspace-chats.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators. Apply `server/web-push.sql` after `server/studio-access.sql` to add the browser notification devices table and its functions (see Browser notifications). Then apply `server/sale-recipients.sql` and `server/payment-followup.sql`, in that order (see Unfinished payments).
+For a fresh environment, enable Neon Auth with Google and the Neon Data API. Register the browser origin in Neon Auth and under Authorized JavaScript origins in the Google Web OAuth client. Register the Neon callback URL with Google. Enable email/password and six-digit email verification in Neon Auth. Password recovery uses an emailed code. Apply server/studio.sql, server/workspace.sql and server/studio-access.sql in that order. Apply `server/workspace-discussion.sql` then `server/workspace-community.sql` and `server/workspace-chats.sql` after the workspace schema is installed or upgraded. Set `WORKSPACE_DISCUSSIONS=enabled` in the server environment after applying that migration. For an existing Course Studio installation, apply the latter two migrations to preserve its course data and administrators. Apply `server/web-push.sql` after `server/studio-access.sql` to add the browser notification devices table and its functions (see Browser notifications). Then apply `server/sale-recipients.sql` and `server/payment-followup.sql`, in that order (see Unfinished payments). Apply `server/account-deletion.sql` last (see Account deletion).
 
 For a new database, use the database owner connection to insert the verified Google email of the first administrator into `studio_private.admins` with `accepted=true`. Store the email in lowercase. Subsequent administrators can be invited through Workspace → Users.
 
@@ -56,6 +56,17 @@ Reminders never include discounts, so they don't affect the price or sponsorship
 Runs start in two ways. In production, a workspace request starts a run in the background, at most every 5 minutes per server. A daily Vercel scheduled job calls `/api/payment-followup` at 05:17 UTC (08:17 in Kampala) to cover quiet periods. The database allows one run every 10 minutes across all servers. If `CRON_SECRET` is set in Vercel, the scheduled call can start a run after 1 minute and returns its counts. Other callers get only `{ok:true}`.
 
 Runs have no signed-in user, so they use the functions in `server/payment-followup.sql`. These run as the Data API's anonymous role and require the workspace service key. They can read only pending orders, paused accounts and the referral records attached to pending orders. They can change only pending orders and those referral records, and add notices. They can't delete an order.
+
+## Account deletion
+
+Administrators can permanently delete a member's account from Operations → People. Open "Delete account" under the person and type their email to confirm. You can't delete your own account. You also can't delete another administrator until their administrator access has been removed.
+
+Deletion runs in one database transaction (`public.workspace_delete_account` in `server/account-deletion.sql`), so it either completes fully or changes nothing. It can't be undone.
+
+- Deleted: the sign-in, with its sessions, linked Google account and pending codes. Also the profile, learning progress, certificates, applications, unpaid or unfinished orders and submissions, notifications, enquiries, push devices, analytics, agent access and pending administrator invitations.
+- Kept under a random `deleted-…` alias with the name, email and phone removed: paid or refunded orders (amount, date, course and Mobile Money reference), contributor payouts already made, and price-test views and sponsorships. This keeps revenue and test results correct.
+- Chats: messages with no replies are deleted. A message someone replied to stays in the thread as "This message was deleted." from "Deleted member".
+- Other members' records: referrals show "Deleted member". Open referral rewards for the person's unpaid or free enrolments are cancelled. Task assignments are cleared. Any other mention of the email is replaced with the alias.
 
 ## Browser notifications
 

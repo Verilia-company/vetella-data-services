@@ -76,6 +76,14 @@ export default async function handler(req,res){
    if(delivery!=='sent')return res.status(503).json({error:'The browser push service could not accept this test.'});
    return res.status(200).json({ok:true});
  }
+ if(body.action==='delete-account'){
+   const target=typeof body.input.email==='string'?body.input.email.trim().toLowerCase():'';
+   const confirm=typeof body.input.confirm==='string'?body.input.confirm.trim().toLowerCase():'';
+   if(!target||target.length>254||!confirm||confirm.length>254)return res.status(400).json({error:'Type the account email to confirm.'});
+   const result=await database('workspace_delete_account',token,{target_email:target,confirm_email:confirm});
+   console.info('Account deleted by an administrator',JSON.stringify(result));
+   return res.status(200).json(result);
+ }
  if(body.action==='notifications'){
    const state=stateFor(await database('workspace_load',token,{}));
    return res.status(200).json(withState(state,()=>notificationInbox(state)));

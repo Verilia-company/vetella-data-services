@@ -766,6 +766,10 @@ p {
 .workspace-content .course-tools :is(a,button){padding-inline:11px;font-size:14px;gap:7px;white-space:nowrap}
 .workspace-content .button svg,.workspace-content summary svg{flex-shrink:0}
 .workspace-content .outline, .workspace-content .compact-action{background:var(--surface)}
+/* Permanent, irreversible actions such as deleting an account. */
+.workspace-content .danger-zone>summary,.workspace-content .button.danger{color:#fca5a5}
+.workspace-content .button.danger{background:var(--surface);border:1px solid currentColor}
+:root:not([data-theme="dark"]) :is(.workspace-content .danger-zone>summary,.workspace-content .button.danger){color:#b42318}
 .workspace-content .outline svg,.workspace-content .compact-action svg,.workspace-content summary svg{color:var(--accent)}
 .workspace-content .course-heading{display:flex;align-items:center;gap:12px}
 .workspace-content .course-heading>div{flex:1;min-width:0}

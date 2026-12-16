@@ -569,6 +569,7 @@ app.addEventListener("submit", async (event) => {
         onboard: "Workspace created.",
         "client-project": "Project brief submitted.",
         "confirm-payment": "Payment recorded. Course access is active.",
+        "delete-account": "Account deleted permanently.",
         review: "Review saved.",
         payout: "Payout recorded.",
         profile: "Profile saved.",

@@ -7,9 +7,11 @@ export async function database(name,token,params){
  const body=await response.json();
  if(!response.ok){const conflict=body.code==='40001',rate=body.message?.startsWith('Too many enquiries');
  const discussionAccess=['workspace_chats','workspace_discussion','workspace_media'].includes(name) && body.message==='Discussion access required';
- const discussionInput=name==='workspace_media' && body.code==='P0001';
- const error=Error(discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
+ // These functions raise P0001 with a message written for the person using the workspace.
+ const discussionInput=['workspace_media','workspace_delete_account'].includes(name) && body.code==='P0001';
+ const adminOnly=name==='workspace_delete_account' && body.code==='42501';
+ const error=Error(adminOnly?'Administrator access required.':discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
  if(typeof body.code==='string' && /^[A-Z0-9]{5,9}$/.test(body.code))error.dbCode=body.code;
- error.status=discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
+ error.status=adminOnly||discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
  return body;
 }
