@@ -1,5 +1,14 @@
 import {randomUUID} from 'node:crypto';
 import {onOrder} from './course-referrals.mjs';
+import {failureKind} from '../public/assets/payment-failure.js';
+
+// The last ten prompts for an order and how each ended, for buyers' guidance and the admin failure summary.
+export function recordAttempt(row,result,reason=''){
+  const attempt={at:new Date().toISOString(),result,...(result==='paid'?{}:{reason,kind:result==='rejected'?'rejected':failureKind(reason)})};
+  row.paymentAttempts=[...(row.paymentAttempts??[]).slice(-9),attempt];
+  if(result!=='paid')row.lastFailure={date:attempt.at,reason};
+  return attempt;
+}
 
 export function configured(){
   return !!(process.env.IOTEC_CLIENT_ID && process.env.IOTEC_CLIENT_SECRET && process.env.IOTEC_WALLET_ID);
@@ -46,7 +55,8 @@ export async function payment(state,action,input){
     return {status:'pending',reservation:externalId,send:()=>request(base+'collect',{method:'POST',headers,body})};
   }
   if(action!=='payment-check'||!attempt)return {status:'idle'};
-  return {status:await settleAttempt(row)};
+  const status=await settleAttempt(row);
+  return status==='failed'?{status,...failureDetail(row)}:{status};
 }
 
 // Asks ioTec for the result of the order's current prompt. Used by checkout and by payment follow-up.
@@ -58,7 +68,7 @@ export async function settleAttempt(row){
     throw Error('Payment details could not be verified. Contact Vetella before paying again.');
   if(['Failed','Cancelled','Rejected'].includes(txn.status)){
     delete row.iotecAttempt;
-    row.lastFailure={date:new Date().toISOString(),reason:failureReason(txn)};
+    recordAttempt(row,'failed',failureReason(txn));
     return 'failed';
   }
   if(txn.status!=='Success')return 'pending';
@@ -67,8 +77,13 @@ export async function settleAttempt(row){
   row.updated=new Date().toISOString();
   row.reviewedBy='ioTec';
   delete row.lastFailure;
+  recordAttempt(row,'paid');
   onOrder(row);
   return 'paid';
+}
+export function failureDetail(row){
+  const last=row.paymentAttempts?.at(-1);
+  return last && last.result!=='paid'?{kind:last.kind,reason:last.reason}:{kind:'other',reason:row.lastFailure?.reason??''};
 }
 // A short, plain reason from the provider, or the transaction status when none is given.
 function failureReason(txn){

@@ -57,6 +57,10 @@ Runs start in two ways. In production, a workspace request starts a run in the b
 
 Runs have no signed-in user, so they use the functions in `server/payment-followup.sql`. These run as the Data API's anonymous role, using an anonymous token from Neon Auth because the Data API refuses requests without one, and require the workspace service key. They can read only pending orders, paused accounts and the referral records attached to pending orders. They can change only pending orders and those referral records, and add notices. They can't delete an order.
 
+### Failed Mobile Money payments
+
+Each order keeps its last ten prompts and how each ended (`paymentAttempts`), with ioTec's reason sorted into a group: low balance, prompt not approved in time, wrong PIN, cancelled on phone, over the Mobile Money limit, number can't pay, request not accepted, or other (`public/assets/payment-failure.js`). Buyers see advice for that group after a failed prompt and when they return to the order. Before paying, the checkout lists what they need: enough balance, an unlocked phone, and their PIN within about a minute. Admins see a 30-day breakdown of failure reasons above the order list. Orders from before this change show only their latest failure.
+
 ## Account deletion
 
 Administrators can permanently delete a member's account from Operations → People. Open "Delete account" under the person and type their email to confirm. You can't delete your own account. You also can't delete another administrator until their administrator access has been removed.

@@ -11,6 +11,7 @@ import {coursePath} from './course-view.mjs';
 import {learningPath,alignedProgress} from './course-progress.js';
 import {offer} from './course-offer.js';
 import {followUpStage,needsCall,closesAt} from './payment-followup.js';
+import {failureSummary} from './payment-failure.js';
 import {shareButton} from './share-link.js';
 import {readLocal,progressKey,getSession} from './contributor-state.js';
 import {revisions} from './curriculum.js';
@@ -18,6 +19,18 @@ import {primaryMissing} from './profile-options.js';
 import {people,entries,tasks,discounts,skillTypes,profile,payoutTotals,taskCurrencyLocked} from './workspace-data.js';
 import {tabPath,esc,hidden,submit,action,link,field,area,select,status,empty,dateLabel,metric,listing} from './workspace-ui.js';
 
+// Why Mobile Money prompts failed in the last 30 days, and how many prompts succeeded.
+function paymentFailures(orders){
+  const groups=failureSummary(orders,30);
+  if(!groups.length)return '';
+  const failed=groups.reduce((n,g)=>n+g.count,0);
+  const month=Date.now()-30*864e5;
+  const paid=orders.filter(o=>o.status==='paid'&&o.reviewedBy==='ioTec'&&Date.parse(o.updated??o.date)>=month).length;
+  return '<section class="payment-failures" aria-label="Why payments failed"><h3>Why payments failed · last 30 days</h3>'+
+    '<p class="row-meta">'+paid+' Mobile Money payment'+(paid===1?'':'s')+' succeeded and '+failed+' attempt'+(failed===1?'':'s')+' failed. '+
+    'Orders from before 16 Dec show only their latest failure.</p><ul>'+
+    groups.map(g=>'<li><strong>'+g.count+'</strong> '+esc(g.label)+'</li>').join('')+'</ul></section>';
+}
 export function receipts(rows,admin=false) {
   const catalog=courses(true);
   return listing(rows.map(o=>{
@@ -153,6 +166,7 @@ export function operations(tab,tasks) {
   if(tab==='Discounts')return promotions();
   if(tab==='Orders') {
     return '<div class="summary-strip"><div><span>Net sales</span><strong>'+money(ledger.filter(o=>o.status==='paid').reduce((n,o)=>n+o.amount,0))+'</strong></div><div><span>Refunded</span><strong>'+money(ledger.filter(o=>o.status==='refunded').reduce((n,o)=>n+o.amount,0))+'</strong></div></div>'+
+      paymentFailures(ledger)+
       (ledger.length?action('export-orders','Export orders CSV'):'')+receipts(ledger,true);
   }
   const waiting=entries().filter(s=>s.status==='Submitted');

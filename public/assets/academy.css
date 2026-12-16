@@ -318,3 +318,6 @@ html:has(#course-drawer[open]){overflow:hidden}
 .sponsor-offer input[type=radio]{display:inline;width:20px;height:20px;margin:0;padding:0;accent-color:#153e85}
 .sponsor-timer{font-weight:700;color:#8a3b00}
 .enrol-price s{margin-left:8px;font-size:.6em;font-weight:500;opacity:.7}
+.enrol-panel .payment-checklist { margin-top:14px; padding:12px 14px; border-radius:12px; background:color-mix(in srgb, currentColor 6%, transparent); }
+.enrol-panel .payment-checklist p { margin:0 0 6px; }
+.enrol-panel .payment-checklist ul { margin:0; padding-left:1.1em; display:grid; gap:4px; }

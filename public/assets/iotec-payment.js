@@ -1,6 +1,7 @@
 import {api} from './workspace-cloud.js';
 import {money,belowMinimum} from './commerce.js';
 import {offerBrowserPush} from './workspace-push.js';
+import {failureAdvice,failureKind} from './payment-failure.js';
 import {getSession} from './contributor-state.js';
 
 export function checkoutPayment(root,order,phone){
@@ -27,7 +28,7 @@ export function checkoutPayment(root,order,phone){
         return;
       }
       if(result.status==='failed'||result.status==='idle'){
-        status.textContent=result.status==='failed'?'Payment did not complete. Check your balance before retrying.':'';
+        status.textContent=result.status==='failed'?failureAdvice(result.kind??'other',order.amount,result.reason):'';
         form.hidden=false;
         form.style.display='';
         check.hidden=true;
@@ -49,12 +50,20 @@ export function checkoutPayment(root,order,phone){
   check.onclick=()=>{tries=0;run();};
   if(order.iotecAttempt)run();
   else if(phone){form.elements.phone.value=phone;run(true);}
+  else if(order.lastFailure){
+    const last=order.paymentAttempts?.at(-1);
+    status.textContent=last&&last.result!=='paid'?failureAdvice(last.kind,order.amount,last.reason):failureAdvice(failureKind(order.lastFailure.reason),order.amount,order.lastFailure.reason);
+  }
 }
 export const phoneField='<label data-phone>MTN or Airtel Money number<input required type="tel" name="phone" autocomplete="tel" placeholder="07XX XXX XXX" maxlength="20"></label>';
 export function paymentPanel(order,enabled){
   if(belowMinimum(order.amount))return '<p>Mobile Money requires at least UGX 500. Release reserved points in Purchases to adjust your total.</p>';
   if(!enabled||order.currency!=='UGX')return '<p>Mobile Money is unavailable. Try again later.</p>';
   return '<div data-payment><form>'+phoneField+''+
+    '<div class="payment-checklist"><p><strong>Before you pay</strong></p><ul>'+
+    '<li>Have at least '+money(order.amount)+' on Mobile Money.</li>'+
+    '<li>Keep your phone unlocked and nearby.</li>'+
+    '<li>When the prompt appears, enter your PIN within about a minute.</li></ul></div>'+
     '<p>Approve the ioTec prompt on your phone only. Never share your PIN.</p>'+
     '<button class="button primary" type="submit">Pay '+money(order.amount)+' with ioTec</button></form>'+
     '<p role="status"></p><button type="button" class="button outline" data-check hidden>Check payment</button></div>';

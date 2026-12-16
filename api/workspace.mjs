@@ -1,6 +1,6 @@
 import {manage} from '../server/agent.mjs';
 import {waitUntil} from '@vercel/functions';
-import {payment,configured} from '../server/iotec.mjs';
+import {recordAttempt,payment,configured} from '../server/iotec.mjs';
 import {slots} from '../public/assets/promotion-rules.js';
 import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
@@ -179,8 +179,9 @@ export default async function handler(req,res){
    const row=state.data['vetella-course-orders'].find(o=>o.email===state.user?.email && o.id===body.input.id && o.iotecAttempt===rejected && o.status==='pending');
    if(!row)return res.status(200).json({status:'unknown'});
    delete row.iotecAttempt;
+   recordAttempt(row,'rejected','Mobile Money request was not accepted');
  }
- const result=rejected?{status:'failed'}:['payment-start','payment-check'].includes(body.action)?
+ const result=rejected?{status:'failed',kind:'rejected',reason:''}:['payment-start','payment-check'].includes(body.action)?
    await withState(state,()=>payment(state,body.action,body.input)):
    withState(state,()=>body.action==='notification-read'?
    markNotifications(state,body.input.id):perform(state,body.action,body.input));
