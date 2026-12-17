@@ -8,6 +8,8 @@ import {observePrices} from './price-exposure.js';
 import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
 import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
 import { workspaceRooms } from "./chat-rooms.js";
+import { tracks, membership, pinnedTasks } from "./tracks.js";
+import { trackView, needsTracks } from "./tracks-view.js";
 import {
   certificateView,
   downloadCertificate,
@@ -93,6 +95,7 @@ const adminTabs = {
   projects: "Projects",
   tasks: "Tasks",
   opportunities: "Upcoming opportunities",
+  tracks: "Tracks",
   reviews: "Reviews",
   assessments: "Assessments",
   courses: "Courses",
@@ -119,6 +122,7 @@ const learnerTabs = {
   community: "Chats",
   tasks: "Tasks",
   opportunities: "Upcoming opportunities",
+  tracks: "Tracks",
   learning: "My learning",
   certificates: "Certificates",
   submissions: "Submissions",
@@ -285,7 +289,7 @@ function adminTasks(user) {
   );
 }
 function panel(user, tab, admin) {
-  if (tab === "opportunities") return "";
+  if (tab === "opportunities" || tab === "tracks") return "";
   if (tab === "agent" || tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
@@ -429,10 +433,17 @@ function render() {
             tasks(),
             startedTasks(user.email),
             readLocal("taskDiscussionsEnabled", false),
+            tracks.filter((t) => admin || membership(user.email, t.id)),
           )
+        : undefined,
+    pinned:
+      tab === "community"
+        ? Object.fromEntries(tracks.map((t) => ["@track:" + t.id, pinnedTasks(tasks(), t.id)]))
         : undefined,
     learningWallet: (learner && ["overview","referrals","learning"].includes(tab)) || (admin && tab==="referrals") ? learningWallet(user):undefined,
     pipeline: tab==="opportunities" ? opportunityView(user,change,render) : undefined,
+    tracks: tab==="tracks" && (admin||learner) ? trackView(user,change,render) : undefined,
+    trackPrompt: learner && ["overview","tasks","profile"].includes(tab) && needsTracks(user),
     agent: admin && tab==="agent" ? input=>api("agent",input) : undefined,
     prices: admin && tab==="pricing" ? ()=>api("price-report",{}) : undefined,
     analytics: admin && tab==="analytics" ? (days,email,offset)=>email
@@ -473,7 +484,7 @@ function render() {
             },
           }
         : undefined,
-    promotion:learner && !["help","support","opportunities"].includes(tab) ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
+    promotion:learner && !["help","support","opportunities","tracks"].includes(tab) ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
     content: panel(user, tab, admin),
     message: missing ? "This task is unavailable for your account." : message,
   });

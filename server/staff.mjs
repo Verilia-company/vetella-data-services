@@ -33,7 +33,7 @@ export function independentReview(action,id){
     ['review','vetella-task-submissions'],['payout','vetella-task-submissions'],
     ['confirm-payment','vetella-course-orders'],['refund','vetella-course-orders'],
     ['assign-assessment','vetella-competency-reviews-v1'],['grade-assessment','vetella-competency-reviews-v1'],
-    ['screen','taskEligibility'],['referral-payout','referralRewards']
+    ['screen','taskEligibility'],['referral-payout','referralRewards'],['track-review','trackSamples']
   ]).get(action);
   if(!target)return;
   const row=readLocal(target,[]).find(item=>item.id===id);

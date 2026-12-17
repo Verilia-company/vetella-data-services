@@ -22,7 +22,8 @@ const lists={
  taskUpdate:['taskUpdates','id','email'],
  submission:['vetella-task-submissions','id','email'],order:['vetella-course-orders','id','email'],
  project:['vetella-projects-v1','id','owner'],assessment:['vetella-competency-reviews-v1','id','email'],
- coupon:['vetella-discounts','code'],enquiry:['enquiries','id']
+ coupon:['vetella-discounts','code'],enquiry:['enquiries','id'],
+ trackMember:['trackMembers','id','email'],trackSample:['trackSamples','id','email']
 };
 export function stateFor(load,experiment=false) {
  // Never use request fields to confer administrative access.
@@ -101,10 +102,12 @@ export function snapshot(state){
    data.referralRewards=data.referralRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.taskEligibility=data.taskEligibility.filter(item=>item.email===user?.email);
    data.taskUpdates=data.taskUpdates.filter(item=>item.email===user?.email);
+   data.trackMembers=data.trackMembers.filter(item=>item.email===user?.email);
+   data.trackSamples=data.trackSamples.filter(item=>item.email===user?.email);
    const started=data['vetella-test-started:'+user?.email]??[];
    for(const task of data['vetella-test-tasks']){
      if(task.stage && task.stage!=='Confirmed'){
-       for(const key of Object.keys(task))if(!['id','title','skill','description','stage','status','currency','reward','reserved','peopleCap','deliveryCap','updated','criteria','rules','requirements','earlyBonus','payPending'].includes(key))delete task[key];
+       for(const key of Object.keys(task))if(!['id','title','skill','description','stage','status','currency','reward','reserved','peopleCap','deliveryCap','updated','criteria','rules','requirements','earlyBonus','payPending','track','template'].includes(key))delete task[key];
      }
      delete task.billing;
      delete task.qaCost;

@@ -1,6 +1,6 @@
 // Titles only, from the already authorised workspace. Each message request
 // still checks membership separately on the server.
-export function workspaceRooms(user, tasks, started, enabled) {
+export function workspaceRooms(user, tasks, started, enabled, trackRooms = []) {
   if (!user || user.paused || !["admin", "contributor"].includes(user.role))
     return [];
   const rooms = new Map();
@@ -8,6 +8,9 @@ export function workspaceRooms(user, tasks, started, enabled) {
     tasks: [{ id: "@community", title: "Community" }],
     project: false,
   });
+  // Track forums: members (and admins) only. The server checks membership again.
+  for (const t of trackRooms)
+    rooms.set("track:" + t.id, { tasks: [{ id: "@track:" + t.id, title: t.title }], project: false, track: true });
   if (!enabled) return [...rooms.values()];
   const joined = new Set(started);
   for (const task of tasks) {

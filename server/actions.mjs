@@ -22,6 +22,7 @@ import {beginTask,decideEligibility,trainingRequirements} from '../public/assets
 import {alignedProgress,mergeCourseEdit} from '../public/assets/course-progress.js';
 import {assessmentProgress,courseAssessments} from '../public/assets/course-assessments.mjs';
 import {snapshot} from './state.mjs';
+import {track,checkSample,trackMembers,trackSamples,latestSample} from '../public/assets/tracks.js';
 async function readCourseSource() {
   const encoded = process.env.VETELLA_COURSES_BR_BASE64;
   if (encoded) return brotliDecompressSync(Buffer.from(encoded, 'base64')).toString('utf8');
@@ -113,8 +114,10 @@ function saveTask(input) {
  if(input.projectId && !projects().some(p=>p.id===input.projectId && (p.status==='In production'||original?.projectId===p.id)))throw Error('Choose a project in production.');
  if(original && (original.projectId??'')!==(input.projectId??'') && previousEntries.length)throw Error('Submitted work stays linked to its project.');
  const plan=taskPlan(input,original,previousEntries,limit);
+ const trackChoice=input.track??original?.track??'';
+ if(trackChoice!==''&&trackChoice!=='none'&&!track(trackChoice))throw Error('Choose a track or leave it automatic.');
  const qaCost=taskAmount(input.qaCost===''?0:input.qaCost??original?.qaCost??0,currency,'QA cost');
- const t={...plan,qaCost,id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,currency,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:taskDate(input.due??''),status:input.publish===true?'published':original?.status??'draft',updated:new Date().toISOString()};
+ const t={...plan,...(trackChoice?{track:trackChoice}:{}),qaCost,id:original?.id??crypto.randomUUID(),title,description,instructions,url,reward,currency,skill,assignee:optional(input.assignee,254),requirements,questions,criteria:criteria.trim(),requiresApproval,submissionLimit:limit,submissionsOpen,submissionsClose,...(billing?{billing}:{}),projectId:optional(input.projectId),due:taskDate(input.due??''),status:input.publish===true?'published':original?.status??'draft',updated:new Date().toISOString()};
  prepareOpportunity(t,original,input);
  writeLocal(tasksKey,original?current.map(old=>old.id===t.id?t:old):[t,...current]);return t.id;
 }
@@ -130,6 +133,14 @@ function adminAction(a,i){
  role('admin');
  independentReview(a,i.id);
  switch(a){
+ case 'track-review':{
+   const row=trackSamples().find(s=>s.id===i.id);
+   if(!row||row.status!=='Submitted')throw Error('This sample was already reviewed. Refresh to see the latest.');
+   if(!['Qualified','Try again'].includes(i.decision))throw Error('Choose Qualified or Try again.');
+   const feedback=i.decision==='Try again'?required(i.feedback,1,1000):optional(i.feedback,1000);
+   Object.assign(row,{status:i.decision,feedback,reviewedAt:new Date().toISOString(),reviewedBy:getSession().email});
+   return;
+ }
  case 'opportunity-stage':return transition(i);
  case 'invite-pilot':{
    const t=tasks().find(t=>t.id===i.id);
@@ -334,6 +345,37 @@ export function perform(state,a,i){
  if((a==='start'||a==='referral-link'||(a==='reserve' && i.withdraw!==true)) && primaryMissing(profile(u.email)).length)
    throw Error('Complete your required profile details in More → My profile before applying, booking or referring.');
  switch(a){
+ case 'track-join':{
+   const t=track(i.track);
+   if(!t)throw Error('Choose a track.');
+   if(!trackMembers().some(m=>m.email===u.email&&m.track===t.id))
+     trackMembers().push({id:u.email+'/'+t.id,email:u.email,track:t.id,joined:new Date().toISOString(),equipment:[]});
+   return;
+ }
+ case 'track-leave':{
+   const list=trackMembers(),at=list.findIndex(m=>m.email===u.email&&m.track===i.track);
+   if(at<0)throw Error('You are not in this track.');
+   list.splice(at,1);
+   return;
+ }
+ case 'track-equipment':{
+   const t=track(i.track),member=trackMembers().find(m=>m.email===u.email&&m.track===i.track);
+   if(!t||!member)throw Error('Join this track first.');
+   if(!Array.isArray(i.items)||i.items.some(x=>!t.equipment.some(([id])=>id===x)))throw Error('Choose equipment from the list.');
+   member.equipment=t.equipment.map(([id])=>id).filter(id=>i.items.includes(id));
+   return;
+ }
+ case 'track-sample':{
+   const t=track(i.track);
+   if(!t||!trackMembers().some(m=>m.email===u.email&&m.track===t.id))throw Error('Join this track first.');
+   const last=latestSample(u.email,t.id);
+   if(last?.status==='Submitted')throw Error('Your sample is waiting for review.');
+   if(last?.status==='Qualified')throw Error('You are already qualified in this track.');
+   if(trackSamples().filter(s=>s.email===u.email&&s.track===t.id).length>=3)throw Error('You have used all three attempts. Contact Support for another review.');
+   trackSamples().push({id:crypto.randomUUID(),email:u.email,name:profile(u.email)?.name||u.name||'Contributor',track:t.id,
+     submitted:new Date().toISOString(),status:'Submitted',...checkSample(t.id,i.answers)});
+   return;
+ }
  case 'reserve':return reserve(u,i);
  case 'referral-link':return inviteToTask(u.email,i.id);
  case 'start':{

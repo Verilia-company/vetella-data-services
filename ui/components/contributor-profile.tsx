@@ -13,6 +13,7 @@ import {
   Clock,
   Wallet,
   ChevronRight,
+  Compass,
   CircleCheck,
   Plus,
   Trash2,
@@ -484,6 +485,14 @@ export default function ContributorProfile({
         )}
       </div>
       {notice && <p role="status">{notice}</p>}
+      <a className="profile-link" href="/workspace/tracks">
+        <Compass size={21} />
+        <span>
+          Tracks
+          <small>Choose the kinds of work you want, check your equipment and send a sample</small>
+        </span>
+        <ChevronRight size={18} />
+      </a>
       {sections.map(({ id, title, done }, i) => {
         const Icon = icons[i];
         return (

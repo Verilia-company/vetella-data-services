@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { tracks, taskTrack } from "../../public/assets/tracks.js";
 import {
   ArrowLeft,
   ArrowRight,
@@ -400,6 +401,7 @@ function initial(model) {
     : model.task || {};
   return {
     upcoming: !!s.upcoming,
+    track: s.track || "",
     earlyBonus: s.earlyBonus !== false,
     payPending: !!s.payPending,
     title: s.title || "",
@@ -712,6 +714,11 @@ export default function TaskBuilder({ model }) {
                       <option key={v} value={v} />
                     ))}
                   </datalist>
+                  {select("track", "Track forum", [
+                    ["", "Automatic · " + (tracks.find((x) => x.id === taskTrack({ ...t, track: "" }))?.title || "none")],
+                    ...tracks.map((x) => [x.id, x.title]),
+                    ["none", "No track"],
+                  ])}
                   {select("projectId", "Client project", [
                     ["", "Independent task"],
                     ...model.projects.map((p) => [p.id, p.title]),

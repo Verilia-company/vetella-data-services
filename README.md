@@ -150,3 +150,13 @@ An Upcoming opportunity has two switches. You'll find them on the last step of t
 
 - **10% early bonus** (on by default). Turn it off to pay the base rate only. Once someone has reserved with the bonus, it stays on.
 - **Pay to be confirmed.** Opens reservations before the rate is agreed. Any pay entered shows as an estimate, and the rate may change. Pilots can still run. **Confirm & publish** stays blocked until an admin enters the final rate and unticks the switch in Edit terms. Everyone who reserved then gets an "Opportunity · pay confirmed" notice. After that the rate can only go up.
+
+## Tracks
+
+Contributors pick the kinds of work they want. There are four Tracks: Language & Transcription, Egocentric & Video Collection, Annotation, and AI/ML Evaluation. They are defined in `public/assets/tracks.js`.
+
+- **Matching.** A Track is a "Good match" when one of the person's profile specialties belongs to it. Anyone can join any Track. A Track that doesn't match yet lists Academy courses that build the skills.
+- **Joining.** Each member ticks off the Track's equipment list and sends a sample through `track-sample`. Video and audio go in as share links (Google Drive, Dropbox or OneDrive), and the form explains how to make a link public. Each person gets three attempts.
+- **Review.** Admins get a "Track sample to review" notice. They mark each sample **Qualified** or **Try again** on the Tracks page (`track-review`), and another admin must review an admin's own sample. Qualified is a badge only; it never blocks joining or applying.
+- **Forums.** Each Track has a forum in Chats (`@track:<id>`, from `server/tracks.sql`), open to its members and admins. Messages show names and sign-in profile pictures. Members can start conversations and reply, and replies alert the original poster.
+- **Tasks.** A task belongs to a Track through its type or specialty, or an admin's choice in the builder ("Track forum"). Open tasks are pinned to the top of that Track's forum, and members get a "New in <Track>" notice when one is published.

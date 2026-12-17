@@ -26,11 +26,16 @@ import {
   BriefcaseBusiness,
   RefreshCw,
   Video,
+  Pin,
+  Sparkles,
+  Languages,
 } from "lucide-react";
 
+export type Pinned = { id: string; title: string; summary: string; upcoming: boolean; href: string };
 export type Room = {
   tasks: { id: string; title: string }[];
   project: boolean;
+  track?: boolean;
   preview?: string;
   date?: string;
 };
@@ -44,6 +49,7 @@ type Message = {
   quote?: string;
   text: string;
   date: string;
+  photo?: string | null;
 };
 type Page = { messages: Message[]; older: boolean };
 export type ChatApi = {
@@ -73,10 +79,27 @@ function day(date: string) {
           year: d.getFullYear() === today.getFullYear() ? undefined : "numeric",
         });
 }
+const trackIcons: Record<string, readonly [typeof Users, string]> = {
+  "@track:language": [Languages, "blue"],
+  "@track:video": [Video, "amber"],
+  "@track:annotation": [Picture, "pink"],
+  "@track:evaluation": [Sparkles, "purple"],
+};
+function Person({ name, photo }: { name: string; photo?: string | null }) {
+  const [broken, setBroken] = useState(false);
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
+  return photo && !broken ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img className="person-photo" src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+  ) : (
+    <span className="person-photo" aria-hidden="true">{initials}</span>
+  );
+}
 function Avatar({ room }: { room: Room }) {
   const name = title(room);
   const [Icon, tone] =
-    room.tasks[0].id === "@community"
+    trackIcons[room.tasks[0].id] ??
+    (room.tasks[0].id === "@community"
       ? ([Users, "lime"] as const)
       : /speech|voice|audio|recording/i.test(name)
         ? ([AudioLines, "blue"] as const)
@@ -84,7 +107,7 @@ function Avatar({ room }: { room: Room }) {
           ? ([Picture, "pink"] as const)
           : /video|walkthrough/i.test(name)
             ? ([Video, "amber"] as const)
-            : ([BriefcaseBusiness, "purple"] as const);
+            : ([BriefcaseBusiness, "purple"] as const));
   return (
     <span className={"room-avatar " + tone}>
       <Icon size={22} />
@@ -100,7 +123,9 @@ export function Chats({
   item,
   admin,
   navigation,
+  pinned,
 }: {
+  pinned?: Record<string, Pinned[]>;
   email: string;
   promotion?: (node: HTMLDivElement | null) => void | (()=>void);
   api: ChatApi;
@@ -267,7 +292,9 @@ export function Chats({
                       ? "Project chat"
                       : r.tasks[0].id === "@community"
                         ? "Contributors and admins"
-                        : "Task chat")}
+                        : r.track
+                          ? "Track forum"
+                          : "Task chat")}
                 </p>
               </div>
             </a>
@@ -291,6 +318,7 @@ export function Chats({
               .join("|")}
 
             room={selected}
+            pins={pinned?.[selected.tasks[0].id]}
             api={api}
             admin={admin}
             onSent={() => setRefresh((x) => x + 1)}
@@ -319,7 +347,9 @@ function Conversation({
   api,
   admin,
   onSent,
+  pins,
 }: {
+  pins?: Pinned[];
   email: string;
   room: Room;
   api: ChatApi;
@@ -327,7 +357,9 @@ function Conversation({
   onSent: () => void;
 }) {
   const task = room.tasks[0].id,
-    community = task === "@community";
+    forum = task.startsWith("@track:"),
+    // Community and Track forums are shared rooms: no private threads, no task link.
+    community = task === "@community" || forum;
   const [messages, setMessages] = useState<Message[]>([]),
     [more, setMore] = useState(false),
     [loaded, setLoaded] = useState(false);
@@ -483,7 +515,9 @@ function Conversation({
         <div className="chat-title">
           <h2 title={title(room)}>{title(room)}</h2>
           <p>
-            {community
+            {forum
+              ? "Track members and admins · Start a conversation below"
+              : community
               ? "Contributors and admins"
               : room.project
                 ? "Shared project chat"
@@ -500,6 +534,18 @@ function Conversation({
           </a>
         )}
       </header>
+      {forum && (
+        <details className="chat-pins" open={!!pins?.length}>
+          <summary><Pin size={15} /> {pins?.length ? pins.length + " open " + (pins.length === 1 ? "task" : "tasks") + " in this track" : "No open tasks in this track yet"}</summary>
+          {pins?.map((p) => (
+            <a key={p.id} href={p.href}>
+              <strong>{p.title}</strong>
+              <small>{p.upcoming ? "Upcoming · reserve early" : "Open now"} · {p.summary}</small>
+            </a>
+          ))}
+          <a href="/workspace/tracks">Your track page · equipment and sample</a>
+        </details>
+      )}
       <div
         className="chat-log"
         ref={feed}
@@ -532,6 +578,7 @@ function Conversation({
               <p className="chat-day">{day(m.date)}</p>
             )}
             <div className={"chat-line " + (m.mine ? "mine" : "")}>
+              {!m.mine && !m.admin && <Person name={m.author} photo={m.photo} />}
               <article className="bubble">
                 {!m.mine && (
                   <strong>

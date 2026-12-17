@@ -1,6 +1,7 @@
 import {canStart,hasWorkSlot,startedTasks} from '../public/assets/workspace-data.js';
 import {readiness} from '../public/assets/task-readiness.js';
 import {taskCurrency,taskMoney,submissionWindow} from '../public/assets/task-terms.js';
+import {track,taskTrack} from '../public/assets/tracks.js';
 
 const link=(tab,id)=>'/workspace/'+tab+(id?'?item='+encodeURIComponent(id):'');
 const limit=80;
@@ -29,6 +30,11 @@ export function recordNotifications(state,updates,before,action) {
         const pay=taskMoney(row.reward,taskCurrency(row))+' per approval'+(row.earlyBonus===false?'':' + 10% early bonus');
         for(const r of data.reservations.filter(r=>r.task===id))
           add(r.email,'opportunities','Opportunity · pay confirmed',row.title+' · '+pay,id);
+      }
+      if(row.status==='published' && old?.status!=='published' && !row.assignee && !row.pilotOf){
+        const t=track(taskTrack(row));
+        if(t)for(const m of (data.trackMembers??[]).filter(m=>m.track===t.id))
+          add(m.email,row.stage&&row.stage!=='Confirmed'?'opportunities':'tasks','New in '+t.title,row.title,id);
       }
       if(row.status==='published' && row.assignee && (old?.assignee!==row.assignee || old?.status!=='published'))
         add(row.assignee,'tasks','Task assigned',row.title,id,true,'task',id);
@@ -113,6 +119,16 @@ export function recordNotifications(state,updates,before,action) {
       if(!old)add(row.email,'learning','Sponsorship offer · 24 hours',row.title+' · Expires '+expiryFormat.format(new Date(row.expires))+' (Kampala time)',
         undefined,true,'sponsorship',id);
       break;
+    case 'trackSample': {
+      const title=track(row.track)?.title??'Track';
+      if(row.status==='Submitted' && old?.status!=='Submitted')
+        add('','tracks','Track sample to review',row.name+' · '+title,row.track,true,'track-sample',id);
+      if(old?.status==='Submitted' && row.status==='Qualified')
+        add(row.email,'tracks','You’re qualified · '+title,row.feedback||'Your sample was approved.',row.track);
+      if(old?.status==='Submitted' && row.status==='Try again')
+        add(row.email,'tracks','Sample needs another try · '+title,row.feedback,row.track);
+      break;
+    }
     case 'paused':
       if(!old)add(id,'profile','Workspace access paused','Vetella paused your workspace access.');
       break;
@@ -173,6 +189,7 @@ function requiresAttention(item,data,user) {
     return data['vetella-course-orders'].some(row=>row.id===id && row.status==='pending');
   case 'project':return data['vetella-projects-v1'].some(row=>row.id===id && row.revision===item.recordVersion && row.status!=='Completed');
   case 'assessment':return data['vetella-competency-reviews-v1'].some(row=>row.id===id && row.status===item.recordVersion);
+  case 'track-sample':return (data.trackSamples??[]).some(row=>row.id===id && row.status==='Submitted');
   default:return true;
   }
 }

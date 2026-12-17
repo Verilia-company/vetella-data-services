@@ -147,7 +147,8 @@ export default async function handler(req,res){
    }
  }
  if(body.action==='discussion' || body.action==='discussion-post' || body.action==='chat-file'){
-   const community=body.input.task==='@community';
+   // Community and Track forums are shared rooms that work without task discussions.
+   const community=body.input.task==='@community'||/^@track:(language|video|annotation|evaluation)$/.test(body.input.task??'');
    if(!community && process.env.WORKSPACE_DISCUSSIONS!=='enabled')return res.status(503).json({error:'Task discussions are unavailable.'});
    const {task,before,parent,text,visibility}=body.input;
    const post=body.action==='discussion-post';
@@ -155,7 +156,7 @@ export default async function handler(req,res){
    const upload=post && body.input.file!=null?chatFile(body.input.file):null;
    if(download && (!body.input.id || !validMessageId(body.input.id)))return res.status(400).json({error:'Invalid message.'});
    if(community && post && visibility!=='shared')
-     return res.status(400).json({error:'Community messages are shared. Use a task discussion for private messages.'});
+     return res.status(400).json({error:'Community and track forum messages are shared. Use a task discussion for private messages.'});
    function validMessageId(value){return typeof value==='string' && /^[1-9][0-9]{0,17}$/.test(value);}
    const validId=value=>value==null || validMessageId(value);
    if(typeof task!=='string' || !task || task.length>160 || !validId(before) || !validId(parent) ||

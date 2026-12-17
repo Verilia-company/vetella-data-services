@@ -1,8 +1,9 @@
 "use client";
 import {PriceReport,type LoadPrices} from "../../components/price-report";
 import {Pipeline,type PipelineModel} from "../../components/pipeline";
+import {Tracks,type TracksModel} from "../../components/tracks";
 import {TaskAgent,type AgentApi} from "../../components/task-agent";
-import {Bot,CalendarClock} from "lucide-react";
+import {Bot,CalendarClock,Compass} from "lucide-react";
 import {WorkspaceHelp,Support} from "../../components/workspace-help";
 import {ShareInvite} from "../../components/share-invite";
 import {WorkspaceSwitch,StaffProfile,type StaffControls} from "../../components/staff-profile";
@@ -367,6 +368,8 @@ type Data = {
   staff?: StaffControls;
   learningWallet?:WalletView;
   pipeline?: PipelineModel;
+  tracks?: TracksModel;
+  trackPrompt?: boolean;
   agent?:AgentApi;
   prices?:LoadPrices;
   analytics?:Load;
@@ -374,6 +377,7 @@ type Data = {
   support?:(form:HTMLFormElement|null)=>void;
   chatApi?: ChatApi;
   initialRooms?: import("../../components/chats").Room[];
+  pinned?: Record<string, import("../../components/chats").Pinned[]>;
   version: number;
   title: string;
   role: "contributor" | "admin" | "client";
@@ -399,6 +403,7 @@ type Data = {
 };
 const icons: Record<string, LucideIcon> = {
   opportunities:CalendarClock,
+  tracks:Compass,
   agent:Bot,
   help:CircleHelp,
   support:LifeBuoy,
@@ -614,6 +619,7 @@ function Dashboard({ data }: { data: Data }) {
         item={data.record}
         admin={role === "admin"}
         navigation={navigation}
+        pinned={data.pinned}
       />
     );
   const PageIcon = icons[section] || LayoutGrid;
@@ -769,7 +775,11 @@ function Dashboard({ data }: { data: Data }) {
         </a>}
         {section==="tasks"&&role==="admin"&&<a href="/workspace/agent" className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><Bot/>Task assistant<ChevronRight className="ml-auto"/></a>}
         {data.agent&&role==="admin"&&<TaskAgent api={data.agent} email={data.email}/>}
+        {data.trackPrompt&&<a href="/workspace/tracks" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white">
+          <Compass className="shrink-0 text-[#cdf36b]"/><span className="flex-1 font-bold">Choose your tracks<small className="block font-normal">Language, video collection, annotation or AI evaluation. Get matched to work, send a sample and join the forum.</small></span><ChevronRight/>
+        </a>}
         {data.pipeline&&<Pipeline model={data.pipeline} focus={data.record}/>}
+        {data.tracks&&<Tracks model={data.tracks}/>}
         {section==="pricing"&&role==="admin"&&data.prices&&<PriceReport load={data.prices}/>}
         {section==="help" && <WorkspaceHelp role={role}/>}
         {section==="support" && <Support key={data.email} email={data.email} bind={data.support}/>}
