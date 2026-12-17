@@ -6,7 +6,7 @@ type Person={id:string;name:string;email:string;availability:string;ready:boolea
 type Opportunity={
  id:string;title:string;description:string;stage:string;skill:string;criteria?:string;cap:number|null;
  count:number;currency:string;roster:Person[];training:{title:string;url:string}[];
- base:string;total:string;extra:string;forecast?:{units:number;revenue:string;bonuses:string;retained:string;negative:boolean;referral:string};
+ base:string;total:string;extra:string;bonus:boolean;pending:boolean;estimate:string|null;forecast?:{units:number;revenue:string;bonuses:string;retained:string;negative:boolean;referral:string};
  run:(action:string,input:object)=>Promise<void>;
 };
 export type PipelineModel={admin:boolean;rows:Opportunity[]};
@@ -34,13 +34,23 @@ function Card({t,admin}:{t:Opportunity;admin:boolean}){
   {t.criteria&&<p className="text-soft">{t.criteria}</p>}
   {t.cap&&<progress aria-label="Reservations" className="w-full h-2 accent-[#235ce2]" value={t.count} max={t.cap}/>}
   {!closed&&<div className="rounded-2xl bg-emerald-500/10 p-4">
-    <p>{live?"Base pay":"Estimated base pay"} · {t.base} per approval</p>
-    <strong>{live&&!mine&&!admin?"Early reservations ended":t.total+" with the 10% early bonus"}</strong>
-    {(admin||mine||!live)&&<p className="text-xs">Includes {t.extra} extra per approved submission.</p>}
+    {t.pending?<>
+     <p>{t.estimate?"Estimated pay · "+t.estimate+" per approval":"Contributor pay"}</p>
+     <strong>Pay to be confirmed</strong>
+     <p className="text-xs">{t.bonus?"Early reservations earn 10% extra on approved work once pay is confirmed. ":""}{admin?"Confirm the pay in Edit terms before production.":"You’ll be notified of the final rate before any work starts."}</p>
+    </>:t.bonus?<>
+     <p>{live?"Base pay":"Estimated base pay"} · {t.base} per approval</p>
+     <strong>{live&&!mine&&!admin?"Early reservations ended":t.total+" with the 10% early bonus"}</strong>
+     {(admin||mine||!live)&&<p className="text-xs">Includes {t.extra} extra per approved submission.</p>}
+    </>:<>
+     <p>{live?"Base pay":"Estimated base pay"}</p>
+     <strong>{t.base} per approval</strong>
+     {admin&&<p className="text-xs">No early bonus on this opportunity.</p>}
+    </>}
   </div>}
   {closed?<p>Production cancelled. Existing paid pilot commitments still apply.</p>:!live&&<p className="text-soft">Unconfirmed project. Reserving is free and gives priority consideration for pilots. Selection and earnings aren’t guaranteed. Training purchases never guarantee work.</p>}
-  {mine&&<b className="flex items-center gap-2"><CheckCircle2 size={17}/>{closed?"Reservation ended":live?"Early bonus secured":"Reserved"} · {mine.availability}</b>}
-  {mine?.pilot&&<a className={secondary} href={"/workspace/tasks?item="+mine.pilot}>Paid pilot · {mine.pilotPay} incl. bonus · {mine.result}<ArrowUpRight size={16}/></a>}
+  {mine&&<b className="flex items-center gap-2"><CheckCircle2 size={17}/>{closed?"Reservation ended":live?(t.bonus?"Early bonus secured":"Reserved early"):"Reserved"} · {mine.availability}</b>}
+  {mine?.pilot&&<a className={secondary} href={"/workspace/tasks?item="+mine.pilot}>Paid pilot · {mine.pilotPay}{t.bonus?" incl. bonus":""} · {mine.result}<ArrowUpRight size={16}/></a>}
   {!admin&&open&&(!full||mine)&&<form className="grid grid-cols-1 gap-3" onSubmit={e=>{
     e.preventDefault();run("reserve",{stage:t.stage,availability:new FormData(e.currentTarget).get("availability")});
   }}>
@@ -50,7 +60,7 @@ function Card({t,admin}:{t:Opportunity;admin:boolean}){
    <button disabled={busy} className={primary}>{mine?"Update availability":"Reserve for free"}</button>
   </form>}
   {!admin&&open&&full&&!mine&&<p>All reservations taken</p>}
-  {mine&&!mine.pilot&&!live&&!closed&&<button disabled={busy} className={secondary} onClick={()=>confirm("Release your reservation and give up the 10% bonus?")&&run("reserve",{withdraw:true})}>Release reservation</button>}
+  {mine&&!mine.pilot&&!live&&!closed&&<button disabled={busy} className={secondary} onClick={()=>confirm(t.bonus?"Release your reservation and give up the 10% bonus?":"Release your reservation?")&&run("reserve",{withdraw:true})}>Release reservation</button>}
   {!admin&&!closed&&!live&&t.training.map(r=><a className="underline" key={r.title} href={r.url}>Training for selection · {r.title}</a>)}
   {live&&<a className={primary} href={href}>{admin?"Manage live task":"View confirmed task"}<ArrowUpRight size={16}/></a>}
   {open&&<button className={secondary} onClick={async()=>{
@@ -65,23 +75,24 @@ function Card({t,admin}:{t:Opportunity;admin:boolean}){
    </details>
    {!closed&&!live&&<div className="flex gap-2 flex-wrap">
     <a className={secondary} href={href+"&edit=1"}>Edit terms</a>
-    {(stages[t.stage]||[]).map(stage=><button disabled={busy} key={stage} className={stage==="Confirmed"?primary:secondary} onClick={()=>{
+    {(stages[t.stage]||[]).filter(stage=>!(t.pending&&stage==="Confirmed")).map(stage=><button disabled={busy} key={stage} className={stage==="Confirmed"?primary:secondary} onClick={()=>{
       if(stage==="Closed"&&!confirm("Close permanently and notify everyone who reserved? Paid pilots remain active."))return;
-      if(stage==="Confirmed"&&!confirm("Publish production work now and notify everyone who reserved? Their 10% bonus will apply to every approval."))return;
+      if(stage==="Confirmed"&&!confirm("Publish production work now and notify everyone who reserved?"+(t.bonus?" Their 10% bonus will apply to every approval.":"")))return;
       run("opportunity-stage",{stage});
     }}>{({Confirmed:"Confirm & publish",Closed:"Close",Upcoming:"Reopen",Pilot:"Open pilot","On hold":"Put on hold"} as Record<string,string>)[stage]}</button>)}
    </div>}
+   {!closed&&!live&&t.pending&&<p className="text-soft">Confirm & publish appears once the pay is confirmed.</p>}
    <details><summary className="cursor-pointer font-bold py-2">{t.count} reserved · {t.roster.filter(r=>r.ready).length} ready for screening · {t.roster.filter(r=>r.pilot).length} invited</summary>
     <p className="text-soft">Readiness checks profile and training. Screening still applies. Earliest reservations appear first.</p>
     <input className={field} type="search" placeholder="Name, email, availability or pilot status" aria-label="Search reservations" value={search} onChange={e=>setSearch(e.target.value)}/>
     {t.roster.filter(r=>[r.name,r.email,r.availability,r.result].join(" ").toLowerCase().includes(search.toLowerCase())).map(r=><div className="border-t mt-3 pt-3" key={r.id}>
      <strong>{r.name}</strong><p>{r.email}</p><p>{r.availability} · {r.ready?"Ready for screening":"Check requirements"}</p>
-     {r.pilot?<a className="underline" href={"/workspace/tasks?item="+r.pilot}>Pilot · {r.pilotPay} incl. bonus · {r.result}</a>:t.stage==="Pilot"&&r.ready&&<details><summary className="cursor-pointer py-3 font-semibold">Invite to a paid pilot</summary>
+     {r.pilot?<a className="underline" href={"/workspace/tasks?item="+r.pilot}>Pilot · {r.pilotPay}{t.bonus?" incl. bonus":""} · {r.result}</a>:t.stage==="Pilot"&&r.ready&&<details><summary className="cursor-pointer py-3 font-semibold">Invite to a paid pilot</summary>
       <form className="grid grid-cols-1 gap-3" onSubmit={e=>{
         e.preventDefault();const fields=Object.fromEntries(new FormData(e.currentTarget));
-        if(confirm("Assign this paid pilot to "+r.name+" at "+t.currency+" "+fields.rate+" plus 10%? Terms will be locked."))run("invite-pilot",{...fields,reservation:r.id});
+        if(confirm("Assign this paid pilot to "+r.name+" at "+t.currency+" "+fields.rate+(t.bonus?" plus 10%":"")+"? Terms will be locked."))run("invite-pilot",{...fields,reservation:r.id});
       }}>
-       <label>Base pay ({t.currency}) + 10% on approval<input required className={field} type="number" min={t.currency==="USD"?"0.05":"5"} step={t.currency==="USD"?"0.01":"1"} name="rate"/></label>
+       <label>Base pay ({t.currency}){t.bonus?" + 10% on approval":""}<input required className={field} type="number" min={t.currency==="USD"?"0.05":"5"} step={t.currency==="USD"?"0.01":"1"} name="rate"/></label>
        <label>Pilot brief, deadline and acceptance criteria<textarea required className={field} minLength={10} maxLength={4000} name="instructions"/></label>
        <p>One submission. The pilot stays payable even if production is cancelled.</p>
        <button disabled={busy} className={primary}>Send pilot invitation</button>
@@ -99,7 +110,7 @@ export function Pipeline({model:{admin,rows},focus}:{model:PipelineModel;focus?:
  return <div className="grid grid-cols-1 gap-4 min-w-0">
   <section className="rounded-3xl bg-linear-to-br from-[#235ce2] to-[#122852] text-white p-5">
     <CalendarClock className="text-[#cdf36b]"/><h2 className="text-xl mt-3 font-bold">{admin?"Opportunity pipeline":"Get in early"}</h2>
-    <p className="my-2 text-sm">{admin?"Create a task for all contributors. Choose Post as upcoming on the final review screen.":"Reserve your interest while we’re in talks. Earn 10% extra on approved pilot and production submissions."}</p>
+    <p className="my-2 text-sm">{admin?"Create a task for all contributors. Choose Post as upcoming on the final review screen.":"Reserve your interest while we’re in talks. Many opportunities pay 10% extra to early contributors on approved work."}</p>
     {admin&&<p className="font-bold">{confirmed} of {rows.length} confirmed {rows.length?" · "+Math.round(100*confirmed/rows.length)+"%":""}</p>}
     <a className="underline text-sm" href="/workspace/tasks">{admin?"Go to Tasks":"Browse live tasks"}</a>
   </section>

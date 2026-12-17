@@ -51,7 +51,9 @@ const fields={mode:{type:'string',enum:['draft','upcoming','live']},title:str(10
  skill:str(80),currency:{type:'string',enum:['USD','UGX']},reward:{type:'number',minimum:0,maximum:99999999},
  peopleCap:{type:'integer',minimum:1,maximum:999999},submissionLimit:{type:'integer',minimum:1,maximum:100},
  submissionsOpen:{type:'string',format:'date'},submissionsClose:{type:'string',format:'date'},
- criteria:str(2000),questions:{type:'array',maxItems:12,items:str(300)}};
+ criteria:str(2000),questions:{type:'array',maxItems:12,items:str(300)},
+ earlyBonus:{type:'boolean',description:'Upcoming only. Default true: early contributors earn 10% extra on approved work. Set false to pay the base rate only.'},
+ payPending:{type:'boolean',description:'Upcoming only. True opens reservations before pay is agreed; reward is then an optional estimate (0 if unknown). Confirm the rate in the workspace before production.'}};
 export const briefSchema={type:'object',properties:fields,required:['mode','title','description','instructions','skill','currency','reward','peopleCap','submissionLimit'],additionalProperties:false};
 export function prepare(b){
  if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!Object.hasOwn(fields,k))||
@@ -62,7 +64,8 @@ export function prepare(b){
    const v=b[k];
    if(s.enum&&!s.enum.includes(v)||s.type==='string'&&(typeof v!=='string'||!v.trim()||v.length>s.maxLength)||
      s.type==='integer'&&(!Number.isSafeInteger(v)||v<s.minimum||v>s.maximum)||
-     s.type==='number'&&(!Number.isFinite(v)||v<0||(b.mode!=='draft'&&v===0))||
+     s.type==='number'&&(!Number.isFinite(v)||v<0||(b.mode!=='draft'&&v===0&&!(b.mode==='upcoming'&&b.payPending===true)))||
+     s.type==='boolean'&&(typeof v!=='boolean'||b.mode==='live')||
      s.type==='array'&&(!Array.isArray(v)||v.some(q=>typeof q!=='string')))throw Error('Check '+k+'.');
    brief[k]=typeof v==='string'?v.trim():v;
  }
@@ -75,7 +78,7 @@ export function prepare(b){
 const annotations=readOnlyHint=>({readOnlyHint,destructiveHint:false,openWorldHint:!readOnlyHint,idempotentHint:true});
 const auth=[{type:'oauth2',scopes:[scope]}];
 export const tools=[
- {name:'preview_task',description:'Validate a Vetella brief. Show the entire result to the admin and ask for approval before posting. Never guess pay, limits or confirmation. Upcoming means free reservations and 10% extra on approved work. Live opens applications. All require screening.',inputSchema:briefSchema,annotations:annotations(true),securitySchemes:auth},
+ {name:'preview_task',description:'Validate a Vetella brief. Show the entire result to the admin and ask for approval before posting. Never guess pay, limits or confirmation. Upcoming means free reservations, with 10% extra on approved work unless earlyBonus is false. For Upcoming, set payPending true when the pay is not agreed yet; never invent a figure. Live opens applications. All require screening.',inputSchema:briefSchema,annotations:annotations(true),securitySchemes:auth},
  {name:'post_task',description:'Save a draft or post a reviewed task to Vetella. Only call after the user explicitly approves the exact preview. Resending the same brief returns the existing task.',inputSchema:{type:'object',properties:{brief:briefSchema,approval:str(120)},required:['brief','approval'],additionalProperties:false},annotations:annotations(false),securitySchemes:auth},
  {name:'get_task_status',description:'Check the status of one task created by this administrator through the assistant.',inputSchema:{type:'object',properties:{id:{type:'string',format:'uuid'}},required:['id'],additionalProperties:false},annotations:annotations(true),securitySchemes:auth}
 ];
@@ -90,7 +93,7 @@ export async function invoke(name,input,access,db){
  const proof=expires=>expires+'.'+sign('review',access+'/'+hash+'/'+expires);
  if(preview){
    await db('verify',{access});
-   return {brief,approval:proof(Date.now()+900000),screening:'Admin approval required',bonus:task.stage?'10% on approved early contributor work':'None',visibility:task.stage?'Unconfirmed reservations only':task.status};
+   return {brief,approval:proof(Date.now()+900000),screening:'Admin approval required',bonus:task.stage&&task.earlyBonus!==false?'10% on approved early contributor work':'None',pay:task.payPending?(task.reward>0?'Estimate, to be confirmed':'To be confirmed'):'Confirmed',visibility:task.stage?'Unconfirmed reservations only':task.status};
  }
  const until=Number(String(input.approval).split('.')[0]);
  if(!Number.isSafeInteger(until)||until<Date.now()||!valid(input.approval,proof(until)))throw Error('Preview the exact brief again before posting.');

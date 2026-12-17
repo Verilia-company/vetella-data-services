@@ -143,3 +143,10 @@ sections. Old portal URLs and /mobile redirect to /workspace. React renders
 the navigation, contributor dashboard, task details and profile forms.
 Specialist panels still use shared JavaScript view builders and handlers.
 Run npm start for the local Next.js export with development API handlers.
+
+## Upcoming opportunities: pay and early bonus
+
+An Upcoming opportunity has two switches. You'll find them on the last step of the task builder, and they are also available to the assistant tools as `earlyBonus` and `payPending`.
+
+- **10% early bonus** (on by default). Turn it off to pay the base rate only. Once someone has reserved with the bonus, it stays on.
+- **Pay to be confirmed.** Opens reservations before the rate is agreed. Any pay entered shows as an estimate, and the rate may change. Pilots can still run. **Confirm & publish** stays blocked until an admin enters the final rate and unticks the switch in Edit terms. Everyone who reserved then gets an "Opportunity · pay confirmed" notice. After that the rate can only go up.

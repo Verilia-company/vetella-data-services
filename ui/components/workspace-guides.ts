@@ -75,7 +75,7 @@ const roles:Record<Role,Guide[]>={
  ["Earnings","How do paid pilots and the early bonus work?",[
   "Check Notifications or open Mine in Upcoming opportunities. Review any assigned pilot, pay and requirements before starting. A closed project can still have an outstanding paid pilot.",
   "When production is confirmed, open the live task and complete screening. A reservation does not bypass eligibility or guarantee a production place.",
-  "Each approved pilot or production submission earns the reserved contributor 10% extra, rounded to a cent or shilling. A $20 base pays $22. Revisions do not earn a second bonus. Check Earnings for the breakdown."
+  "When an opportunity shows the early bonus, each approved pilot or production submission earns the reserved contributor 10% extra, rounded to a cent or shilling. A $20 base pays $22. Revisions do not earn a second bonus. If pay shows as to be confirmed, you are notified of the final rate before production. Check Earnings for the breakdown."
  ],"opportunities","Check my invitations","early bonus pilot payment approved submissions"],
 
  ["Referrals","Invite someone to a course",[
@@ -154,13 +154,13 @@ const roles:Record<Role,Guide[]>={
  ],"agent","Manage ChatGPT access","revoke plugin oauth mcp admin connector"],
 
  ["Operations","Open reservations and invite a paid pilot",[
-  "Create a paid task for all contributors. Use a public title and summary without client details. Set the contributor cap, base pay and screening rules. Select Post as upcoming at review, then Open reservations.",
+  "Create a paid task for all contributors. Use a public title and summary without client details. Set the contributor cap, base pay and screening rules. Select Post as upcoming at review. Turn off the 10% early bonus if it doesn’t fit the budget, or choose Pay to be confirmed if the rate isn’t agreed yet, then Open reservations.",
   "Open the pipeline. Review availability, profile and training readiness. Open pilot, expand the roster and select an eligible volunteer. Include one deliverable, deadline and acceptance criteria in the brief.",
   "Confirm the pilot rate before sending. Each invitation creates a separate assigned task with locked terms. Use Reviews and Task finances to approve and pay it even if the project falls through."
  ],"opportunities","Manage reservations","book upcoming opportunity pilot invitations"],
  ["Finance","Confirm or close an upcoming project",[
   "Check the forecast. It estimates production assuming both the early bonus and referral costs apply to all work. Reconcile separate pilot obligations in Task finances.",
-  "Use Put on hold to pause new reservations. Reopen before confirming. Confirm & publish activates production, preserves early bonuses and sends a workspace notification. Screening and task capacity still apply.",
+  "If pay is still to be confirmed, open Edit terms, enter the final rate and untick Pay to be confirmed. Everyone who reserved is notified. Use Put on hold to pause new reservations. Reopen before confirming. Confirm & publish activates production, preserves early bonuses and sends a workspace notification. Screening and task capacity still apply.",
   "Close permanently if negotiations end without production. Existing pilots remain separate. Reservations alone create no payment."
  ],"opportunities","Open pipeline","conversion projected margin approval bonus cancel opportunity"],
 

@@ -111,3 +111,43 @@ test('draft publication opens reservations and includes both bonuses in the fore
  assert.equal(f.bonuses,'$1.00');
  assert.equal(f.referral,'$1.10');
 });
+test('reservations can open before pay is agreed and production waits for a confirmed rate',()=>{
+ const {call,id,input,reserve,stage,form}=setup({reward:'0',payPending:true});
+ const v=call(a,'view');
+ assert.equal(v.pending,true);assert.equal(v.estimate,null);assert.equal(v.bonus,true);
+ reserve(a);
+ assert.throws(()=>stage('Confirmed'),/Confirm the contributor pay/);
+ stage('Pilot');stage('On hold');stage('Upcoming');
+ // While pending the rate may change, even downwards.
+ call(admin,'task',{...form,...input(),reward:'5',payPending:true});
+ call(admin,'task',{...form,...input(),reward:'4',payPending:false});
+ assert.equal(call(a,'view').pending,false);
+ assert.ok(call(a,'inbox').some(n=>n.title==='Opportunity · pay confirmed'&&/\$4\.00 per approval \+ 10% early bonus/.test(n.detail)));
+ assert.throws(()=>call(admin,'task',{...form,...input(),reward:'4',payPending:true}),/already confirmed/);
+ assert.throws(()=>call(admin,'task',{...form,...input(),reward:'3'}),/promised/);
+ stage('Confirmed');
+ assert.throws(()=>setup({reward:'0'}),/mark it as to be confirmed/);
+});
+test('the early bonus can be turned off before anyone reserves, but not taken away afterwards',()=>{
+ const {call,input,reserve,stage,data}=setup({reward:'4',earlyBonus:false});
+ const v=call(a,'view');
+ assert.equal(v.bonus,false);assert.equal(v.total,v.base);
+ assert.equal(data(a)['vetella-test-tasks'][0].earlyBonus,false);
+ reserve(a);stage('Pilot');
+ const request={...input(),reservation:call(admin,'view').roster[0].id,rate:'5',instructions:'Read these lines before Friday.'};
+ call(admin,'invite-pilot',request);
+ const pilot=call(a,'view').roster[0].pilot;
+ call(a,'start',{id:pilot});call(a,'deliver',{task:pilot,work:'sample'});
+ const row=data(a)['vetella-task-submissions'][0];
+ call(admin,'review',{id:row.id,decision:'Approved',feedback:'Accepted'});
+ assert.equal(data(a)['vetella-task-submissions'][0].reward,5);
+ // A tiny rate is fine without a bonus; with a bonus it must round to at least one cent.
+ setup({reward:'0.04',earlyBonus:false});
+ assert.throws(()=>setup({reward:'0.04'}),/bonus off/);
+ const on=setup({reward:'4'});
+ on.reserve(a);
+ assert.throws(()=>on.call(admin,'task',{...on.form,...on.input(),earlyBonus:false}),/reserved with the 10% early bonus/);
+ const off=setup({reward:'4'});
+ off.call(admin,'task',{...off.form,...off.input(),earlyBonus:false});
+ assert.equal(off.call(a,'view').bonus,false);
+});

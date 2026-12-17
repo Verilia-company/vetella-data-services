@@ -1,6 +1,6 @@
 import {getSession,readLocal} from '../public/assets/contributor-state.js';
 import {tasks,profile,taskCurrencyLocked} from '../public/assets/workspace-data.js';
-import {places,reservations,bonus} from '../public/assets/opportunity.js';
+import {places,reservations,bonus,hasBonus} from '../public/assets/opportunity.js';
 import {profileMatch} from '../public/assets/task-plan.js';
 import {readiness} from '../public/assets/task-readiness.js';
 
@@ -9,22 +9,44 @@ const next={
  Pilot:['On hold','Confirmed','Closed'],
  'On hold':['Upcoming','Pilot','Closed']
 };
-function validate(t){
- if(t.assignee||!bonus(t))throw Error('Choose all contributors and a reward large enough for a 10% bonus.');
+function payTermsReady(t,confirming){
+ if(t.payPending){
+   if(confirming)throw Error('Confirm the contributor pay in Edit terms before confirming production.');
+   return;
+ }
+ if(!(t.reward>0))throw Error('Set the contributor pay, or mark it as to be confirmed.');
+ if(hasBonus(t)&&!bonus(t))throw Error('Raise the pay so the 10% bonus is at least one cent or shilling, or turn the bonus off.');
+}
+function validate(t,confirming=false){
+ if(t.assignee)throw Error('Choose all contributors. Opportunities must remain open to all.');
+ payTermsReady(t,confirming);
  if(t.submissionsClose && t.submissionsClose<new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kampala'}).format(new Date()))
    throw Error('Update the expired submission deadline first.');
+}
+const flag=(value,fallback)=>value==null?fallback:value===true||value==='yes';
+// Early bonus (default on) and "pay to be confirmed" apply to opportunities only.
+function terms(t,old,input){
+ if(flag(input.earlyBonus,old?.earlyBonus!==false))delete t.earlyBonus;else t.earlyBonus=false;
+ if(flag(input.payPending,!!old?.payPending))t.payPending=true;else delete t.payPending;
 }
 export function prepareOpportunity(t,old,input){
  if(old?.pilotOf)throw Error('Pilot terms are locked. Create a separate task for additional work.');
  if(old?.stage){
    Object.assign(t,{stage:old.stage,reserved:old.reserved});
-   if(t.assignee||t.currency!==old.currency||t.reward<old.reward||places(t)<old.reserved)
+   terms(t,old,input);
+   if(t.payPending&&!old.payPending)throw Error('Pay is already confirmed. Keep the promised rate.');
+   if(t.assignee||!old.payPending&&(t.currency!==old.currency||t.reward<old.reward)||places(t)<old.reserved)
      throw Error('Keep the promised rate, currency and reserved capacity. Opportunities must remain open to all.');
+   if(old.reserved>0&&hasBonus(old)&&!hasBonus(t))
+     throw Error('People reserved with the 10% early bonus. Keep it, or close this opportunity and post a new one.');
+   if(t.stage!=='Closed')payTermsReady(t,t.stage==='Confirmed');
  }else if(input.upcoming===true && t.status==='draft'){
    t.upcoming=true;
+   terms(t,old,input);
  }else if(input.upcoming===true && input.publish===true){
    if(old&&(old.status!=='draft'||taskCurrencyLocked(old)||readLocal('taskEligibility',[]).some(r=>r.task===old.id)))
      throw Error('Start with a new or unused draft.');
+   terms(t,old,input);
    validate(t);
    Object.assign(t,{stage:'Upcoming',reserved:0});
  }
@@ -62,7 +84,7 @@ export function transition(i){
  const t=find(i);
  if(i.expected!==t.updated || !Object.hasOwn(next,t.stage)||!next[t.stage].includes(i.stage))
    throw Error('Refresh the pipeline and check the stage.');
- if(i.stage!=='Closed'&&i.stage!=='On hold')validate(t);
+ if(i.stage!=='Closed'&&i.stage!=='On hold')validate(t,i.stage==='Confirmed');
  t.stage=i.stage;
  t.updated=new Date().toISOString();
 }
@@ -78,8 +100,8 @@ export function invitePilot(i,rate,instructions){
    description:'Paid pilot only. Review the terms before starting. Production is not guaranteed.',
    instructions,assignee:r.email,status:'published',updated:new Date().toISOString(),reward:rate,currency:t.currency,
    submissionLimit:1,requiresApproval:t.requiresApproval,criteria:t.criteria,questions:t.questions,
-   requirements:t.requirements,rules:t.rules,template:'Custom',specs:{},qaCost:0};
- if(!bonus(pilot))throw Error('Enter a paid pilot rate large enough for the bonus.');
+   requirements:t.requirements,rules:t.rules,template:'Custom',specs:{},qaCost:0,...(hasBonus(t)?{}:{earlyBonus:false})};
+ if(!(rate>0)||hasBonus(pilot)&&!bonus(pilot))throw Error(hasBonus(pilot)?'Enter a paid pilot rate large enough for the bonus.':'Enter a paid pilot rate.');
  r.pilot=pilot.id;
  tasks().push(pilot);
 }

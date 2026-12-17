@@ -95,7 +95,7 @@ export function projection(t) {
     Number(t.peopleCap) || Math.ceil(count / Number(t.submissionLimit || 1)),
   );
   const reward = units(t.reward),
-    early = t.upcoming || t.stage ? Math.floor((reward + 5) / 10) : 0,
+    early = (t.upcoming || t.stage) && t.earlyBonus !== false ? Math.floor((reward + 5) / 10) : 0,
     shares = count * reward,
     qa = count * units(t.qaCost),
     fees = count * Math.floor((reward + early + 5) / 10);

@@ -310,7 +310,7 @@ function Preview({ t, model, stats }) {
         <small>Contributor preview</small>
         <h3>{t.title || "Untitled task"}</h3>
         <strong>
-          {Number(t.reward) ? money(t.reward) + " per approval" : "Unpaid"} ·{" "}
+          {(t.upcoming || model.task?.stage) && t.payPending ? "Pay to be confirmed" : Number(t.reward) ? money(t.reward) + " per approval" : "Unpaid"} ·{" "}
           {Number(t.submissionLimit) > 1
             ? t.submissionLimit + " submissions"
             : "One-off"}
@@ -400,6 +400,8 @@ function initial(model) {
     : model.task || {};
   return {
     upcoming: !!s.upcoming,
+    earlyBonus: s.earlyBonus !== false,
+    payPending: !!s.payPending,
     title: s.title || "",
     description: s.description || "",
     instructions: s.instructions || "",
@@ -576,7 +578,7 @@ export default function TaskBuilder({ model }) {
         return "Increase capacity to meet the delivery target.";
     }
     if (n === 3) {
-      if (t.reward === "")
+      if (t.reward === "" && !(t.upcoming || s.stage))
         return "Enter contributor pay or use 0 for unpaid work.";
       if (
         [t.reward, t.qaCost, t.billingRate].some(
@@ -590,6 +592,8 @@ export default function TaskBuilder({ model }) {
       )
         return "Check amounts and currency precision.";
     }
+    if (n === 4 && (t.upcoming || s.stage) && !t.payPending && !(Number(t.reward) > 0))
+      return "Enter the contributor pay on the Pay step, or choose Pay to be confirmed.";
   }
   async function advance(publish = false) {
     for (let i = 0; i <= step; i++) {
@@ -607,7 +611,7 @@ export default function TaskBuilder({ model }) {
     }
     lock(true);
     try {
-      await model.save({ ...t, id: s.id ?? "", expected: s.updated, publish });
+      await model.save({ ...t, reward: t.reward === "" ? "0" : t.reward, id: s.id ?? "", expected: s.updated, publish });
       try {
         sessionStorage.removeItem(key);
       } catch {}
@@ -874,8 +878,18 @@ export default function TaskBuilder({ model }) {
               <h3>Check before publishing</h3>
               {s.status!=="published" && !s.stage && <label className="tb-review">
                 <input type="checkbox" checked={!!t.upcoming} onChange={e=>set({upcoming:e.target.checked})}/>
-                <span>Post as upcoming<small>Unconfirmed · free reservations · 10% extra on approved work. Use a public summary without client details. Set a contributor cap to limit reservations.</small></span>
+                <span>Post as upcoming<small>Unconfirmed · free reservations. Use a public summary without client details. Set a contributor cap to limit reservations.</small></span>
               </label>}
+              {(t.upcoming || s.stage) && s.stage !== "Confirmed" && s.stage !== "Closed" && <>
+                <label className="tb-review">
+                  <input type="checkbox" checked={t.earlyBonus} disabled={!!s.stage && s.reserved > 0 && s.earlyBonus !== false} onChange={e=>set({earlyBonus:e.target.checked})}/>
+                  <span>10% early bonus<small>{!!s.stage && s.reserved > 0 && s.earlyBonus !== false ? "Locked on: people have reserved with this bonus." : "Early contributors earn 10% extra on approved pilot and production work. Turn off to pay the base rate only."}</small></span>
+                </label>
+                <label className="tb-review">
+                  <input type="checkbox" checked={t.payPending} disabled={!!s.stage && !s.payPending} onChange={e=>set({payPending:e.target.checked})}/>
+                  <span>Pay to be confirmed<small>{!!s.stage && !s.payPending ? "Pay is confirmed and can’t be reopened." : "Open reservations before the rate is agreed. Any pay you entered shows as an estimate. Untick this in Edit terms to confirm the rate; everyone who reserved is notified. Production can’t start until pay is confirmed."}</small></span>
+                </label>
+              </>}
               {steps.slice(0, 4).map((label, i) => (
                 <button key={i} className="tb-review" onClick={() => go(i)}>
                   <span>
@@ -897,7 +911,10 @@ export default function TaskBuilder({ model }) {
                             " places · " +
                             (t.deliveryCap || "No fixed") +
                             " target",
-                          taskMoney(t.reward, t.currency) + " per approval",
+                          ((t.upcoming || s.stage) && t.payPending
+                            ? "Pay to be confirmed" + (Number(t.reward) ? " · est. " + taskMoney(t.reward, t.currency) : "")
+                            : taskMoney(t.reward || 0, t.currency) + " per approval") +
+                            ((t.upcoming || s.stage) ? (t.earlyBonus ? " + 10% early bonus" : " · no early bonus") : ""),
                         ][i]
                       }
                     </small>

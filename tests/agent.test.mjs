@@ -56,3 +56,12 @@ test('MCP discovery is public and calls require authorization',async()=>{
  assert.equal((await request('tools/call',{name:'post_task'})).code,401);
  assert.equal((await request('initialize')).body.result.serverInfo.name,'vetella-task-admin');
 });
+test('assistant can open reservations without confirmed pay or without the bonus',()=>{
+ const pending=prepare({...brief,reward:0,payPending:true}).task;
+ assert.equal(pending.stage,'Upcoming');assert.equal(pending.payPending,true);
+ assert.equal(prepare({...brief,earlyBonus:false}).task.earlyBonus,false);
+ assert.equal(prepare({...brief}).task.earlyBonus,undefined);
+ assert.throws(()=>prepare({...brief,mode:'live',reward:0,payPending:true}));
+ assert.throws(()=>prepare({...brief,payPending:'yes'}));
+ assert.throws(()=>prepare({...brief,reward:0,payPending:false}));
+});

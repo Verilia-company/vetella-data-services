@@ -25,6 +25,11 @@ export function recordNotifications(state,updates,before,action) {
         for(const r of data.reservations.filter(r=>r.task===id))
           add(r.email,'opportunities','Opportunity · '+row.stage,row.title,id);
       }
+      if(row.stage && old?.stage && old.payPending && !row.payPending){
+        const pay=taskMoney(row.reward,taskCurrency(row))+' per approval'+(row.earlyBonus===false?'':' + 10% early bonus');
+        for(const r of data.reservations.filter(r=>r.task===id))
+          add(r.email,'opportunities','Opportunity · pay confirmed',row.title+' · '+pay,id);
+      }
       if(row.status==='published' && row.assignee && (old?.assignee!==row.assignee || old?.status!=='published'))
         add(row.assignee,'tasks','Task assigned',row.title,id,true,'task',id);
       if(row.status==='published' && old?.status==='published' && (old.submissionsClose!==row.submissionsClose || old.due!==row.due)){

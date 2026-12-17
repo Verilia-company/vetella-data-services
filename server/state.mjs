@@ -104,7 +104,7 @@ export function snapshot(state){
    const started=data['vetella-test-started:'+user?.email]??[];
    for(const task of data['vetella-test-tasks']){
      if(task.stage && task.stage!=='Confirmed'){
-       for(const key of Object.keys(task))if(!['id','title','skill','description','stage','status','currency','reward','reserved','peopleCap','deliveryCap','updated','criteria','rules','requirements'].includes(key))delete task[key];
+       for(const key of Object.keys(task))if(!['id','title','skill','description','stage','status','currency','reward','reserved','peopleCap','deliveryCap','updated','criteria','rules','requirements','earlyBonus','payPending'].includes(key))delete task[key];
      }
      delete task.billing;
      delete task.qaCost;
