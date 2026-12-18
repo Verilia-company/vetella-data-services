@@ -387,6 +387,7 @@ function render() {
     tab === "tasks" && record && !tasks().some((task) => task.id === record);
   app.renderWorkspace({
     ...dashboard,
+    journey:(admin||learner)&&readLocal('journeyPreview',false),
     staff: user.canSwitch || admin ? {
       photo: admin ? readLocal("staffProfiles", []).find(p=>p.email===user.email)?.photo : undefined,
       memberRole: user.memberRole ?? "new",

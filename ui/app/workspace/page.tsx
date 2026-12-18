@@ -1,4 +1,5 @@
 "use client";
+import {Journey} from "../../components/journey";
 import {PriceReport,type LoadPrices} from "../../components/price-report";
 import {Pipeline,type PipelineModel} from "../../components/pipeline";
 import {Tracks,type TracksModel} from "../../components/tracks";
@@ -370,6 +371,7 @@ type Data = {
   pipeline?: PipelineModel;
   tracks?: TracksModel;
   trackPrompt?: boolean;
+  journey?: boolean;
   agent?:AgentApi;
   prices?:LoadPrices;
   analytics?:Load;
@@ -723,6 +725,9 @@ function Dashboard({ data }: { data: Data }) {
         </div>
       </header>
       <main key={data.version}>
+        {data.journey && !detail && (["overview","tracks","profile"].includes(section) || (role==="admin"&&section==="analytics")) ?
+        <Journey admin={role==="admin"} section={section}/> : <>
+        {data.journey && !detail && <a className="block mb-4 rounded-xl bg-panel p-4 font-bold" href="/workspace">← Staging · Return to practice and points</a>}
         <p
           className="workspace-status mb-4 text-lime empty:hidden"
           role="status"
@@ -1087,6 +1092,7 @@ function Dashboard({ data }: { data: Data }) {
             </button>
           </div>
         )}
+        </>}
       </main>
       {navigation}
     </div>

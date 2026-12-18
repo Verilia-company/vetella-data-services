@@ -1,5 +1,8 @@
 import { person, disabled } from "./studio-cloud.js";
 import { hydrate } from "./contributor-state.js";
+import {loadStage} from "./journey.mjs";
+const stage=loadStage();
+if(person.role==='contributor'&&stage.done)person.name=stage.profile.name;
 const email = "contributor@example.org";
 const date = "2026-12-10T09:00:00Z";
 const jobs = [
@@ -60,9 +63,12 @@ const rows = [0, 0, 3].map((index, i) => ({
 }));
 const inbox = { unread: 0, items: [] };
 const data = {
+  journeyPreview:true,
+  learningRewards:stage.ledger,
+  trackMembers:stage.joins.map(track=>({track,email,id:email+'/'+track,equipment:[]})),
   "vetella-test-tasks": jobs,
   "vetella-test-profiles": [
-    { ...person, role: "contributor", name: "Amina Kato", email },
+    { ...person, role: "contributor", name: "Amina Kato", ...(stage.done?{...stage.profile,languageRows:stage.profile.langs,languages:stage.profile.langs.map(l=>l.name).join(", ")}:{}), email },
   ],
   ["vetella-test-started:" + email]: ["speech", "review"],
   "vetella-task-submissions": rows,
