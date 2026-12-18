@@ -1,4 +1,7 @@
 // No provider, session cookies or remote credentials in design previews.
+if (location.pathname === '/onboarding') {
+  location.replace('/workspace?previewRole=contributor');
+}
 const selected = new URLSearchParams(location.search).get('previewRole');
 if(['admin','client','contributor'].includes(selected))sessionStorage.setItem('previewRole',selected);
 const role=location.pathname==='/workspace/courses/editor'?'admin':sessionStorage.getItem('previewRole')||'contributor';

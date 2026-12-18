@@ -63,8 +63,8 @@ const rows = [0, 0, 3].map((index, i) => ({
 }));
 const inbox = { unread: 0, items: [] };
 const data = {
-  journeyPreview:true,
-  learningRewards:stage.ledger,
+  journeyPreview:!new URLSearchParams(location.search).has('classic'),
+  get learningRewards(){return loadStage().ledger},
   trackMembers:stage.joins.map(track=>({track,email,id:email+'/'+track,equipment:[]})),
   "vetella-test-tasks": jobs,
   "vetella-test-profiles": [
