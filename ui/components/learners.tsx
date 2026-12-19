@@ -72,21 +72,24 @@ export default function Learners({mode='learners',api,request}:Props){
    }catch(e:any){report(e.message);setPending(false)}
  }
  const status=(r:any)=>access?r.admin?'Admin':r.eligible?'Eligible':'Unavailable':r.status;
- const matches=rows.filter(r=>(!course||course===r.id)&&(!filter||filter===status(r)||filter==='Failures'&&failed.includes(r.status)||filter==='Due now'&&r.ready)&&
+ const [testMode,setTestMode]=useState(false);
+ const visible=mail?rows.filter(r=>Boolean(r.is_test||/@resend\.dev$/i.test(r.recipient)||r.subject.startsWith('[SIMULATION]')||r.subject==='Test Email - vetella-data-services')===testMode):rows;
+ const matches=visible.filter(r=>(!course||course===r.id)&&(!filter||filter===status(r)||filter==='Failures'&&failed.includes(r.status)||filter==='Due now'&&r.ready)&&
    [r.name,r.email,r.title,r.recipient,r.subject,r.message_id].join(' ').toLowerCase().includes(q.trim().toLowerCase()));
- const stats=mail?[['Delivered',rows.filter(r=>r.status==='delivered').length],['Failures',rows.filter(r=>failed.includes(r.status)).length]]:
+ const stats=mail?[['Delivered',visible.filter(r=>r.status==='delivered').length],['Failures',visible.filter(r=>failed.includes(r.status)).length],['Unconfirmed',visible.filter(r=>['unknown','sent','accepted','delivery_delayed'].includes(r.status)).length]]:
    access?[['Admins with profiles',rows.filter(r=>r.admin).length],['Eligible',rows.filter(r=>r.eligible).length]]:
    [['Learners',new Set(rows.map(r=>r.email)).size],['Due now',rows.filter(r=>r.ready).length],['Completed',rows.filter(r=>r.done).length]];
  return <div className="grid min-w-0 gap-4">
    <section className={box}>
     <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-bold">{mail?'Delivery history':access?'Manage admin access':'Learner activity'}</h2>
     <button aria-label="Refresh list" disabled={pending} className="p-3" onClick={()=>{tell('');void refresh()}}><RefreshCw size={20}/></button></div>
+    {mail&&<div className="flex flex-wrap gap-2">{[false,true].map(test=><button key={String(test)} aria-pressed={testMode===test} className={testMode===test?button:"min-h-11 rounded-xl border border-slate-400/40 px-4"} onClick={()=>{setTestMode(test);choose('');query('');show(25)}}>{test?'Test messages':'Live messages'}</button>)}</div>}
     <div className="flex flex-wrap gap-5">{stats.map(([label,n])=><div key={label}><strong className="block text-2xl">{n}</strong><span className={small}>{label}</span></div>)}</div>
     <p className={small}>{mail?'Kampala time. Delivered means accepted by the receiving mail server. Failures include bounces and suppressions. Counts cover loaded messages.':access?'Only active, verified contributors and clients can be promoted. Existing profiles and course records are preserved.':'Kampala time. Reminders become available after 48 hours without activity, limited to one per learner every 72 hours. Earlier progress may have no date. Video percentages estimate distinct playback within Vetella.'}</p>
     <input type="search" className={input} placeholder={mail?'Search recipient or subject':'Search name or email'} aria-label="Search records" value={q} onChange={e=>query(e.target.value)}/>
     {request&&<select aria-label="Course" className={input} value={course} onChange={e=>select(e.target.value)}><option value="">All courses</option>{Array.from(new Map<string,string>(rows.map(r=>[r.id,r.title] as [string,string]))).map(([id,title])=><option key={id} value={id}>{title}</option>)}</select>}
     <select aria-label="Status" className={input} value={filter} onChange={e=>choose(e.target.value)}><option value="">All statuses</option>
-    {[...(mail?['Failures']:request?['Due now']:[]),...new Set<string>(rows.map(status))].map(k=><option key={k} value={k}>{labels[k]||k}</option>)}</select>
+    {[...(mail?['Failures']:request?['Due now']:[]),...new Set<string>(visible.map(status))].map(k=><option key={k} value={k}>{labels[k]||k}</option>)}</select>
    </section>
    <div role="status" className="empty:hidden">{pending?'Updating…':message}</div>
    {error&&<div role="alert" className="rounded-xl bg-amber-100 p-3 text-amber-950">{error}</div>}

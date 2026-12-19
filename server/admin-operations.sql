@@ -3,6 +3,7 @@ create table if not exists workspace_private.delivery_log(
  message_id text primary key, recipient text not null, subject text not null,
  status text not null, reason text, sent timestamptz not null, updated timestamptz not null
 );
+alter table workspace_private.delivery_log add column if not exists is_test boolean not null default false;
 create index if not exists delivery_recent on workspace_private.delivery_log(sent desc);
 revoke all on workspace_private.delivery_log from public,anonymous,authenticated;
 create or replace function public.workspace_mail_event(service_key text, item jsonb)
