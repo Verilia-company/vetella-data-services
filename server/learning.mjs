@@ -71,13 +71,13 @@ export function describe(data,person,c,doc,now=Date.now()){
  const reminded=Math.max(0,...notices.filter(n=>n.recordKind==='study-reminder').map(n=>dated(n.date)));
  const enrolled=Math.max(0,...orders.map(o=>dated(o.date)),...notices.filter(n=>['receipt','course-access'].includes(n.recordKind)&&orders.some(o=>o.id===n.recordId)).map(n=>dated(n.date)));
  // Never infer that an old, undated lesson was taken on the purchase date.
- const since=last||(!raw&&enrolled)||0;
+ const since=last||(!raw&&enrolled)||(raw?Math.max(enrolled,Date.parse('2026-12-19T16:00:00Z')):0);
  const due=!!since&&!done&&active&&now-since>=48*hour;
  const ready=due&&now-reminded>=72*hour;
  const opened=new Map(study.opened||[]),completed=new Map(study.completed||[]);
- const lessons=lessonKeys(c).map((k,i)=>({title:doc.lessons[i]?.title||'Lesson '+(i+1),done:p.lessons.includes(i),
+ const lessons=lessonKeys(c).map((k,i)=>({title:doc?.lessons?.[i]?.title||'Lesson '+(i+1),done:p.lessons.includes(i),
    opened:opened.get(k),completed:completed.get(k)}));
- const videos=(doc.media?.videos||[]).flatMap(v=>{
+ const videos=(doc?.media?.videos||[]).flatMap(v=>{
    const prefix=keyFor(v)+':';
    const seen=Object.entries(study.videos||{}).filter(([k])=>k.startsWith(prefix));
    if(!seen.length)return [{title:v.title,lesson:v.lesson}];
@@ -96,7 +96,13 @@ export function learningAdmin(data,catalog,docFor,input,send=false,now=Date.now(
  const rows=[];
  for(const person of data['vetella-test-profiles']){
    if(person.role!=='contributor'||send&&person.email!==input.email)continue;
+   const enrolments=new Set([
+     ...Object.keys(data['vetella-academy-progress-v1:'+person.email]||{}),
+     ...data['vetella-course-orders'].filter(o=>o.email===person.email&&o.status==='paid').map(o=>o.course),
+     ...data.courseCertificates.filter(x=>x.email===person.email).map(x=>x.course)
+   ]);
    for(const c of catalog){
+     if(!enrolments.has(c.id))continue;
      if(send&&c.id!==input.id)continue;
      const row=describe(data,person,c,docFor(c.id),now);
      if(row)rows.push(row);

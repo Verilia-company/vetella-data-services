@@ -88,6 +88,9 @@ export function observePlayer(el,index,data,send){
        if(controller.signal.aborted)return;
        interval=setInterval(()=>{
          const item=target.getVideoData?.()||{};
+         if(data.playlist&&!item.video_id&&target.getVideoUrl?.()){
+           try{item.video_id=new URL(target.getVideoUrl()).searchParams.get('v')}catch{}
+         }
          if(data.playlist&&!item.video_id)return;
          sample(target.getCurrentTime(),target.getDuration(),target.getPlayerState()===1,item.video_id,item.title);
        },750);
