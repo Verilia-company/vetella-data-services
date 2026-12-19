@@ -5,6 +5,8 @@ import {mountBoxLab} from './box-lab.mjs';
 import {mediaLink,parseVideo,validCaptions} from './media-sources.mjs';
 import {catalogIndex,revisions,metaFor} from './curriculum.js';
 import {alignedProgress,learningPath,mergeCourseEdit} from './course-progress.js';
+import {observeLessons,observePlayer} from './study-events.mjs';
+import {lessonKeys} from './course-progress.js';
 const catalogue=catalogIndex();
 const preview=document.querySelector('[data-draft-preview]')?.dataset.draftPreview;
 if(preview && revisions()[preview]?.draft) catalogue[preview]=metaFor(revisions()[preview].draft);
@@ -106,9 +108,17 @@ if (catalogView) {
 }
 
 const courseView = document.querySelector('[data-academy-course]');
+const reportStudy=event=>{
+  const payload={...event,id:courseView.dataset.academyCourse};
+  api('study-event',payload).catch(error=>{
+    if(!error.status||error.status>=500||error.status===409)
+      setTimeout(()=>api('study-event',payload).catch(()=>{}),1800);
+  });
+};
 if (courseView) {
   const id = courseView.dataset.academyCourse;
   const meta = catalogue[id];
+  if(signed)observeLessons(courseView,lessonKeys(meta),reportStudy);
   const item = alignedProgress(preview?null:records[id],meta);
   let baseline=structuredClone(item);
   const meter = document.querySelector('#academy-progress');
@@ -338,9 +348,10 @@ if (videoPlayer) {
   const counter = videoPlayer.querySelector('[data-video-count]');
   const original = videoPlayer.querySelector('[data-original-video]');
   const steps = [...videoPlayer.querySelectorAll('[data-video-step]')];
-  let active = -1;
+  let active = -1,detach;
   function play(index) {
     if (index < 0 || index >= choices.length || active === index) return;
+    detach?.();
     active = index;
     const button = choices[index];
     const {videoId,playlist,vimeo,hash,file,captions,videoTitle} = button.dataset;
@@ -362,6 +373,7 @@ if (videoPlayer) {
         const track=document.createElement('track');
         track.kind='captions';track.label='English';track.srclang='en';track.src=captions;video.append(track);
       }
+      if(signed)detach=observePlayer(video,index,button.dataset,reportStudy);
       video.src=file;
       video.addEventListener('error',()=>{counter.textContent='This file could not play here. Open the publisher video or choose another session.';});
       surface.replaceChildren(video);screen.scrollIntoView({block:'nearest'});return;
@@ -378,6 +390,7 @@ if (videoPlayer) {
       options.set('listType','playlist');
       options.set('list',playlist);
     }
+    if(signed){frame.id='academy-media-'+index;options.set('enablejsapi','1');options.set('origin',location.origin);}
     frame.src = 'https://www.youtube-nocookie.com/embed/' + (playlist ? 'videoseries' : videoId) + '?' + options;
     if(vimeo){
       const url=new URL('https://player.vimeo.com/video/'+vimeo);
@@ -385,6 +398,7 @@ if (videoPlayer) {
       if(hash)url.searchParams.set('h',hash);
       frame.src=url.href;
     }
+    if(signed)detach=observePlayer(frame,index,button.dataset,reportStudy);
     surface.replaceChildren(frame);
     screen.scrollIntoView({block:'nearest'});
   }
@@ -475,3 +489,4 @@ if(drawer){
 
 const boxLab=document.querySelector('[data-box-lab]');
 if(boxLab)mountBoxLab(boxLab,storageKey+':box-lab',!preview,signed?{saved:readLocal('lab:'+getSession().email,null),save:value=>api('lab',value)}:null);
+

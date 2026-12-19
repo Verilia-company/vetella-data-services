@@ -1,3 +1,4 @@
+import {activity as studyActivity,savedStudy,learningAdmin} from './learning.mjs';
 import {prepareOpportunity,publishUpcomingDraft,reserve,transition,invitePilot} from './opportunities.mjs';
 import {editStaff,independentReview,saveStaff,staffRecord} from './staff.mjs';
 import {campaign} from '../public/assets/promotion-rules.js';
@@ -205,7 +206,7 @@ function courseProgress(i,quiz){
    previous.quizResults[group.id]={score:Math.max(previous.quizResults[group.id]?.score??0,score),version:group.version??0};
    Object.assign(previous,assessmentProgress(previous,c));
    if(u?.role==='contributor'){
-     records[i.id]=previous;
+     records[i.id]=savedStudy(records[i.id],previous,c);
      writeLocal(progressKey(),records);
      issueCertificate(c);
    }
@@ -215,7 +216,7 @@ function courseProgress(i,quiz){
  const edit=alignedProgress(i.edit,c),base=alignedProgress(i.base,c);
  const merged=mergeCourseEdit(base,edit,previous,c);
  Object.assign(merged,assessmentProgress(previous,c)); // Only graded answers establish quiz credit.
- records[i.id]=merged;writeLocal(progressKey(),records);issueCertificate(c);return merged;
+ records[i.id]=savedStudy(records[i.id],merged,c);writeLocal(progressKey(),records);issueCertificate(c);return merged;
 }
 function onboardMember(u,i){
    if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
@@ -275,6 +276,17 @@ export function perform(state,a,i){
    accessCourse(i.id);const doc=structuredClone(courseDoc(i.id));
    for(const group of courseAssessments(doc))for(const q of group.questions){delete q.answer;delete q.why;}
    delete doc.originalQuestions;delete doc.originalCheckpoints;return doc;
+ }
+ if(a==='learning-report'||a==='study-reminder'){
+   role('admin');
+   return learningAdmin(state.data,courses(),courseDoc,i,a==='study-reminder');
+ }
+ if(a==='study-event'){
+   role('contributor');
+   const c=accessCourse(i.id),records=readLocal(progressKey(),{});
+   records[c.id]=studyActivity(records[c.id],c,courseDoc(c.id),i);
+   writeLocal(progressKey(),records);
+   return {ok:true};
  }
  if(a==='quiz')return courseProgress(i,true);
  if(!u)throw Error('Sign in to continue.');
@@ -427,3 +439,4 @@ export function perform(state,a,i){
  default:throw Error('This action is unavailable for your account.');
  }
 }
+

@@ -90,6 +90,9 @@ const resources={help:"Help",support:"Support"};
 const adminTabs = {
   agent:"Task assistant",
   analytics:"Analytics",
+  learners:"Course progress",
+  deliveries:"Email delivery",
+  permissions:"Admin access",
   overview: "Overview",
   community: "Chats",
   projects: "Projects",
@@ -290,7 +293,7 @@ function adminTasks(user) {
 }
 function panel(user, tab, admin) {
   if (tab === "opportunities" || tab === "tracks") return "";
-  if (tab === "agent" || tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
+  if (tab === "permissions" || tab === "deliveries" || tab === "learners" || tab === "agent" || tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
   if (tab === "referrals") return referralView(admin);
@@ -446,6 +449,8 @@ function render() {
     trackPrompt: learner && ["overview","tasks","profile"].includes(tab) && needsTracks(user),
     agent: admin && tab==="agent" ? input=>api("agent",input) : undefined,
     prices: admin && tab==="pricing" ? ()=>api("price-report",{}) : undefined,
+    operationsApi:admin && ["deliveries","permissions"].includes(tab)?api:undefined,
+    learningReport:admin && tab==="learners" ? request=>request?api("study-reminder",request):api("learning-report",{}) : undefined,
     analytics: admin && tab==="analytics" ? (days,email,offset)=>email
       ? api("analytics-sessions",{days,email,offset})
       : api("analytics",{days}) : undefined,

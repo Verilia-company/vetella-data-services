@@ -28,7 +28,7 @@ export async function api(action,input={},session) {
   }
 }
 async function request(action,input,session) {
-  const response=await fetch('/api/workspace',{method:'POST',cache:'no-store',keepalive:action==='promotion-event'||action==='price-view'||action==='price-seen'||action==='navigation-event',
+  const response=await fetch('/api/workspace',{method:'POST',cache:'no-store',keepalive:action==='study-event'||action==='promotion-event'||action==='price-view'||action==='price-seen'||action==='navigation-event',
     headers:{Authorization:'Bearer '+await token(session),'Content-Type':'application/json'},
     body:JSON.stringify({action,input})});
   let result;
@@ -55,3 +55,4 @@ export async function endSession(){
   return auth.signOut();
 }
 export const signOut=async()=>{const r=await endSession();if(r.error)throw Error(r.error.message);clearGoogle();forgetSessionDrafts();location.replace('/auth');};
+

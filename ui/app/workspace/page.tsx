@@ -30,6 +30,7 @@ import {
   CloudUpload,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+const Learners=dynamic(()=>import("../../components/learners"),{ssr:false});
 const Analytics=dynamic(()=>import("../../components/activity"),{ssr:false});
 const TaskBuilder = dynamic(() => import("../../components/task-builder"), {
   ssr: false,
@@ -372,6 +373,8 @@ type Data = {
   trackPrompt?: boolean;
   agent?:AgentApi;
   prices?:LoadPrices;
+  operationsApi?:(action:string,input?:object)=>Promise<any>;
+  learningReport?:(request?:{email:string;id:string})=>Promise<any>;
   analytics?:Load;
   tracking?:{enabled:boolean;save:(value:boolean)=>Promise<unknown>};
   support?:(form:HTMLFormElement|null)=>void;
@@ -408,6 +411,9 @@ const icons: Record<string, LucideIcon> = {
   help:CircleHelp,
   support:LifeBuoy,
   pricing:ChartColumn,
+  deliveries:ChartColumn,
+  permissions:UserPlus,
+  learners:ChartColumn,
   analytics:ChartColumn,
   overview: House,
   tasks: BriefcaseBusiness,
@@ -783,6 +789,11 @@ function Dashboard({ data }: { data: Data }) {
         {section==="pricing"&&role==="admin"&&data.prices&&<PriceReport load={data.prices}/>}
         {section==="help" && <WorkspaceHelp role={role}/>}
         {section==="support" && <Support key={data.email} email={data.email} bind={data.support}/>}
+        {role==="admin"&&section==="users"&&<a className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold" href="/workspace/permissions"><UserPlus/>Promote a user to admin<ChevronRight className="ml-auto"/></a>}
+        {role==="admin"&&["analytics","notifications","learners"].includes(section)&&<a className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold" href="/workspace/deliveries">Email delivery<ChevronRight className="ml-auto"/></a>}
+        {role==="admin"&&data.operationsApi&&<Learners key={section} mode={section} api={data.operationsApi}/>}
+        {role==="admin"&&section==="learners"&&data.learningReport&&<Learners request={data.learningReport}/>}
+        {role==="admin"&&["analytics","courses","users"].includes(section)&&<a className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold" href="/workspace/learners"><ChartColumn/>Course progress & reminders<ChevronRight className="ml-auto"/></a>}
         {role==="admin" && section==="analytics" && data.analytics && <Analytics load={data.analytics}/>}
         {section!=="overview" && section!=="community" && data.promotion && <div ref={data.promotion} className="empty:hidden" />}
         {(section==="learning"||section==="courses")&&<div className="share-academy">

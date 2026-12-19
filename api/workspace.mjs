@@ -32,6 +32,21 @@ export default async function handler(req,res){
    if(req.headers.origin && req.headers.origin!=='https://vetelladata.com' && !development)return res.status(403).json({error:'Use the Vetella workspace.'});
    return res.status(200).json(await manage(body.input,(op,args)=>database('vetella_agent',token,{op,args})));
  }
+ if(['admin-directory','promote-user','delivery-log'].includes(body.action)){
+   const {user}=stateFor(await database('workspace_load',token,{}));
+   if(user?.role!=='admin'||user.paused)return res.status(403).json({error:'Active administrator access required.'});
+   if(body.action==='delivery-log')return res.status(200).json(await database('workspace_mail_history',token,{cursor_at:body.input.before||null}));
+   const promote=body.action==='promote-user';
+   const {email,id,confirmation}=body.input;
+   if(promote&&(!id||typeof id!=='string'||!email||typeof email!=='string'||email===user.email||email!==confirmation))
+     return res.status(400).json({error:'Confirm the exact account email.'});
+   try{
+     return res.status(200).json(await database('workspace_promotions',token,{target_email:promote?email:null,target_id:promote?id:null}));
+   }catch(error){
+     if(error.dbCode==='P0001')return res.status(409).json({error:'Account is no longer eligible. Refresh the user list.'});
+     throw error;
+   }
+ }
  if(body.action==='admin-invite'){
    const address=typeof body.input.address==='string'?body.input.address.trim().toLowerCase():'';
    if(address.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address))return res.status(400).json({error:'Enter a valid email address.'});
@@ -209,6 +224,11 @@ export default async function handler(req,res){
      return res.status(200).json({status:'unknown'});
    }
    return res.status(200).json({status:'pending'});
+ }
+ if(body.action==='study-reminder'){
+   const sent=await sendCommittedNotificationEmails(diff).catch(()=>[]);
+   result.emailAccepted=Boolean(sent[0]?.emailId);
+   return res.status(200).json(result);
  }
  const delivery=sendCommittedNotificationEmails(diff,{
    saleRecipients:()=>database('workspace_sale_recipients',token,{})

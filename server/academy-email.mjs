@@ -4,6 +4,7 @@ import {closesAt} from '../public/assets/payment-followup.js';
 const origin='https://vetelladata.com';
 const formatDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Kampala',dateStyle:'medium',timeStyle:'short'});
 const labels={
+  'study-reminder':['Take the next step in your Vetella course','Continue learning'],
   receipt:['Your Vetella payment receipt','Start learning'],
   sale:['New Vetella Academy sale','View order'],
   'payment-failed':['Your Mobile Money payment did not complete','Review payment'],
@@ -22,6 +23,17 @@ export function academyMessage(notice,changes){
   const [label,cta]=labels[kind],subject=label||notice.title;
   const [,,,row]=changes.find(([type,id])=>id===notice.recordId &&
     type===(kind==='certificate'?'certificate':kind==='learning-reward'?'learningReward':'order'))??[];
+  if(kind==='study-reminder'){
+    if(!/^[a-zA-Z0-9_-]+$/.test(notice.recordId)||!/^([a-zA-Z0-9_-]+)$/.test(notice.step))return;
+    const url=new URL(coursePath(notice.recordId),origin);
+    url.hash=notice.step;
+    const text=[subject,notice.detail,cta,url.href,'Need help? '+origin+'/contact','Vetella Academy'].join('\n\n');
+    const html='<div style="background:#f4f7fc;padding:20px;font:16px/1.6 Arial;color:#132447"><div style="background:white;padding:24px;border-radius:20px;max-width:500px;margin:auto">'+
+      '<b>Vetella Academy</b><h2>'+esc(subject)+'</h2><p>'+esc(notice.detail)+'</p>'+
+      '<a style="display:inline-block;padding:12px 18px;border-radius:12px;background:#2849bc;color:white;text-decoration:none" href="'+esc(url.href)+'">'+cta+'</a>'+
+      '<p>Stuck on a lesson? <a href="'+origin+'/contact">Ask us for help</a>.</p></div></div>';
+    return {subject,text,html};
+  }
   if(!row)return;
   let href=new URL(notice.link,origin).href;
   const lines=[row.title||'Vetella Academy'];
@@ -65,3 +77,4 @@ export function academyMessage(notice,changes){
     '<p style="font-size:13px;color:#495d79">Need help? <a href="'+origin+'/contact">Contact Vetella</a></p></div></div>';
   return {subject,text,html};
 }
+

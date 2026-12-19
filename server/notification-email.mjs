@@ -1,3 +1,4 @@
+import {logEmail} from './mail-log.mjs';
 import {createHash} from 'node:crypto';
 import {academyMessage} from './academy-email.mjs';
 
@@ -23,10 +24,14 @@ function applicationMessage(notice,link){
 }
 
 export async function sendCommittedNotificationEmails(changes,{apiKey=process.env.RESEND_API_KEY,send=fetch,saleRecipients=async()=>[],pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
-  if(!apiKey)return [];
   const results=[];
   let sent=0;
   async function deliver(id,notice,email,message){
+    const result=apiKey?await transmit(id,notice,email,message):{id,error:'email_not_configured'};
+    await logEmail(email,message?.subject||subjectByTitle.get(notice.title)||notice.title,result);
+    return result;
+  }
+  async function transmit(id,notice,email,message){
     if(sent++)await pause(550);
     const link=new URL(notice.link,'https://vetelladata.com');
     if(link.origin!=='https://vetelladata.com' || !link.pathname.startsWith('/workspace/'))return {id,error:'invalid_notification_link'};
@@ -73,7 +78,12 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
   return results;
 }
 
-export async function sendAdminInvitationEmail(email,{apiKey=process.env.RESEND_API_KEY,send=fetch}={}){
+export async function sendAdminInvitationEmail(email,options){
+  const result=await inviteEmail(email,options);
+  await logEmail(email,"You're invited to manage Vetella courses",result);
+  return result;
+}
+async function inviteEmail(email,{apiKey=process.env.RESEND_API_KEY,send=fetch}={}){
   if(!apiKey)return {error:'email_not_configured'};
   const recipient=typeof email==='string'?email.trim().toLowerCase():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||recipient.length>254)return {error:'invalid_recipient'};
