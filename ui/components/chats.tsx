@@ -51,7 +51,13 @@ type Message = {
   date: string;
   photo?: string | null;
 };
-type Page = { messages: Message[]; older: boolean };
+const starters: Record<string,string[]> = {
+  "@track:language":["How would you translate ‘I’m on my way’ into your strongest language?","How do you mark a word you can’t hear clearly?","What helps you reduce background noise when recording at home?"],
+  "@track:video":["What everyday activity could you film without showing anyone’s face?","How would you keep both hands in frame while packing a bag?","How could you improve a dark recording without buying lights?"],
+  "@track:annotation":["Would you draw a box around the visible part of a hidden bicycle or the whole bike? What rule would you check?","How would you label two overlapping people?","What would you check before submitting a labelled image?"],
+  "@track:evaluation":["When could a shorter AI answer be more useful than a detailed one?","How would you check a confident answer that gives no sources?","What question about your field might confuse an AI?"]
+};
+type Page = { grok?: boolean; messages: Message[]; older: boolean };
 export type ChatApi = {
   (action:"chat-file",params:{task:string;id:string}): Promise<{data:string}>;
   (action: "chats"): Promise<Room[]>;
@@ -360,6 +366,16 @@ function Conversation({
     forum = task.startsWith("@track:"),
     // Community and Track forums are shared rooms: no private threads, no task link.
     community = task === "@community" || forum;
+  const [grok,setGrok]=useState(false);
+  const [welcome,setWelcome]=useState(false);
+  const seenKey="track-guide:"+email+":"+task;
+  useEffect(()=>{
+    if(forum && loaded)try{setWelcome(!localStorage.getItem(seenKey))}catch{setWelcome(true)}
+  },[loaded,forum,seenKey]);
+  function toggleGuide(){
+    setWelcome(!welcome);
+    try{localStorage.setItem(seenKey,"seen")}catch{}
+  }
   const [messages, setMessages] = useState<Message[]>([]),
     [more, setMore] = useState(false),
     [loaded, setLoaded] = useState(false);
@@ -384,6 +400,7 @@ function Conversation({
   const hasPage = useRef(false);
   const privacy = parent ? parent.private : restricted;
   function merge(page: Page, older = false) {
+    if(!older)setGrok(page.grok===true);
     const el = feed.current;
     scroll.current =
       older && el
@@ -482,12 +499,14 @@ function Conversation({
   }
   async function send() {
     if ((!draft.trim() && !file) || reading || posting || !loaded) return;
+    const shareWithGrok=forum && grok && !file && /^@grok\s/i.test(draft.trim());
+    if(shareWithGrok && !window.confirm("Post publicly and send this question to xAI for a Grok reply? Leave out personal and confidential information. AI can make mistakes."))return;
     setPosting(true);
     setError("");
     try {
       const result = await api("discussion-post", {
         task,
-        text: draft.trim(),file,
+        text: draft.trim(),file,shareWithGrok,
         parent: parent?.id ?? null,
         visibility: privacy ? "private" : "shared",
       });
@@ -524,6 +543,7 @@ function Conversation({
                 : "Task participants and admins"}
           </p>
         </div>
+        {forum && loaded && <button type="button" className="guide-toggle" aria-expanded={welcome} onClick={toggleGuide}><Sparkles size={15}/> Guide</button>}
         {!community && (
           <a
             href={"/workspace/tasks?item=" + encodeURIComponent(task)}
@@ -534,8 +554,18 @@ function Conversation({
           </a>
         )}
       </header>
+      {forum && loaded && welcome && <aside className="track-welcome">
+        <strong>Welcome to {title(room)}!</strong>
+        <p>I’m Vetella’s automated guide. Try this week’s question with the group.</p>
+        <p>{starters[task]?.[Math.floor((Date.now()+3*3600000-4*86400000)/604800000)%3]}</p>
+        <p>Ask in this shared chat. {grok && "Start with @grok for AI coaching."} Allow 15 seconds between requests.</p>
+        {["equipment","courses","sample"].map(topic=><button key={topic} type="button" disabled={!!draft.trim()||!!file||posting} onClick={()=>{
+          setDraft("@guide "+topic);toggleGuide();input.current?.focus();
+        }}>{topic}</button>)}
+        <button type="button" onClick={toggleGuide}>Close</button>
+      </aside>}
       {forum && (
-        <details className="chat-pins" open={!!pins?.length}>
+        <details className="chat-pins" open={!welcome && !!pins?.length}>
           <summary><Pin size={15} /> {pins?.length ? pins.length + " open " + (pins.length === 1 ? "task" : "tasks") + " in this track" : "No open tasks in this track yet"}</summary>
           {pins?.map((p) => (
             <a key={p.id} href={p.href}>

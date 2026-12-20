@@ -6,6 +6,7 @@ import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
 import {navigationPath} from '../public/assets/navigation-path.js';
 import {pushConfig,pushEndpoint,subscriptionKeys,deliverPush,queuePush} from '../server/web-push.mjs';
+import {guideRequest,respond,grokEnabled} from '../server/track-guide.mjs';
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
@@ -183,6 +184,10 @@ export default async function handler(req,res){
      reply_to:post?parent??null:null,private_thread:post && visibility==='private'
    });
    if(post && validMessageId(result.posted))queuePush(waitUntil,database,token,['discussion:'+result.posted]);
+   if(post && validMessageId(result.posted) && guideRequest(body.input))
+     waitUntil(respond(body.input,result.posted,(name,args)=>database(name,token,args))
+       .catch(()=>console.warn('Track guide reply unavailable')));
+   if(task.startsWith('@track:') && !download)result.grok=grokEnabled();
    return res.status(200).json(result);
  }
  if(body.action==='notification-read' && body.input.push===true)
