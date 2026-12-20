@@ -366,6 +366,7 @@ function Conversation({
     forum = task.startsWith("@track:"),
     // Community and Track forums are shared rooms: no private threads, no task link.
     community = task === "@community" || forum;
+  const [loaded, setLoaded] = useState(false);
   const [grok,setGrok]=useState(false);
   const [welcome,setWelcome]=useState(false);
   const seenKey="track-guide:"+email+":"+task;
@@ -377,8 +378,7 @@ function Conversation({
     try{localStorage.setItem(seenKey,"seen")}catch{}
   }
   const [messages, setMessages] = useState<Message[]>([]),
-    [more, setMore] = useState(false),
-    [loaded, setLoaded] = useState(false);
+    [more, setMore] = useState(false);
   const key=["message",email,task,admin];
   const [saved]=useState(()=>readDraft(key));
   const [draft, setDraft] = useState<string>(saved?.draft||""),
