@@ -106,6 +106,7 @@ function MyTrack({t,model}:{t:Mine;model:Extract<TracksModel,{admin:false}>}){
    </section>
    <details className="rounded-2xl border p-4"><summary className="cursor-pointer font-bold flex items-center gap-2"><GraduationCap size={16}/>Suggested courses</summary>
     <ul className="mt-2 grid gap-1">{t.courses.map(c=><li key={c.id}><a className="underline" href={c.href}>{c.title}</a></li>)}</ul></details>
+   <button className={secondary} type="button" onClick={()=>window.dispatchEvent(new CustomEvent("vetella-guide",{detail:t.id}))}>Ask the guide privately</button>
    <a className={primary} href={t.forum}><MessagesSquare size={16}/>Open the {t.title} forum</a>
    <button disabled={busy} className="underline text-soft justify-self-start" onClick={()=>confirm("Leave "+t.title+"? Your samples stay on record.")&&go("track-leave",{track:t.id})}>Leave track</button>
   </>}

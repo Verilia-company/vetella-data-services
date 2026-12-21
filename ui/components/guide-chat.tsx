@@ -13,13 +13,24 @@ const tips:Record<string,[string,string]>={
 };
 type Line={mine:boolean;text:string};
 export function GuideChat({guide,email,name}:{guide:Guide;email:string;name:string}){
- const room=guide.open||"community", [title,tip]=tips[room]||tips.community;
+ const [room,select]=useState(guide.open||"community"), [title,tip]=tips[room]||tips.community;
+ const opened=useRef(false);
  const ref=useRef<HTMLDialogElement>(null),feed=useRef<HTMLDivElement>(null);
  const key=["private-guide",email,room];
  const [lines,setLines]=useState<Line[]>(()=>guide.open?[]:readDraft(key)||[]);
  const [text,edit]=useState(""),[busy,lock]=useState(false);
- useEffect(()=>{if(guide.open)ref.current?.showModal()},[guide.open]);
- useEffect(()=>{writeDraft(key,lines);if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[lines]);
+ useEffect(()=>{
+   if(guide.open&&!ref.current?.open&&!opened.current){opened.current=true;ref.current?.showModal();}
+   function reopen(event:Event){
+     const id=(event as CustomEvent<string>).detail;
+     if(!Object.hasOwn(tips,id)||busy)return;
+     if(id!==room){setLines(readDraft(["private-guide",email,id])||[]);edit("");select(id)}
+     ref.current?.showModal();
+   }
+   window.addEventListener("vetella-guide",reopen);
+   return ()=>window.removeEventListener("vetella-guide",reopen);
+ },[guide.open,room,busy,email]);
+ useEffect(()=>{writeDraft(key,lines);if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[lines,room]);
  async function send(){
    if(!text.trim()||busy)return;
    const question=text.trim();
