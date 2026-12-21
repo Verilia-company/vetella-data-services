@@ -53,3 +53,17 @@ if(process.env.VERCEL_ENV==='production' && process.env.IOTEC_VERIFY_COMMIT &&
   await verifyIoTec();
   console.log('ioTec authentication verified');
 }
+
+// Check a specific production release with a synthetic question and no chat writes.
+if(process.env.VERCEL_ENV==='production' && process.env.GROQ_VERIFY_COMMIT &&
+   process.env.VERCEL_GIT_COMMIT_SHA===process.env.GROQ_VERIFY_COMMIT){
+  const {respond}=await import('./track-guide.mjs');
+  let verified=false;
+  await respond({task:'@track:video',visibility:'shared',shareWithGroq:true,
+    text:'@groq How can I improve the lighting when filming indoors?'},'1',async (_,r)=>{
+      verified=!!r.answer?.startsWith('Groq AI · ');
+      return true;
+    });
+  if(!verified)throw Error('Groq guide verification failed');
+  console.log('Groq guide verification passed');
+}

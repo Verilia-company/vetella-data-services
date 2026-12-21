@@ -15,7 +15,7 @@ begin
  channel:=workspace_private.discussion_room(task_id,who,coalesce(public.studio_access()='admin',false) and not workspace_private.contributing(who));
  if channel is null or not exists(select 1 from workspace_private.discussion_messages m
   where m.id=source_id::bigint and m.author=who and m.room=channel and m.recipient is null
-  and m.created_at>now()-interval '2 minutes' and m.message ~* '^@(guide|grok)([[:space:]]|$)') then return false; end if;
+  and m.created_at>now()-interval '2 minutes' and m.message ~* '^@(guide|groq)([[:space:]]|$)') then return false; end if;
  if answer is null then
    perform pg_catalog.pg_advisory_xact_lock(27419439);
    delete from workspace_private.guide_requests where started<now()-interval '2 days';

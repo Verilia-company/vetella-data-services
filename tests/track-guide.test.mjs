@@ -18,11 +18,11 @@ test('local answers for all four tracks, respecting reservation',async()=>{
  let count=0;await respond(input,'3',()=>{count++;return false});assert.equal(count,1);
 });
 test('external requests require opt-in and only include the question, with fallback',async()=>{
- process.env.TRACK_GROK='enabled';process.env.XAI_API_KEY='mock';
+ process.env.TRACK_GROQ='enabled';process.env.GROQ_API_KEY='mock';
  let calls=0,answer,body;
- global.fetch=async(_,args)=>{calls++;body=JSON.parse(args.body);if(calls>1)throw Error();return {ok:true,json:async()=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:'Use daylight.'}]}]})}};
- const ask=(text,shareWithGrok)=>respond({...input,text,shareWithGrok,parent:'42'},'3',(_,r)=>{answer=r.answer;return true});
- await ask('@grok lighting',false);await ask('@grok me@example.org',true);await ask('@guide courses',true);assert.equal(calls,0);
- await ask('@grok lighting',true);assert.equal(body.input,'lighting');assert.equal(body.store,false);assert.match(answer,/Grok AI/);
- await ask('@grok equipment',true);assert.match(answer,/Equipment checklist/);
+ global.fetch=async(_,args)=>{assert.equal(_,'https://api.groq.com/openai/v1/chat/completions');calls++;body=JSON.parse(args.body);if(calls>1)throw Error();return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:'Use daylight.'}}]})}};
+ const ask=(text,shareWithGroq)=>respond({...input,text,shareWithGroq,parent:'42'},'3',(_,r)=>{answer=r.answer;return true});
+ await ask('@groq lighting',false);await ask('@groq me@example.org',true);await ask('@guide courses',true);assert.equal(calls,0);
+ await ask('@groq lighting',true);assert.deepEqual(body.messages.slice(1),[{role:'user',content:'lighting'}]);assert.equal(body.include_reasoning,false);assert.match(answer,/Groq AI/);
+ await ask('@groq equipment',true);assert.match(answer,/Equipment checklist/);
 });

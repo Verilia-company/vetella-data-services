@@ -57,7 +57,7 @@ const starters: Record<string,string[]> = {
   "@track:annotation":["Would you draw a box around the visible part of a hidden bicycle or the whole bike? What rule would you check?","How would you label two overlapping people?","What would you check before submitting a labelled image?"],
   "@track:evaluation":["When could a shorter AI answer be more useful than a detailed one?","How would you check a confident answer that gives no sources?","What question about your field might confuse an AI?"]
 };
-type Page = { grok?: boolean; messages: Message[]; older: boolean };
+type Page = { groq?: boolean; messages: Message[]; older: boolean };
 export type ChatApi = {
   (action:"chat-file",params:{task:string;id:string}): Promise<{data:string}>;
   (action: "chats"): Promise<Room[]>;
@@ -367,7 +367,7 @@ function Conversation({
     // Community and Track forums are shared rooms: no private threads, no task link.
     community = task === "@community" || forum;
   const [loaded, setLoaded] = useState(false);
-  const [grok,setGrok]=useState(false);
+  const [groq,setGroq]=useState(false);
   const [welcome,setWelcome]=useState(false);
   const seenKey="track-guide:"+email+":"+task;
   useEffect(()=>{
@@ -400,7 +400,7 @@ function Conversation({
   const hasPage = useRef(false);
   const privacy = parent ? parent.private : restricted;
   function merge(page: Page, older = false) {
-    if(!older)setGrok(page.grok===true);
+    if(!older)setGroq(page.groq===true);
     const el = feed.current;
     scroll.current =
       older && el
@@ -499,14 +499,14 @@ function Conversation({
   }
   async function send() {
     if ((!draft.trim() && !file) || reading || posting || !loaded) return;
-    const shareWithGrok=forum && grok && !file && /^@grok\s/i.test(draft.trim());
-    if(shareWithGrok && !window.confirm("Post publicly and send this question to xAI for a Grok reply? Leave out personal and confidential information. AI can make mistakes."))return;
+    const shareWithGroq=forum && groq && !file && /^@groq\s/i.test(draft.trim());
+    if(shareWithGroq && !window.confirm("Post publicly and send this question to Groq for an AI reply? Leave out personal and confidential information. AI can make mistakes."))return;
     setPosting(true);
     setError("");
     try {
       const result = await api("discussion-post", {
         task,
-        text: draft.trim(),file,shareWithGrok,
+        text: draft.trim(),file,shareWithGroq,
         parent: parent?.id ?? null,
         visibility: privacy ? "private" : "shared",
       });
@@ -558,10 +558,11 @@ function Conversation({
         <strong>Welcome to {title(room)}!</strong>
         <p>I’m Vetella’s automated guide. Try this week’s question with the group.</p>
         <p>{starters[task]?.[Math.floor((Date.now()+3*3600000-4*86400000)/604800000)%3]}</p>
-        <p>Ask in this shared chat. {grok && "Start with @grok for AI coaching."} Allow 15 seconds between requests.</p>
+        <p>Ask in this shared chat. {groq && "Start with @groq for AI coaching."} Allow 15 seconds between requests.</p>
         {["equipment","courses","sample"].map(topic=><button key={topic} type="button" disabled={!!draft.trim()||!!file||posting} onClick={()=>{
           setDraft("@guide "+topic);toggleGuide();input.current?.focus();
         }}>{topic}</button>)}
+        {groq && <button type="button" disabled={!!draft.trim()||!!file||posting} onClick={()=>{setDraft("@groq ");toggleGuide();input.current?.focus()}}>Ask AI</button>}
         <button type="button" onClick={toggleGuide}>Close</button>
       </aside>}
       {forum && (
