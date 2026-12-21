@@ -5,7 +5,7 @@ import {Compass,CheckCircle2,MessagesSquare,GraduationCap,Link2,Send,Users,Clipb
 type Field={key:string;label:string;type:"link"|"text"|"choice"|"quiz";optional?:boolean;area?:boolean;max?:number;help?:string;
  options?:string[];items?:[string,string][];words?:[number,number]};
 type Sample={intro:string;passage?:string;responses?:string[];fields:Field[]};
-type Mine={id:string;title:string;summary:string;match:boolean;status:string;joined:boolean;forum:string;pinned:number;
+type Mine={alerts:boolean;checked:boolean;id:string;title:string;summary:string;match:boolean;status:string;joined:boolean;forum:string;pinned:number;
  equipment:{id:string;label:string;checked:boolean}[];courses:{id:string;title:string;href:string}[];sample:Sample;
  latest:{status:string;feedback:string;submitted:string;score:string|null}|null;canSubmit:boolean;attemptsLeft:number};
 type Review={id:string;name:string;email:string;status:string;submitted:string;feedback:string;score:string|null;
@@ -80,9 +80,16 @@ function MyTrack({t,model}:{t:Mine;model:Extract<TracksModel,{admin:false}>}){
   {!t.joined?<>
    {!t.match&&<div className="rounded-2xl bg-amber-500/10 p-4"><p className="font-semibold">This track doesn’t match your profile yet. You can still join. These courses help you build the skills:</p>
     <ul className="mt-2 grid gap-1">{t.courses.map(c=><li key={c.id}><a className="underline inline-flex items-center gap-1" href={c.href}><GraduationCap size={15}/>{c.title}</a></li>)}</ul></div>}
+   <p className="text-soft">When you join, your first name appears in Community and this forum. We send practice announcements by push, or by email if push is unavailable. You can mute them here.</p>
    <button disabled={busy} className={primary} onClick={()=>go("track-join",{track:t.id},"Joined. Check your equipment and send a sample.")}>Join track</button>
   </>:<>
-   <details className="rounded-2xl border p-4" open={!items.length}>
+   <div className="grid gap-2">
+    <strong>{t.latest?"3 of 3 · Sample sent":t.checked?"2 of 3 · Try your sample":"1 of 3 · You’ve joined"}</strong>
+    <progress className="w-full h-2 accent-emerald-500" aria-label="Track preparation" value={t.latest?3:t.checked?2:1} max={3}/>
+    <p>Use what you have. You can practise and update your equipment later.</p>
+    <label className="flex items-center gap-2"><input type="checkbox" checked={t.alerts} disabled={busy} onChange={e=>go("track-alerts",{track:t.id,enabled:e.target.checked})}/>Receive practice announcements</label>
+   </div>
+   <details className="rounded-2xl border p-4" open={!t.checked}>
     <summary className="cursor-pointer font-bold flex items-center gap-2"><ClipboardCheck size={16}/>Equipment you’ll need · {items.length} of {t.equipment.length}</summary>
     <div className="grid gap-2 mt-3">{t.equipment.map(e=><label key={e.id} className="flex gap-3 items-start">
      <input type="checkbox" className="mt-1 size-5" checked={items.includes(e.id)} onChange={x=>setItems(x.target.checked?[...items,e.id]:items.filter(i=>i!==e.id))}/>{e.label}</label>)}</div>

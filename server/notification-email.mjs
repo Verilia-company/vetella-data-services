@@ -61,7 +61,12 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
   }
   for(const [kind,id,,notice] of changes){
     if(kind!=='notification'||!notice)continue;
-    const message=academyMessage(notice,changes);
+    const message=notice.recordKind==='guide-announcement'?{
+      subject:notice.title,
+      text:[notice.detail,'Join the conversation\nhttps://vetelladata.com'+notice.link,
+        'You received this because you joined the track. To mute practice announcements, open Tracks and turn off “Receive practice announcements”.\nhttps://vetelladata.com/workspace/tracks',
+        'Vetella Guide · Automated message'].join('\n\n')
+    }:academyMessage(notice,changes);
     if(!message&&notice.recordKind!=='task-application'&&!subjectByTitle.has(notice.title))continue;
     if(notice.email){
       results.push(await deliver(id,notice,notice.email,message));

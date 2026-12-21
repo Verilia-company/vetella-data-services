@@ -75,6 +75,10 @@ export function initialProfile(i, name) {
     languageRows: [{ name:p.languages, proficiency:primary(choices.proficiency,i.proficiency ?? "") }],
     skillRows: [{ name:p.skill, level:primary(choices.level,i.level ?? ""), paid:primary(choices.paid,i.paid ?? "") }],
   });
+  if(i.otherLanguages!==undefined){
+    if(!Array.isArray(i.otherLanguages)||i.otherLanguages.length>2)throw Error("Add up to two other languages.");
+    Object.assign(p,profileSection(p,{section:"languages",languageRows:[...p.languageRows,...i.otherLanguages]}));
+  }
   if (primaryMissing({...p,name}).length) throw Error("Enter your full name.");
   return p;
 }

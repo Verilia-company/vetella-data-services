@@ -9,7 +9,7 @@ import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
 import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
 import { workspaceRooms } from "./chat-rooms.js";
 import { tracks, membership, pinnedTasks } from "./tracks.js";
-import { trackView, needsTracks } from "./tracks-view.js";
+import { trackView, needsTracks, consumeJoin } from "./tracks-view.js";
 import {
   certificateView,
   downloadCertificate,
@@ -388,7 +388,12 @@ function render() {
       : { jobs: [], learning: [], balances: [], pending: 0 };
   const missing =
     tab === "tasks" && record && !tasks().some((task) => task.id === record);
+  const joined=learner&&tab==='tracks'?consumeJoin():null;
+  const helloKey=['guide-intro',user.email.toLowerCase()];
+  const hello=learner&&tab==='overview'&&readDraft(helloKey);
+  if(hello)forgetDraft(helloKey);
   app.renderWorkspace({
+    guide:learner?{open:joined||(hello?'community':''),ask:(track,text)=>api('guide-private',{track,text})}:undefined,
     ...dashboard,
     staff: user.canSwitch || admin ? {
       photo: admin ? readLocal("staffProfiles", []).find(p=>p.email===user.email)?.photo : undefined,

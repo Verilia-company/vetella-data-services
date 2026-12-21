@@ -364,6 +364,12 @@ export function perform(state,a,i){
      trackMembers().push({id:u.email+'/'+t.id,email:u.email,track:t.id,joined:new Date().toISOString(),equipment:[]});
    return;
  }
+ case 'track-alerts':{
+   const member=trackMembers().find(m=>m.email===u.email&&m.track===i.track);
+   if(!member||typeof i.enabled!=='boolean')throw Error('Check your membership.');
+   member.announcements=i.enabled;
+   return;
+ }
  case 'track-leave':{
    const list=trackMembers(),at=list.findIndex(m=>m.email===u.email&&m.track===i.track);
    if(at<0)throw Error('You are not in this track.');
@@ -374,6 +380,7 @@ export function perform(state,a,i){
    const t=track(i.track),member=trackMembers().find(m=>m.email===u.email&&m.track===i.track);
    if(!t||!member)throw Error('Join this track first.');
    if(!Array.isArray(i.items)||i.items.some(x=>!t.equipment.some(([id])=>id===x)))throw Error('Choose equipment from the list.');
+   member.checkedAt=new Date().toISOString();
    member.equipment=t.equipment.map(([id])=>id).filter(id=>i.items.includes(id));
    return;
  }
@@ -439,4 +446,3 @@ export function perform(state,a,i){
  default:throw Error('This action is unavailable for your account.');
  }
 }
-

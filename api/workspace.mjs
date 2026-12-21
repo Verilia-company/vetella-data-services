@@ -6,7 +6,7 @@ import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
 import {navigationPath} from '../public/assets/navigation-path.js';
 import {pushConfig,pushEndpoint,subscriptionKeys,deliverPush,queuePush} from '../server/web-push.mjs';
-import {guideRequest,respond,groqEnabled} from '../server/track-guide.mjs';
+import {guideRequest,respond,groqEnabled,guideAnswer} from '../server/track-guide.mjs';
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
@@ -14,6 +14,7 @@ import {createHmac} from 'node:crypto';
 import {stateFor as loadState,withState,flatten,changes} from '../server/state.mjs';
 import {perform} from '../server/actions.mjs';
 import {database,endpoint} from '../server/workspace-db.mjs';
+import {scheduleGuide} from '../server/guide-worker.mjs';
 import {scheduleFollowUp} from '../server/payment-followup-run.mjs';
 const stateFor=load=>loadState(load,true);
 const development=process.env.WORKSPACE_ENV==='development';
@@ -23,12 +24,30 @@ export default async function handler(req,res){
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'POST required.'});}
  if(!process.env.WORKSPACE_SERVICE_KEY)return res.status(503).json({error:'Workspace service is unavailable.'});
  // Unfinished payments are followed up in the background, throttled across all servers.
- if(process.env.VERCEL==='1' && process.env.VERCEL_ENV==='production')scheduleFollowUp(waitUntil);
+ if(process.env.VERCEL==='1' && process.env.VERCEL_ENV==='production'){scheduleFollowUp(waitUntil);scheduleGuide(waitUntil);}
  const token=req.headers.authorization;
  if(typeof token!=='string'||!/^Bearer [A-Za-z0-9_.-]{16,12000}$/.test(token))return res.status(401).json({error:'A valid session is required.'});
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>(body.action==='discussion-post'?2850000:150000)||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='setup-step'){
+   const step=body.input.step;
+   if(!['basics','consent'].includes(step))return res.status(400).json({error:'Invalid stage.'});
+   await database('workspace_guide_step',token,{stage_name:step,period_days:null});
+   return res.status(200).json({ok:true});
+ }
+ if(body.action==='guide-private'){
+   const {track,text}=body.input;
+   if(!['community','language','annotation','evaluation','video'].includes(track)||typeof text!=='string'||!text.trim()||text.length>400)
+     return res.status(400).json({error:'Please ask a short question.'});
+   const {data,user}=stateFor(await database('workspace_load',token,{}));
+   if(user?.role!=='contributor'||user.paused||track!=='community'&&!data.trackMembers.some(m=>m.email===user.email&&m.track===track))
+     return res.status(403).json({error:'Join the track first.'});
+   if(!await database('workspace_guide_step',token,{stage_name:'private',period_days:null}))
+     return res.status(429).json({error:'Wait 10 seconds between questions. You can ask up to 12 private questions per day.'});
+   const answer=await guideAnswer({task:track==='community'?'@community':'@track:'+track,text:'@groq '+text,shareWithGroq:true});
+   return res.status(200).json({answer});
+ }
  if(body.action==='agent'){
    if(req.headers.origin && req.headers.origin!=='https://vetelladata.com' && !development)return res.status(403).json({error:'Use the Vetella workspace.'});
    return res.status(200).json(await manage(body.input,(op,args)=>database('vetella_agent',token,{op,args})));
@@ -125,12 +144,13 @@ export default async function handler(req,res){
      const sessions=await database('workspace_navigation_report',token,{period_days:days,contributor_email:email,session_offset:offset});
      return res.status(200).json(sessions);
    }
-   const [raw,pwa,push]=await Promise.all([
+   const [raw,pwa,push,setup]=await Promise.all([
      database('workspace_activity',token,{activity_name:null,period_days:days}),
      database('workspace_navigation_report',token,{period_days:days,contributor_email:null,session_offset:0}),
-     database('workspace_push_summary',token,{period_days:days}).catch(()=>null)
+     database('workspace_push_summary',token,{period_days:days}).catch(()=>null),
+     database('workspace_guide_step',token,{stage_name:'report',period_days:days}).catch(()=>null)
    ]);
-   return res.status(200).json(report(state.data,{...raw,pwa,push},days));
+   return res.status(200).json({...report(state.data,{...raw,pwa,push},days),setup});
  }
  if(body.action==='promotion-event'){
    const {event,slot,id}=body.input;
@@ -187,7 +207,7 @@ export default async function handler(req,res){
    if(post && validMessageId(result.posted) && guideRequest(body.input))
      waitUntil(respond(body.input,result.posted,(name,args)=>database(name,token,args))
        .catch(()=>console.warn('Track guide reply unavailable')));
-   if(task.startsWith('@track:') && !download)result.groq=groqEnabled();
+   if(community && !download)result.groq=groqEnabled();
    return res.status(200).json(result);
  }
  if(body.action==='notification-read' && body.input.push===true)

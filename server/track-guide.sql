@@ -11,7 +11,7 @@ declare
 begin
  perform workspace_private.authorize(service_key);
  who:=workspace_private.identity();
- if task_id is null or task_id not in ('@track:language','@track:video','@track:annotation','@track:evaluation') then return false; end if;
+ if task_id is null or task_id not in ('@community','@track:language','@track:video','@track:annotation','@track:evaluation') then return false; end if;
  channel:=workspace_private.discussion_room(task_id,who,coalesce(public.studio_access()='admin',false) and not workspace_private.contributing(who));
  if channel is null or not exists(select 1 from workspace_private.discussion_messages m
   where m.id=source_id::bigint and m.author=who and m.room=channel and m.recipient is null

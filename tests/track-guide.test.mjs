@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import {respond} from '../server/track-guide.mjs';
 const input={task:'@track:video',visibility:'shared',text:'@guide courses'};
 test('only public explicit track mentions without uploads',async()=>{
- for(const patch of [{task:'@community'},{task:'task'},{visibility:'private'},{file:{}},{text:'hey @guide'}]){
+ for(const patch of [{task:'@track:invalid'},{task:'task'},{visibility:'private'},{file:{}},{text:'hey @guide'}]){
    await respond({...input,...patch},'3',()=>assert.fail());
  }
 });
 test('local answers for all four tracks, respecting reservation',async()=>{
- for(const id of ['language','video','annotation','evaluation']){
+ for(const id of ['community','language','video','annotation','evaluation']){
    for(const topic of ['courses','equipment','sample']){
     const calls=[];
-    await respond({...input,task:'@track:'+id,text:'@guide '+topic},'3',(_,r)=>calls.push(r.answer));
+    await respond({...input,task:id==='community'?'@community':'@track:'+id,text:'@guide '+topic},'3',(_,r)=>calls.push(r.answer));
     assert.equal(calls.length,2);assert.equal(calls[0],null);assert.ok(calls[1].length>25 && calls[1].length<=2000);
    }
  }

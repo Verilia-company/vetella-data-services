@@ -1,4 +1,5 @@
 "use client";
+import {GuideChat,type Guide} from "../../components/guide-chat";
 import {PriceReport,type LoadPrices} from "../../components/price-report";
 import {Pipeline,type PipelineModel} from "../../components/pipeline";
 import {Tracks,type TracksModel} from "../../components/tracks";
@@ -366,6 +367,7 @@ type Job = {
 };
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  guide?:Guide;
   staff?: StaffControls;
   learningWallet?:WalletView;
   pipeline?: PipelineModel;
@@ -729,6 +731,8 @@ function Dashboard({ data }: { data: Data }) {
         </div>
       </header>
       <main key={data.version}>
+        {data.guide&&(section==="tracks"||section==="overview")&&<GuideChat guide={data.guide} email={data.email} name={data.name}/>}
+
         <p
           className="workspace-status mb-4 text-lime empty:hidden"
           role="status"

@@ -2,7 +2,7 @@
 import { useState,useEffect } from "react";
 import { Activity, Download, ExternalLink, Users, Bell, RefreshCw } from "lucide-react";
 type Member={name:string;country:string;email:string;opens:number;login?:string;registered?:string;approved:number;submitted:number;pwa?:{installedAt:string|null;openedAt:string|null};history:{event:string;at:string;count:number}[]};
-type Report={alerts:string[];metrics:Record<string,number>;members:Member[];daily:{date:string;count:number}[];tasks:{title:string;submitted:number;approved:number}[]};
+type Report={setup?:Record<string,number>;alerts:string[];metrics:Record<string,number>;members:Member[];daily:{date:string;count:number}[];tasks:{title:string;submitted:number;approved:number}[]};
 type BrowsingSession={id:string;startedAt:string;endedAt:string;app:boolean;visits:{path:string;at:string}[]};
 type SessionPage={sessions:BrowsingSession[];hasMore:boolean};
 export type Load={
@@ -78,6 +78,10 @@ export default function Analytics({load}:{load:Load}){
    <p className="text-xs text-soft">Kampala time · Activity starts with this release. Productive contributors have at least one approval in the period. The session total counts retained sign-ins. Browsing sessions below group visits in a tab until 30 minutes pass between pages.</p>
   </section>
   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{Object.entries(report.metrics).map(([k,v])=><div className={panel} key={k}><strong className="text-2xl">{v}</strong><span className="text-sm text-soft">{k}</span></div>)}</div>
+  {report.setup&&<section className={panel}><h2 className="font-bold">Onboarding steps</h2>
+    <p className="text-xs text-soft">People who first reached each step in the selected period since tracking began. Members can skip equipment or join several tracks.</p>
+    {Object.entries({basics:"Opened basics",consent:"Reached consent",profile:"Created contributor profile",joined:"Joined a track",equipment:"Checked equipment",sample:"Submitted a sample"}).map(([k,label])=><div key={k} className="flex justify-between text-sm"><span>{label}</span><strong>{report.setup?.[k]||0}</strong></div>)}
+  </section>}
   {!!report.alerts.length&&<section className={panel}><h2 className="flex gap-2 font-bold"><Bell size={19}/>Needs attention</h2>{report.alerts.map(a=><p key={a}>{a}</p>)}</section>}
   <section className={panel}><h2 className="flex items-center gap-2 font-bold"><Users size={19}/> Contributors · {people.length}<button className="ml-auto p-2" onClick={()=>download(people)} aria-label="Download filtered CSV"><Download size={18}/></button></h2>
    <input className="w-full rounded-xl border p-3" type="search" placeholder="Name, email or country" aria-label="Search contributors" value={filter} onChange={e=>search(e.target.value)}/>

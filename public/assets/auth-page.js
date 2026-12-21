@@ -32,6 +32,8 @@ function onboardingForm({name='',role='contributor',roleChoice=true,button='Crea
   '<label>Phone with country code<input name="phone" type="tel" autocomplete="tel" required maxlength="26" placeholder="+256 700 123456"></label>'+
   pick('contact','Preferred contact',choices.contact)+pick('availability','Availability',choices.availability)+
   pick('languages','Primary working language',languages)+pick('proficiency','Language proficiency',choices.proficiency)+
+  '<details data-extra><summary style="cursor:pointer;padding:10px 0">+ Other languages (optional)</summary><small>Include languages you use at home or with friends. You can learn on the job.</small>'+
+  [1,2].map(n=>'<div>'+pick('extraLanguage'+n,'Another language '+n,languages)+pick('extraLevel'+n,'How well do you speak it?',choices.proficiency)+'</div>').join('')+'</details>'+
   pick('skill','Primary specialty',specialties)+pick('level','Skill level',choices.level)+
   pick('paid','Have you done paid work in this specialty?',choices.paid)+
   '<small>You can add more languages and skills in your profile.</small></div>'+
@@ -74,10 +76,24 @@ function show(heading,text,html){
      const contributor=!roleField||roleField.value==='contributor';
      fields.hidden=!contributor;
      form.querySelector('[data-optional-analytics]').hidden=!contributor;
-    fields.querySelectorAll('input,select').forEach(input=>{input.disabled=!contributor||input.parentElement.hidden;input.required=!input.disabled;});
+    fields.querySelectorAll('input,select').forEach(input=>{input.disabled=!contributor||input.parentElement.hidden;input.required=!input.disabled&&!input.closest('[data-extra]');});
    };
+   const extras=form.querySelector('[data-extra]');
+   function checkLanguages(){
+     const seen=new Set([form.elements.languages.value]);
+     for(const n of [1,2]){
+       const lang=form.elements['extraLanguage'+n],level=form.elements['extraLevel'+n];
+       level.required=!!lang.value&&!level.disabled;
+       lang.required=!!level.value&&!lang.disabled;
+       lang.setCustomValidity(lang.value&&seen.has(lang.value)?'Choose each language once.':'');
+       if(lang.value)seen.add(lang.value);
+     }
+   }
+   if([1,2].some(n=>form.elements['extraLanguage'+n].value||form.elements['extraLevel'+n].value))extras.open=true;
+   extras.addEventListener('invalid',()=>extras.open=true,true);
    const basics=form.querySelector('[data-basics]'),terms=form.querySelector('[data-consent]');
    const validate=()=>{
+     checkLanguages();
      const phone=form.elements.phone;
      phone.setCustomValidity(phone.value&&!validPhone(phone.value.replace(/[\s()-]/g,''))?'Include the country code, for example +256700123456.':'');
      for(const key of ['name','city','manualRegion']){
@@ -90,6 +106,7 @@ function show(heading,text,html){
    const step=next=>{
      validate();
      if(next&&!Array.from(basics.querySelectorAll('input,select')).every(field=>field.reportValidity()))return;
+     if(roleField.value==='contributor')void api('setup-step',{step:next?'consent':'basics'}).catch(()=>{});
      writeDraft(stepKey(),next);
      basics.hidden=next;terms.hidden=!next;
      terms.querySelectorAll('input').forEach(field=>field.disabled=!next);
@@ -205,8 +222,12 @@ controls.addEventListener('submit',async event=>{
  let session,input;
  try{input=Object.fromEntries(new FormData(form));session=await freshSession(auth);
  if(session.error||!owner||session.data?.user?.id!==owner){interrupted();button.disabled=false;return;}
+ if(input.role==='contributor'){
+   input.otherLanguages=[1,2].map(n=>({name:input['extraLanguage'+n],proficiency:input['extraLevel'+n]})).filter(x=>x.name);
+ }
  if(input.manualRegion)input.region=input.manualRegion;
  await api('onboard',input,session);
+ if(input.role==='contributor')writeDraft(['guide-intro',session.data.user.email.toLowerCase()],true);
  clearFormDraft(form);forgetDraft(stepKey());
  }catch(e){form.querySelector('[data-back]').click();failure(e);status.scrollIntoView({block:'center'});button.disabled=false;return;}
  const contributorWelcome=input.role==='contributor' &&

@@ -1,7 +1,8 @@
 import {roomTrack} from '../public/assets/tracks.js';
 
+const topic=task=>task==='@community'?{title:'Vetella Community',courses:[['foundations','AI Data Services Foundations']],equipment:[['phone','Start with a phone and check your chosen track for more details.']],sample:{intro:'Open Tracks and choose Language, Video, Annotation or AI Evaluation. You can join as a beginner and practise before submitting a sample.'}}:roomTrack(task);
 export function guideRequest({task,visibility,text,file}) {
-  return !!roomTrack(task) && visibility==='shared' && file==null &&
+  return !!topic(task) && visibility==='shared' && file==null &&
     typeof text==='string' && /^@(guide|groq)(\s|$)/i.test(text.trim());
 }
 function local(t,q){
@@ -15,9 +16,14 @@ function local(t,q){
 export const groqEnabled=()=>process.env.TRACK_GROQ!=='disabled' && !!process.env.GROQ_API_KEY;
 export async function respond(input,id,db){
   if(!guideRequest(input))return;
-  const {task,text}=input,t=roomTrack(task);
+  const {task}=input;
   const record=answer=>db('workspace_track_guide',{task_id:task,source_id:id,answer});
   if(!await record(null))return;
+  await record(await guideAnswer(input));
+}
+export async function guideAnswer(input){
+  const t=topic(input.task),text=input.text;
+  if(!t)throw Error('Unknown track.');
   const q=text.trim().replace(/^@\w+\s*/,'');
   let answer=local(t,q);
   if(/^@groq\s/i.test(text.trim()) && input.shareWithGroq===true && groqEnabled() &&
@@ -37,5 +43,5 @@ export async function respond(input,id,db){
       }else console.warn('Groq guide unavailable',res.status);
     }catch{ /* Keep the local answer on provider failure. */ }
   }
-  await record(answer);
+  return answer;
 }

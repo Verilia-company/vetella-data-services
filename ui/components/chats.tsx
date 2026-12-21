@@ -499,7 +499,7 @@ function Conversation({
   }
   async function send() {
     if ((!draft.trim() && !file) || reading || posting || !loaded) return;
-    const shareWithGroq=forum && groq && !file && /^@groq\s/i.test(draft.trim());
+    const shareWithGroq=community && groq && !file && /^@groq\s/i.test(draft.trim());
     if(shareWithGroq && !window.confirm("Post publicly and send this question to Groq for an AI reply? Leave out personal and confidential information. AI can make mistakes."))return;
     setPosting(true);
     setError("");
@@ -537,7 +537,7 @@ function Conversation({
             {forum
               ? "Track members and admins · Start a conversation below"
               : community
-              ? "Contributors and admins"
+              ? groq?"Ask @groq for coaching · Shared chat":"Contributors and admins"
               : room.project
                 ? "Shared project chat"
                 : "Task participants and admins"}
