@@ -59,6 +59,7 @@
     }
   ],
   "rewrites": [
+    {"source":"/workspace/tasks","has":[{"type":"query","key":"item"}],"destination":"/api/project-page"},
     {"source": "/.well-known/oauth-protected-resource/api/mcp", "destination": "/api/mcp?route=resource"},
     {"source": "/.well-known/oauth-protected-resource", "destination": "/api/mcp?route=resource"},
     {"source": "/.well-known/oauth-authorization-server", "destination": "/api/mcp?route=issuer"},
@@ -131,6 +132,8 @@
   "regions": ["fra1"],
   "outputDirectory": "dist",
   "functions": {
+    "api/project-page.mjs":{"includeFiles":"server/card-assets/workspace.html"},
+    "api/project-flyer.mjs":{"includeFiles":"server/card-assets/*"},
     "api/workspace.mjs": {
       "includeFiles": "server/courses*.json",
       "maxDuration": 30

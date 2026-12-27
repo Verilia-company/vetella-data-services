@@ -2,7 +2,8 @@ import {publicBrief} from '../server/external-project.mjs';
 import {reminders,sendReminders} from '../server/project-reminders.mjs';
 import {pushReporter} from '../server/web-push.mjs';
 import {manage} from '../server/agent.mjs';
-import {waitUntil} from '@vercel/functions';
+import {sync} from '../server/project-card.mjs';
+import {waitUntil,getCache} from '@vercel/functions';
 import {recordAttempt,payment,configured} from '../server/iotec.mjs';
 import {slots} from '../public/assets/promotion-rules.js';
 import {courses} from '../public/assets/commerce.js';
@@ -203,6 +204,7 @@ export default async function handler(req,res){
    const load=await database('workspace_load',token,{});
    const state=stateFor(load);
    if(body.input.openWorkspace===true)recordActivity(database,token,state,"workspace opened");
+   if(state.user && !body.input.identityOnly && body.input.openWorkspace===true)waitUntil(sync(getCache(),load.rows).catch(()=>{}));
    // Sign-in only needs the verified identity and onboarding status.
    return res.status(200).json(body.input.identityOnly===true?{user:state.user}:{...withState(state,()=>perform(state,"snapshot",body.input)),mobileMoney:configured()});
  }
@@ -276,6 +278,7 @@ export default async function handler(req,res){
  const fingerprint=body.action==='enquiry'?createHmac('sha256',process.env.WORKSPACE_SERVICE_KEY).update(ip).digest('hex'):null;
  try{await database('workspace_commit',token,{expected:load.revision,changes:diff,fingerprint});}
  catch(e){if(e.status===409 && attempt<2)continue;throw e;}
+ if(diff.some(([k])=>k==='task'))await sync(getCache(),diff).catch(()=>{});
  if(body.action==='payment-start' && result.send){
    try{
      const reply=await result.send();
