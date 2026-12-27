@@ -131,9 +131,9 @@ await sharp('public/assets/vetella-logo.webp').resize(196).greyscale().negate().
 const sample=await renderCard(card({id:'true-face-2026',title:'True Face · Facial image collection',currency:'USD',reward:4}));
 if(sample.length<12000)throw Error('Project flyer failed to render');
 if(process.env.VERCEL_ENV==='preview'){
- try{
- const r=await fetch("https://drive.usercontent.google.com/download?id=1p5_qbsALO1pxMxnMTfb-rdiNUtn7wuk-&export=download&confirm=t",{headers:{Range:"bytes=0-524287"},signal:AbortSignal.timeout(15000)});
- const b=Buffer.from((await r.body.getReader().read()).value);
- console.log('Training video range',r.status,r.headers.get('content-type'),r.headers.get('content-range'),b.indexOf('ftyp'),b.indexOf('mvhd'));
- }catch(e){console.log("Training video unavailable",e.message)}
+ for(const start of [0,66863538]){
+ const r=await fetch("https://drive.usercontent.google.com/download?id=1p5_qbsALO1pxMxnMTfb-rdiNUtn7wuk-&export=download&confirm=t",{headers:{Range:"bytes="+start+"-"+(start+1999999)},signal:AbortSignal.timeout(20000)});
+ const b=Buffer.from(await r.arrayBuffer()),i=b.indexOf('mvhd');
+ console.log('Training video duration',r.status,r.headers.get('content-range'),i,i>0?b.readUInt32BE(i+20)/b.readUInt32BE(i+16):0,b.indexOf('avc1'),b.indexOf('mp4a'));
+ }
 }
