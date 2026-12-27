@@ -27,8 +27,10 @@ export function projectView(t,person,records,kit){
  const eligible=!!person&&canStart(t,person.email)&&config.countries.includes(person.country);
  const ready=eligible&&signed(t,record);
  const current=record?.revision===revision(t)?record:null;
- return {...config,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
-    signatures:current?.signatures||[],status:current?.status,kit:ready&&!submissionWindow(t)?kit:undefined};
+ const signatures=current?.signatures||[];
+ const documents=config.documents.slice(0,signatures.length+1);
+ return {...config,documents,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
+    signatures,status:current?.status,kit:ready&&!submissionWindow(t)?kit:undefined};
 }
 
 export function externalAction(user,t,input){

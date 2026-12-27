@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
 export type External={
@@ -12,10 +12,20 @@ const primary="inline-flex items-center justify-center gap-2 rounded-xl bg-[#cdf
 const secondary="inline-flex items-center justify-center gap-2 rounded-xl border px-3 min-h-11 font-semibold disabled:opacity-50";
 export function ExternalProject({project:p,title,description,feedback}:{project:External;title:string;description:string;feedback?:string}){
  const kit=p.kit;
- const [tab,select]=useState(p.ready?"Resources":p.startProject?"Register":"Details"),[adult,confirmAdult]=useState(false);
+ const [tab,select]=useState(p.ready?"Resources":(p.startProject||p.signatures.length)?"Register":"Details"),[adult,confirmAdult]=useState(false);
  const [busy,lock]=useState(false),[error,warn]=useState(""),[copied,copy]=useState(false);
  const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
  const [stage,choose]=useState(p.status&&p.stages.includes(p.status)?p.status:p.stages[0]);
+ const nav=useRef<HTMLElement>(null);
+ const previousCount=useRef(p.signatures.length);
+ useEffect(()=>{
+   const advanced=p.signatures.length>previousCount.current;
+   previousCount.current=p.signatures.length;
+   if(!advanced||p.withdrawn)return;
+   select(p.ready?"Resources":"Register");
+   const frame=requestAnimationFrame(()=>nav.current?.scrollIntoView({block:"start"}));
+   return ()=>cancelAnimationFrame(frame);
+ },[p.signatures.length,p.ready,p.withdrawn]);
  async function save(operation:string,fields:object={}){
    if(busy)return;
    lock(true);warn("");
@@ -30,7 +40,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
     <p>{description}</p><p className="project-reward mt-4 font-bold">$4 USD per approved full set</p>
     <p>One set per person · Until 28 February 2027, subject to availability</p>
    </header>
-   <nav className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Project sections">{["Details",p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
+   <nav ref={nav} className="grid scroll-mt-4 grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Project sections">{["Details",p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
      <button type="button" key={item} disabled={i>1&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{i>1&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
    {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
    {tab==="Details"&&<article className="grid gap-4 rounded-2xl bg-panel p-5">
@@ -39,10 +49,10 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
      <button type="button" className={primary} onClick={()=>select(p.ready?"Resources":"Register")}>{p.ready?"Open resources":"Review documents and register"}</button>
    </article>}
    {(tab==="Register"||tab==="Documents")&&<div className="grid gap-3">
-    <div className="rounded-2xl bg-panel p-4"><b>{p.signatures.length} of 2 documents signed</b>
-    <p>Read both documents before you decide. Signing is optional and applies only to this project. You can leave this page at any time.</p>
+    <div className="rounded-2xl bg-panel p-4"><b aria-live="polite">{p.signatures.length} of 2 documents signed</b>
+    <p>{p.ready?"Both documents are signed. You can review them here.":p.signatures.length?"Read the second document before signing. Signing opens the project resources.":"Read the first document before signing. The second document will appear after you sign the first."} Signing is voluntary and applies only to this project.</p>
     {!p.eligible&&<p className="mt-2">Registration is available in Uganda. <a className="underline" href="/workspace/profile">Check your profile</a></p>}</div>
-    {p.documents.map((d,i)=>{
+    {p.documents.slice(0,p.signatures.length+1).map((d,i)=>{
       const signed=p.signatures[i];
       return <details key={d.title} open={!signed&&i===p.signatures.length} className="rounded-2xl bg-panel p-4">
        <summary className="cursor-pointer font-bold">{i+1}. {d.title} {signed&&"✓"}</summary>

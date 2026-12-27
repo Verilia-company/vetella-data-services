@@ -15,12 +15,16 @@ test('signed registration gates resources, verifies identity, preserves evidence
  const act=(operation,fields)=>run('external-project',{id,revision:revision(t),operation,...fields});
  const sign=index=>act('sign',{index,locationConfirmed:true,adult:true});
  assert.throws(()=>run('start',{id}));
+ assert.deepEqual(view().documents,[t.external.documents[0]]);
  assert.throws(()=>sign(1));assert.throws(()=>act('sign',{index:0}));
  assert.throws(()=>act('progress',{status:'Blocked'}));
  assert.equal(view().kit,undefined);
- sign(0);sign(0);assert.equal(view().signatures.length,1);assert.equal(view().kit,undefined);
+ assert.equal(view().documents.length,1);
+ sign(0);sign(0);assert.deepEqual(view().documents,t.external.documents);assert.equal(view().signatures.length,1);assert.equal(view().kit,undefined);
  sign(1);
  state=stateFor({rows:[...flatten(state.data).values()],identity,editions});
+ assert.equal(view().ready,true);
+ assert.equal(view().documents.length,2);
  assert.equal(view().kit.code,'sample');
  act('progress',{status:'Blocked'});assert.equal(view().status,'Blocked');
  assert.throws(()=>run('deliver',{task:id,work:'unexpected'}));assert.throws(()=>act('submit',{fullSet:true}));
