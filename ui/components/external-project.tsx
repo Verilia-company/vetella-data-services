@@ -24,10 +24,10 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
    finally{lock(false)}
  }
  return <section className="grid min-w-0 grid-cols-1 gap-4 text-sm leading-relaxed [overflow-wrap:anywhere]">
-   <header className="rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white">
+   <header className="external-project-hero rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white">
     <small className="font-bold tracking-wide">IMAGE COLLECTION · UGANDA · 18+</small>
     <h2 className="my-2 text-2xl font-bold">{title}</h2>
-    <p>{description}</p><p className="mt-4 text-lg font-bold text-[#cdf36b]">$4 USD per approved full set</p>
+    <p>{description}</p><p className="project-reward mt-4 font-bold">$4 USD per approved full set</p>
     <p>One set per person · Until 28 February 2027, subject to availability</p>
    </header>
    <nav className="grid grid-cols-3 gap-1" aria-label="Project sections">{[p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>

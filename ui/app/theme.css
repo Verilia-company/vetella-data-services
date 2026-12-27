@@ -853,3 +853,16 @@ p {
 .payment-failures { margin-block: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--surface); }
 .payment-failures h3 { font-size: 1rem; font-weight: 650; }
 .payment-failures ul { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .6rem; padding: 0; list-style: none; }
+
+/* Keep the project details legible on the fixed blue gradient in both themes. */
+.workspace-content .external-project-hero > :is(small, h2, p) {
+  color: #fff;
+}
+.workspace-content .external-project-hero > p {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.workspace-content .external-project-hero > p.project-reward {
+  color: #cdf36b;
+  font-size: 1.125rem;
+}
