@@ -1,0 +1,71 @@
+import {createHash} from 'node:crypto';
+import {canStart,profile,startedTasks,submitWork,entries,taskUpdates} from '../public/assets/workspace-data.js';
+import {readLocal,writeLocal} from '../public/assets/contributor-state.js';
+import {beginTask} from '../public/assets/task-readiness.js';
+import {submissionWindow} from '../public/assets/task-terms.js';
+import {primaryMissing} from '../public/assets/profile-options.js';
+
+const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+export function revision(t){
+ const {version,documents,countries}=t.external;
+ return hash([t.id,t.reward,t.currency,t.submissionsClose,version,countries,documents]);
+}
+export function signed(t,r){
+ const rev=revision(t);
+ return r?.revision===rev && !r.withdrawn && t.external.documents.length===2 && t.external.documents.every((d,i)=>r.signatures[i]?.digest===hash(d));
+}
+export function projectView(t,person,records,kit){
+ const config=t.external;
+ const record=records.find(r=>r.task===t.id&&r.email===person?.email);
+ const eligible=!!person&&canStart(t,person.email)&&config.countries.includes(person.country);
+ const ready=eligible&&signed(t,record);
+ const current=record?.revision===revision(t)?record:null;
+ return {...config,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
+    signatures:current?.signatures||[],status:current?.status,kit:ready&&!submissionWindow(t)?kit:undefined};
+}
+
+export function externalAction(user,t,input){
+ if(!t?.external||!canStart(t,user.email)||user.paused||user.role!=='contributor')throw Error('Project unavailable.');
+ const p=profile(user.email),key=user.email+'/'+t.id,records=readLocal('projectRegistrations',[]);
+ const rev=revision(t);
+ let row=records.find(r=>r.id===key);
+ if(input.revision!==rev)throw Error('The documents changed. Reload and review them again.');
+ const now=new Date().toISOString();
+ if(input.operation==='withdraw'&&row){
+   row.withdrawn??=now;row.status='Withdrawn';
+   writeLocal('taskUpdates',[{id:key,task:t.id,email:user.email,status:row.status,note:'Contact operations for any outstanding review.',date:now},...taskUpdates().filter(x=>x.id!==key)]);
+   return;
+ }
+ if(row?.withdrawn||submissionWindow(t))throw Error('Registration is closed.');
+ if(!p||!t.external.countries.includes(p.country))throw Error('Check the approved locations and your profile.');
+ if(primaryMissing(p).length)throw Error('Complete required details in My profile before signing.');
+ if(input.operation==='sign'){
+   if(input.adult!==true||input.locationConfirmed!==true)throw Error('Please confirm age and location.');
+   if(!row){row={id:key,email:user.email,task:t.id,signatures:[],revision:rev};records.push(row)}
+   if(row.revision!==rev)throw Error('Contact Vetella for updated documents.');
+   const index=input.index;
+   if(![0,1].includes(index)||index>row.signatures.length)throw Error('Review and sign the documents in order.');
+   if(row.signatures[index])return;
+   const document=t.external.documents[index];
+   row.signatures.push({index,document,digest:hash(document),version:t.external.version,at:now,signer:p.name,email:user.email,adult:true,country:p.country,locationConfirmed:true,action:'Sign document'});
+   if(signed(t,row)){
+     beginTask(t.id,[]);
+     row.status='Registered';
+   }
+   return;
+ }
+ if(!signed(t,row)||!startedTasks(user.email).includes(t.id))throw Error('Sign both documents first.');
+ const previous=entries().find(x=>x.task===t.id&&x.email===user.email);
+ if(previous&&previous.status!=='Revision requested')throw Error('This submission is already under review or closed.');
+ if(input.operation==='progress'&&t.external.stages.includes(input.status)){
+    row.status=input.status;
+    writeLocal('taskUpdates',[{id:key,task:t.id,email:user.email,status:row.status,note:'',date:now},...taskUpdates().filter(x=>x.id!==key)]);
+ }else if(input.operation==='submit'&&input.partnerConsent===true&&input.fullSet===true){
+    submitWork(t,user,'Contributor reports a full set submitted in the partner app. Verify participant identity, vendor attribution and full client approval before approving payment.',previous?.id);
+    row.partnerConsentConfirmedAt=now;
+    row.fullSetConfirmedAt=now;
+    row.status='Submitted';
+ }else throw Error('Confirm partner consent and full submission before requesting review.');
+ (row.history??=[]).push({date:now,status:row.status});
+ row.history=row.history.slice(-50);
+}

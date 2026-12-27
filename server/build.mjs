@@ -67,3 +67,14 @@ if(process.env.VERCEL_ENV==='production' && process.env.GROQ_VERIFY_COMMIT &&
   if(!verified)throw Error('Groq guide verification failed');
   console.log('Groq guide verification passed');
 }
+
+if(process.env.VERCEL_ENV==='production'&&process.env.VERCEL_GIT_COMMIT_SHA&&process.env.TRAINPLEX_VERIFY_COMMIT===process.env.VERCEL_GIT_COMMIT_SHA){
+  const kit=JSON.parse(process.env.TRAINPLEX_RESOURCES);
+  if(!kit.code||!kit.steps.length||!kit.guidelines.length||!kit.android||!kit.ios||!/^[-\w]+$/.test(kit.video))throw Error('Project resources incomplete');
+  console.log('Project resources configured');
+  try{
+    const result=await fetch('https://drive.google.com/file/d/'+kit.video+'/preview',{signal:AbortSignal.timeout(10000)});
+    const html=await result.text();
+    console.log('Video preview check',result.status,new URL(result.url).hostname,/Face Age Project Training Video/i.test(html),/request access|access denied/i.test(html));
+  }catch{console.warn('Video preview check unavailable')}
+}

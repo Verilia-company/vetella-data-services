@@ -37,6 +37,9 @@ export function taskAdministration(task) {
       '<td>'+own.length+' / '+submissionLimit(task)+'<small>'+own.filter(row=>row.status==='Approved').length+' approved</small></td>'+
       '<td>'+money(amount.shares)+'</td><td>'+money(amount.paid)+'</td><td>'+money(amount.due)+'</td></tr>';
   }).join('');
+  const signed=task.external?readLocal('projectRegistrations',[]).filter(r=>r.task===task.id).map(r=>
+    '<details><summary>'+esc(r.email)+' · '+r.signatures.length+' of 2 signed · '+esc(r.status||'Registration started')+'</summary>'+
+    r.signatures.map(s=>'<p>'+esc(s.document.title)+' · '+esc(s.signer)+' · '+esc(s.at)+' · '+esc(s.version)+'</p>').join('')+'</details>').join(''):'';
   const applications=readLocal('taskEligibility',[]).filter(item=>item.task===task.id).map(record=>{
     const current=taskApplication(task,record.email);
     const label=current?.status??(record.status?'Previous criteria':'Answers recorded');
@@ -50,6 +53,7 @@ export function taskAdministration(task) {
   const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
   return '<section class="task-administration"><h4>Delivery progress</h4><p>'+participants.length+(task.peopleCap?' / '+task.peopleCap:'')+' contributors · '+rows.length+' received · '+rows.filter(r=>r.status==='Approved').length+(task.deliveryCap?' / '+task.deliveryCap:'')+' approved</p><h4>Task finances</h4><p>Current client rate · '+
     (basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency)+
+    (task.external?'<h4>Registration signatures</h4>'+signed:'')+
     '<h4>Participants ('+participants.length+')</h4>'+
     (roster?'<div class="table-scroll" role="region" tabindex="0" aria-label="Task participants and payouts"><table class="participant-table">'+
       '<thead><tr><th scope="col">Contributor</th><th scope="col">Status</th><th scope="col">Submissions</th><th scope="col">Earned</th><th scope="col">Paid</th><th scope="col">Due</th></tr></thead><tbody>'+roster+'</tbody></table></div>':

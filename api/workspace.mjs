@@ -189,6 +189,7 @@ export default async function handler(req,res){
    const {task,before,parent,text,visibility}=body.input;
    const post=body.action==='discussion-post';
    const download=body.action==='chat-file';
+   if(post && task==='true-face-2026' && body.input.file!=null)return res.status(400).json({error:'Use Train Plex only. Do not send project files here.'});
    const upload=post && body.input.file!=null?chatFile(body.input.file):null;
    if(download && (!body.input.id || !validMessageId(body.input.id)))return res.status(400).json({error:'Invalid message.'});
    if(community && post && visibility!=='shared')

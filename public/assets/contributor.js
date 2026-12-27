@@ -421,6 +421,11 @@ function render() {
     tabs,
     record,
     detail,
+    external:detail&&tasks().find(t=>t.id===detail.id)?.external?{
+       ...tasks().find(t=>t.id===detail.id).external,
+       result:submissionsFor(detail.id,user.email)[0]?.status,
+       save:async input=>{await change('external-project',{...input,id:detail.id});render()}
+    }:undefined,
     person,
     step: new URLSearchParams(location.search).get("step"),
     progress:

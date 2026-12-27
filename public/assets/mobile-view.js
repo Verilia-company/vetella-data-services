@@ -68,7 +68,7 @@ export function mobileView({ email, name }) {
         id: t.id,
         refer:canRefer(t),
         active,
-        chat: active && readLocal("taskDiscussionsEnabled", false),
+        chat: active && !t.external && readLocal("taskDiscussionsEnabled", false),
         title: t.title,
         skill: t.skill || "Annotation",
         status,

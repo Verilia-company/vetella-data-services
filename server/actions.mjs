@@ -67,8 +67,10 @@ function taskAmount(value,currency,label) {
    throw Error('Enter a valid '+label+' in '+currency+'.');
  return Number(raw);
 }
+import {externalAction} from './external-project.mjs';
 function saveTask(input) {
  const current=tasks(),original=current.find(t=>t.id===input.id);
+ if(original?.external)throw Error('This project uses versioned documents. Pause it before issuing revised terms.');
  if(input.id && !original)throw Error('This task is no longer available.');
  if(original && input.expected!==original.updated)throw Error('This task changed. Refresh before editing.');
  const title=required(input.title,1,100),description=required(input.description,1,300),instructions=required(input.instructions,1,4000);
@@ -357,6 +359,7 @@ export function perform(state,a,i){
  if((a==='start'||a==='referral-link'||(a==='reserve' && i.withdraw!==true)) && primaryMissing(profile(u.email)).length)
    throw Error('Complete your required profile details in More → My profile before applying, booking or referring.');
  switch(a){
+ case 'external-project':return externalAction(u,tasks().find(t=>t.id===i.id),i);
  case 'track-join':{
    const t=track(i.track);
    if(!t)throw Error('Choose a track.');
@@ -398,6 +401,7 @@ export function perform(state,a,i){
  case 'reserve':return reserve(u,i);
  case 'referral-link':return inviteToTask(u.email,i.id);
  case 'start':{
+   if(tasks().some(t=>t.external&&t.id===i.id))throw Error('Open project registration to sign both documents.');
    const invitation=registerReferral(u,i.id,i.ref);
    const result=beginTask(i.id,i.answers);
    if(invitation)readLocal('taskInvites',[]).push(invitation);
@@ -406,6 +410,7 @@ export function perform(state,a,i){
  }
  case 'task-status':{
    const task=tasks().find(t=>t.id===i.task);
+   if(task?.external)throw Error('Use project progress.');
    if(!hasWorkSlot(task,u.email))throw Error('Start a task you can still work on to update its status.');
    if(!progressStatuses.includes(i.status) || typeof i.note!=='string' || i.note.trim().length>1000)throw Error('Choose a status and use up to 1,000 characters for the note.');
    const id=u.email+'/'+task.id;
@@ -414,6 +419,7 @@ export function perform(state,a,i){
    break;
  }
  case 'deliver':
+   if(tasks().some(t=>t.external&&t.id===i.task))throw Error('Use the project resources. Never submit photos here.');
    submitWork(tasks().find(t=>t.id===i.task),u,required(i.work,1,6000),optional(i.submission,160));
    syncReferral(u.email,i.task);
    return;

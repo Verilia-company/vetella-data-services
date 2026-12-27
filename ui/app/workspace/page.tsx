@@ -1,4 +1,5 @@
 "use client";
+import {ExternalProject,type External} from "../../components/external-project";
 import {GuideChat,type Guide} from "../../components/guide-chat";
 import {PriceReport,type LoadPrices} from "../../components/price-report";
 import {Pipeline,type PipelineModel} from "../../components/pipeline";
@@ -367,6 +368,7 @@ type Job = {
 };
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  external?:External;
   guide?:Guide;
   staff?: StaffControls;
   learningWallet?:WalletView;
@@ -806,7 +808,7 @@ function Dashboard({ data }: { data: Data }) {
         </div>}
         <div className="workspace-content empty:hidden">
           {detail && selectedJob && (
-            <TaskDetail task={detail} job={selectedJob} />
+            data.external?<ExternalProject project={data.external} title={detail.title} description={detail.description} feedback={detail.deliveries[0]?.feedback}/>:<TaskDetail task={detail} job={selectedJob} />
           )}
           {person && data.staff && <WorkspaceSwitch staff={data.staff} name={name} email={data.email} admin={role==="admin"}/>}
           {person && (

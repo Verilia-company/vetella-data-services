@@ -1,0 +1,92 @@
+"use client";
+import {useState} from "react";
+import {CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
+type DocumentText={title:string;paragraphs:string[]};
+export type External={
+ provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
+ documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
+ result?:string;status?:string;kit?:{video:string;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
+ save:(input:object)=>Promise<void>
+};
+const primary="inline-flex items-center justify-center gap-2 rounded-xl bg-[#cdf36b] text-[#102142] min-h-12 px-4 font-bold disabled:opacity-50";
+const secondary="inline-flex items-center justify-center gap-2 rounded-xl border px-3 min-h-11 font-semibold disabled:opacity-50";
+export function ExternalProject({project:p,title,description,feedback}:{project:External;title:string;description:string;feedback?:string}){
+ const kit=p.kit;
+ const [tab,select]=useState(p.ready?"Resources":"Register"),[adult,confirmAdult]=useState(false);
+ const [busy,lock]=useState(false),[error,warn]=useState(""),[copied,copy]=useState(false);
+ const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
+ const [stage,choose]=useState(p.status&&p.stages.includes(p.status)?p.status:p.stages[0]);
+ async function save(operation:string,fields:object={}){
+   if(busy)return;
+   lock(true);warn("");
+   try{await p.save({operation,revision:p.revision,...fields})}
+   catch(e){warn(e instanceof Error?e.message:"Please retry.")}
+   finally{lock(false)}
+ }
+ return <section className="grid min-w-0 grid-cols-1 gap-4 text-sm leading-relaxed [overflow-wrap:anywhere]">
+   <header className="rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white">
+    <small className="font-bold tracking-wide">IMAGE COLLECTION · UGANDA · 18+</small>
+    <h2 className="my-2 text-2xl font-bold">{title}</h2>
+    <p>{description}</p><p className="mt-4 text-lg font-bold text-[#cdf36b]">$4 USD per approved full set</p>
+    <p>One set per person · Until 28 February 2027, subject to availability</p>
+   </header>
+   <nav className="grid grid-cols-3 gap-1" aria-label="Project sections">{[p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
+     <button type="button" key={item} disabled={!!i&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{!!i&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
+   {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
+   {(tab==="Register"||tab==="Documents")&&<div className="grid gap-3">
+    <div className="rounded-2xl bg-panel p-4"><b>{p.signatures.length} of 2 documents signed</b>
+    <p>Read both documents before you decide. Signing is optional and applies only to this project. You can leave this page at any time.</p>
+    {!p.eligible&&<p className="mt-2">Registration is available in Uganda. <a className="underline" href="/workspace/profile">Check your profile</a></p>}</div>
+    {p.documents.map((d,i)=>{
+      const signed=p.signatures[i];
+      return <details key={d.title} open={!signed&&i===p.signatures.length} className="rounded-2xl bg-panel p-4">
+       <summary className="cursor-pointer font-bold">{i+1}. {d.title} {signed&&"✓"}</summary>
+       <p className="my-2 text-xs text-soft">Version {p.version}</p>
+       {d.paragraphs.map((line,j)=><p key={j} className="mb-3">{line}</p>)}
+       {signed?<p className="font-bold">Signed by {signed.signer} · {new Date(signed.at).toLocaleString("en-GB",{timeZone:"Africa/Kampala"})} EAT</p>:p.eligible&&i===p.signatures.length&&<>
+        {i===0&&<label className="flex gap-2 py-3"><input type="checkbox" className="size-5 shrink-0" checked={adult} onChange={e=>confirmAdult(e.target.checked)}/>I am 18 or older, currently in Uganda and participating for myself.</label>}
+        <p className="mb-3">By clicking Sign document I agree to this document and sign electronically using my Vetella account.</p>
+        <button type="button" disabled={busy||(!i&&!adult)} className={primary} onClick={()=>save("sign",{index:i,adult:adult||!!p.signatures[0],locationConfirmed:adult||!!p.signatures[0]})}>Sign document</button>
+       </>}
+      </details>
+    })}
+    {p.ready&&<button className={primary} onClick={()=>select("Resources")}>Open resources</button>}
+    {!!p.signatures.length&&<button className="underline" disabled={busy} onClick={()=>window.confirm("Stop participating and lock resources? Contact the partner separately about data already submitted.")&&save("withdraw")}>Stop participating</button>}
+   </div>}
+   {tab==="Resources"&&(kit?<div className="grid min-w-0 grid-cols-1 gap-4">
+    <section className="rounded-2xl bg-panel p-4">
+     <h3 className="mb-3 text-base font-bold">Watch the introduction</h3>
+     <iframe className="aspect-video w-full rounded-xl border-0 bg-black" title="Project introduction" src={"https://drive.google.com/file/d/"+kit.video+"/preview"} allow="fullscreen; autoplay" allowFullScreen referrerPolicy="no-referrer"/>
+     <a href={"https://drive.google.com/file/d/"+kit.video+"/view"} target="_blank" rel="noreferrer" className="mt-3 inline-block underline">Open video in Google Drive ↗</a>
+    </section>
+    <section className="grid gap-3 rounded-2xl bg-panel p-4">
+     <h3 className="text-base font-bold">Download {p.provider}</h3>
+     <div className="flex flex-wrap gap-2">{[[kit.android,"Google Play"],[kit.ios,"App Store"]].map(([href,label])=><a key={label} href={href} target="_blank" rel="noreferrer" className={secondary}>{label}<ArrowUpRight size={16}/></a>)}</div>
+     <span>Vetella vendor code</span><div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-500/10 p-3"><strong className="text-xl tracking-wider">{kit.code}</strong>
+     <button className={secondary} onClick={async()=>{try{await navigator.clipboard.writeText(kit.code);copy(true)}catch{warn("Select the vendor code and copy it manually.")}}}><Copy size={16}/>{copied?"Copied":"Copy code"}</button></div>
+    </section>
+    <section className="grid gap-3 rounded-2xl bg-panel p-4"><h3 className="text-base font-bold">How to complete your set</h3>
+     <ol className="ml-5 list-decimal space-y-3">{kit.steps.map(s=><li key={s}>{s}</li>)}</ol>
+     <h3 className="text-base font-bold">Quality and privacy guidelines</h3>
+     <ul className="ml-5 list-disc space-y-2">{kit.guidelines.map(s=><li key={s}>{s}</li>)}</ul>
+    </section>
+    <button className={primary} onClick={()=>select("Progress")}>Update progress</button>
+   </div>:<p>Resources are unavailable. Please check the deadline or contact support before starting.</p>)}
+   {tab==="Progress"&&<section className="grid gap-4 rounded-2xl bg-panel p-4">
+    <h3 className="flex items-center gap-2 text-base font-bold"><CheckCircle2 size={18}/>{p.result||p.status||"Registered"}</h3>
+    {feedback&&<p>{feedback}</p>}
+    {kit&&(!p.result||p.result==="Revision requested")&&<>
+     <label>Where are you now?<select value={stage} className="mt-2 block w-full rounded-xl border bg-panel p-3" onChange={e=>choose(e.target.value)}>{p.stages.map(s=><option key={s}>{s}</option>)}</select></label>
+     <button className={secondary} disabled={busy} onClick={()=>save("progress",{status:stage})}>Save progress</button>
+     <h3 className="border-t pt-4 font-bold">Request payment review</h3>
+     <label className="flex gap-2"><input type="checkbox" checked={privacy} onChange={e=>consent(e.target.checked)}/>I completed participant verification and agreed to the TELUS privacy terms before submitting photos.</label>
+     <label className="flex gap-2"><input type="checkbox" checked={confirmed} onChange={e=>confirmSet(e.target.checked)}/>Train Plex confirmed submission of my full set using the Vetella code.</label>
+     <button className={primary} disabled={busy||!confirmed||!privacy} onClick={()=>save("submit",{fullSet:confirmed,partnerConsent:privacy})}>Request review</button>
+    </>}
+    <p>Vetella checks the partner’s approval report before crediting your earnings. Do not send images here.</p>
+   </section>}
+   </>}
+   {error&&<p role="alert" className="rounded-xl bg-red-500/10 p-3">{error}</p>}
+   <a href="/workspace/support" className="underline">Get project support</a>
+ </section>
+}

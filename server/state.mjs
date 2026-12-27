@@ -7,7 +7,9 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 import {prepareOffers,seenPrices} from './price-test.mjs';
+import {projectView} from './external-project.mjs';
 const lists={
+ projectRegistration:['projectRegistrations','id','email'],
  reservation:['reservations','id','email'],
  sponsorship:['sponsorships','id','email'],
  priceView:['priceViews','id','email'],
@@ -100,6 +102,7 @@ export function snapshot(state){
    data.learningRewards=data.learningRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referrals=data.referrals.filter(row=>user?.role==='contributor' && row.referrer===user.email);
    data.referralRewards=data.referralRewards.filter(row=>user?.role==='contributor' && row.referrer===user.email);
+   data.projectRegistrations=data.projectRegistrations.filter(r=>r.email===user?.email);
    data.taskEligibility=data.taskEligibility.filter(item=>item.email===user?.email);
    data.taskUpdates=data.taskUpdates.filter(item=>item.email===user?.email);
    data.trackMembers=data.trackMembers.filter(item=>item.email===user?.email);
@@ -108,6 +111,12 @@ export function snapshot(state){
    for(const task of data['vetella-test-tasks']){
      if(task.stage && task.stage!=='Confirmed'){
        for(const key of Object.keys(task))if(!['id','title','skill','description','stage','status','currency','reward','reserved','peopleCap','deliveryCap','updated','criteria','rules','requirements','earlyBonus','payPending','track','template'].includes(key))delete task[key];
+     }
+     if(task.external){
+       const me=user?.role==='contributor'&&!user.paused?data['vetella-test-profiles'].find(p=>p.email===user.email):null;
+       const raw=process.env.TRAINPLEX_RESOURCES;
+       const kit=raw&&task.external.provider==='Train Plex'?JSON.parse(raw):undefined;
+       task.external=projectView(task,me,data.projectRegistrations,kit);
      }
      delete task.billing;
      delete task.qaCost;
