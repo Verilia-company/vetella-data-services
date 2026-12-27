@@ -3,7 +3,7 @@ import {useState} from "react";
 import {CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
 export type External={
- details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
+ startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
  documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
  result?:string;status?:string;kit?:{video:string;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
  save:(input:object)=>Promise<void>
@@ -12,7 +12,7 @@ const primary="inline-flex items-center justify-center gap-2 rounded-xl bg-[#cdf
 const secondary="inline-flex items-center justify-center gap-2 rounded-xl border px-3 min-h-11 font-semibold disabled:opacity-50";
 export function ExternalProject({project:p,title,description,feedback}:{project:External;title:string;description:string;feedback?:string}){
  const kit=p.kit;
- const [tab,select]=useState(p.ready?"Resources":"Details"),[adult,confirmAdult]=useState(false);
+ const [tab,select]=useState(p.ready?"Resources":p.startProject?"Register":"Details"),[adult,confirmAdult]=useState(false);
  const [busy,lock]=useState(false),[error,warn]=useState(""),[copied,copy]=useState(false);
  const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
  const [stage,choose]=useState(p.status&&p.stages.includes(p.status)?p.status:p.stages[0]);

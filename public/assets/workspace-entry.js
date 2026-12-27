@@ -7,6 +7,14 @@ import { api } from "./workspace-cloud.js";
 import { getSession } from "./contributor-state.js";
 import { consumePushOpen, offerBrowserPush, syncBrowserPush, watchBrowserPush } from "./workspace-push.js";
 
+const projectLink=location.pathname==='/workspace/tasks' && new URLSearchParams(location.search).get('item')==='true-face-2026';
+async function showBrief(render){
+ const response=await fetch('/api/workspace?project=true-face-2026',{cache:'no-store'});
+ if(!response.ok&&response.status!==404)throw Error('Project unavailable');
+ const brief=response.ok?await response.json():null;
+ document.title=(brief?.title||'Project unavailable')+' | Vetella';
+ render({guestProject:{brief,join:authPath('/workspace/tasks?item=true-face-2026&start=1')}});
+}
 // Start before React mounts. Keep private data in memory for this document only.
 async function prepare() {
   if(location.pathname==='/workspace/courses'){
@@ -42,12 +50,15 @@ const ready = prepare().catch(() => undefined);
 export async function openWorkspace(render) {
   const app = document.getElementById("contributor-app");
   app.renderWorkspace = render;
-  const dashboard = import("./contributor.js");
-  const [session, { openDashboard }] = await Promise.all([ready, dashboard]);
+  const dashboard = projectLink?null:import("./contributor.js");
+  const session=await ready;
   if (session === "redirecting") return;
   if (session === undefined) throw Error("Session unavailable");
+  if (!session && projectLink && !getSession()?.paused) return showBrief(render);
   if (!session) return location.replace(authPath(currentPage()));
+  const {openDashboard}=await (dashboard??import("./contributor.js"));
   openDashboard();
+  if(projectLink && getSession()?.role==="contributor")return;
   offerWorkspaceInstall(session.data.session?.id);
   startBrowserPush();
 }

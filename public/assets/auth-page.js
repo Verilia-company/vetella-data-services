@@ -14,6 +14,7 @@ import {esc} from './workspace-ui.js';
 const params=new URLSearchParams(location.search);
 const next=destination(params.get('next'),location.origin);
 const target=new URL(next,location.origin);
+const projectStart=target.pathname==='/workspace/tasks'&&target.searchParams.get('item')==='true-face-2026'&&target.searchParams.get('start')==='1';
 const referral=target.pathname==='/workspace/tasks'?target.searchParams.get('ref'):null;
 const referralTarget=task=>'/workspace/tasks?'+new URLSearchParams({item:task});
 const joining=target.pathname==='/workspace' && target.searchParams.get('join')==='contributor';
@@ -124,7 +125,7 @@ const email=emailAuth(controls,show,status,resume,new URL(authPath(next),locatio
 function login(){
  if(!controls.querySelector('[data-email-form]')){
    const previous=readDraft(['auth-fields']);
-   email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:joining||referral?'signup':'signin');
+   email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:projectStart||joining||referral?'signup':'signin');
  }
  if(email.mode()==='signin')startOneTap(auth,begin,url=>location.replace(url),interrupted);
 }
@@ -160,6 +161,17 @@ async function resume(){
    if(access==='admin'){location.replace(next);return;}
    if(access==='invited'){show('Accept your invitation','You have been invited to manage courses as '+user.email+'.','<button class="button primary" data-accept>Accept invitation</button>'+alternate);return;}
    show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to manage courses.','<a href="/workspace">Open my workspace</a>'+alternate);return;
+ }
+ if(projectStart && user.role==='client'){
+   show('Use a contributor account','You’re signed in with a client account.',alternate);return;
+ }
+ if(projectStart && user.role==='new'){
+   show('Join True Face','Confirm your details to open the project documents. You can finish your full profile later.',
+     '<form data-project-start><label>Full name<input name="name" value="'+esc(user.name||session.data.user.name||'')+'" required autocomplete="name" maxlength="80"></label>'+
+     '<label><input type="checkbox" name="country" required value="Uganda"> I live in Uganda.</label>'+
+     consentFields()+'<button class="button primary" type="submit">Review project documents →</button></form>'+alternate);
+   void api('setup-step',{step:'basics'}).catch(()=>{});
+   return;
  }
  if(referral && user.role==='new'){
    show('Join the referred task','Complete your contributor profile to open the task and check its eligibility requirements.',
@@ -217,6 +229,21 @@ function promptAfterOnboarding(session) {
 }
 
 controls.addEventListener('submit',async event=>{
+ if(projectStart&&event.target.hasAttribute('data-project-start')){
+   event.preventDefault();
+   const form=event.target,button=form.querySelector('button[type=submit]');
+   if(button.disabled)return;
+   button.disabled=true;status.textContent='';
+   try{
+     const input=Object.fromEntries(new FormData(form));
+     if(!meaningful(input.name))throw Error('Enter your full name.');
+     const current=await freshSession(auth);
+     if(!owner||current.data?.user?.id!==owner){interrupted();return;}
+     await api('onboard',{...input,role:'contributor',project:'true-face-2026'},current);
+     location.replace(next);
+   }catch(e){failure(e);button.disabled=false;status.scrollIntoView({block:'center'});}
+   return;
+ }
  if(!event.target.hasAttribute('data-onboard'))return;
  event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]');if(!form.querySelector('[data-basics]').hidden){form.querySelector('[data-next]').click();return;}button.disabled=true;
  let session,input;

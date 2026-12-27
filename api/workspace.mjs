@@ -1,3 +1,4 @@
+import {publicBrief} from '../server/external-project.mjs';
 import {manage} from '../server/agent.mjs';
 import {waitUntil} from '@vercel/functions';
 import {recordAttempt,payment,configured} from '../server/iotec.mjs';
@@ -21,6 +22,12 @@ const development=process.env.WORKSPACE_ENV==='development';
 export default async function handler(req,res){
   if(process.env.VERCEL_ENV==="preview")return res.status(403).json({error:"Design preview only."});
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Authorization');
+ if(req.method==='GET' && req.query?.project==='true-face-2026'){
+   try{
+     const brief=publicBrief(await database('true_face_brief',null,{}));
+     return res.status(brief?200:404).json(brief??{error:'Project unavailable.'});
+   }catch{return res.status(503).json({error:'Please retry.'});}
+ }
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'POST required.'});}
  if(!process.env.WORKSPACE_SERVICE_KEY)return res.status(503).json({error:'Workspace service is unavailable.'});
  // Unfinished payments are followed up in the background, throttled across all servers.
@@ -214,6 +221,10 @@ export default async function handler(req,res){
  if(body.action==='notification-read' && body.input.push===true)
    waitUntil(database('workspace_push_report',token,{retired_ids:[],sent_count:0,failed_count:0,opened_count:1})
      .catch(()=>console.warn('Push open could not be counted.')));
+ if(body.action==='onboard'&&body.input.project==='true-face-2026'){
+   const brief=publicBrief(await database('true_face_brief',null,{}));
+   if(!brief||brief.unavailable)throw Error(brief?.unavailable||'Project unavailable.');
+ }
  let rejected;
  for(let attempt=0;attempt<3;attempt++){
  const load=await database('workspace_load',token,{}),state=stateFor(load),before=flatten(structuredClone(state.data));

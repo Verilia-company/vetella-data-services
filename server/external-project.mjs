@@ -3,8 +3,15 @@ import {canStart,profile,startedTasks,submitWork,entries,taskUpdates} from '../p
 import {readLocal,writeLocal} from '../public/assets/contributor-state.js';
 import {beginTask} from '../public/assets/task-readiness.js';
 import {submissionWindow} from '../public/assets/task-terms.js';
-import {primaryMissing} from '../public/assets/profile-options.js';
+import {capacity} from '../public/assets/task-plan.js';
+import {meaningful,primaryMissing} from '../public/assets/profile-options.js';
 
+export const trueFaceDetails='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nRead and sign both project documents to unlock the video, app links and vendor code. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
+export function publicBrief(task){
+ if(!task)return null;
+ return {title:task.title,description:task.description,details:task.projectDetails||trueFaceDetails,
+   unavailable:submissionWindow(task)||capacity(task)};
+}
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function revision(t){
  const {version,documents,countries}=t.external;
@@ -38,7 +45,7 @@ export function externalAction(user,t,input){
  }
  if(row?.withdrawn||submissionWindow(t))throw Error('Registration is closed.');
  if(!p||!t.external.countries.includes(p.country))throw Error('Check the approved locations and your profile.');
- if(primaryMissing(p).length)throw Error('Complete required details in My profile before signing.');
+ if(t.id==='true-face-2026' ? !meaningful(p.name) : primaryMissing(p).length)throw Error('Complete required details in My profile before signing.');
  if(input.operation==='sign'){
    if(input.adult!==true||input.locationConfirmed!==true)throw Error('Please confirm age and location.');
    if(!row){row={id:key,email:user.email,task:t.id,signatures:[],revision:rev};records.push(row)}

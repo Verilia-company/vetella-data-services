@@ -7,7 +7,7 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 import {prepareOffers,seenPrices} from './price-test.mjs';
-import {projectView} from './external-project.mjs';
+import {projectView,trueFaceDetails} from './external-project.mjs';
 const lists={
  projectRegistration:['projectRegistrations','id','email'],
  reservation:['reservations','id','email'],
@@ -97,7 +97,7 @@ export function snapshot(state){
  for(const person of data['vetella-test-profiles'])delete person.referralOrigin;
  for(const task of data['vetella-test-tasks']){
    if(task.external?.provider!=='Train Plex')continue;
-   task.projectDetails??='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nRead and sign both project documents to unlock the video, app links and vendor code. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
+   task.projectDetails??=trueFaceDetails;
    const raw=process.env.TRAINPLEX_RESOURCES;
    const kit=raw?{...JSON.parse(raw),...task.projectGuidance}:undefined;
    delete task.projectGuidance;

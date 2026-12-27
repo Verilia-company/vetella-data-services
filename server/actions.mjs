@@ -236,14 +236,19 @@ function courseProgress(i,quiz){
  Object.assign(merged,assessmentProgress(previous,c)); // Only graded answers establish quiz credit.
  records[i.id]=savedStudy(records[i.id],merged,c);writeLocal(progressKey(),records);issueCertificate(c);return merged;
 }
-function onboardMember(u,i){
+function onboardMember(u,i,quick=false){
    if(!['client','contributor'].includes(i.role))throw Error('Choose a workspace type.');
    const member={name:required(i.name,1,80),email:u.email,role:i.role};
    if(i.role==='contributor'){
+     if(quick){
+       if(!meaningful(member.name)||i.country!=='Uganda')throw Error('Enter your name and confirm residence in Uganda.');
+       member.country=i.country;
+     }else{
      required(i.skill,1,80);required(i.languages,1,160);
      if(i.availability&&!['Open to work','Limited','Unavailable'].includes(i.availability))throw Error('Choose a valid availability.');
      required(i.country,1,80);
      Object.assign(member,initialProfile(i,member.name));
+     }
      if(i.analytics==='yes'){member.analyticsOptIn=true;member.analyticsChoiceAt=new Date().toISOString();}
     member.mobileMoneyNumber=optional(i.mobileMoneyNumber,40);
     member.paymentAccountName=optional(i.paymentAccountName,100);
@@ -326,7 +331,7 @@ export function perform(state,a,i){
  }
  if(a==='onboard'){
    if(u.role!=='new')return;
-   onboardMember(u,i);
+   onboardMember(u,i,i.role==='contributor'&&i.project==='true-face-2026');
    return;
  }
  if(a==='analytics-preference'){

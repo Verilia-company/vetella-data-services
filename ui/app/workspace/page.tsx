@@ -368,6 +368,7 @@ type Job = {
 };
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  guestProject?:{brief:null|{title:string;description:string;details:string;unavailable:string};join:string};
   external?:External;
   guide?:Guide;
   staff?: StaffControls;
@@ -522,6 +523,30 @@ export default function Workspace() {
       )
       .catch(() => setError(true));
   }, []);
+  if(data?.guestProject){
+    const {brief,join}=data.guestProject;
+    return <main id="contributor-app" className="workspace-content mx-auto grid w-full max-w-2xl gap-5 px-4 py-6 leading-relaxed [overflow-wrap:anywhere]">
+      <div className="flex items-center gap-2 font-bold"><img src="/assets/workspace-192.png" width="34" height="34" alt=""/>Vetella AI Data Services</div>
+      {brief?<>
+        <header className="external-project-hero rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white">
+          <small className="font-bold tracking-wide">IMAGE COLLECTION · UGANDA · 18+</small>
+          <h1 className="my-2 text-2xl font-bold text-white">{brief.title}</h1>
+          <p>{brief.description}</p>
+          <p className="project-reward mt-4 font-bold">$4 USD per approved full set</p>
+          <p>One set per person · Until 28 February 2027, subject to availability</p>
+        </header>
+        <article className="rounded-2xl bg-panel p-5">
+          <h2 className="mb-3 font-bold">Project details</h2>
+          <p className="whitespace-pre-line">{brief.details}</p>
+        </article>
+        {brief.unavailable?<p role="status">{brief.unavailable}</p>:<div className="sticky bottom-0 grid gap-2 rounded-2xl bg-panel p-3 shadow-lg">
+          <a className="button flex min-h-12 items-center justify-center rounded-xl bg-[#cdf36b] font-bold text-[#102142]" href={join}>Start project →</a>
+          <p className="text-center">Use Google or email to join or sign in. Review the documents before deciding.</p>
+        </div>}
+      </>:<h1>This project is no longer available.</h1>}
+      <a href="/support">Get help</a>
+    </main>;
+  }
   return (
     <div id="contributor-app">
       {data ? (

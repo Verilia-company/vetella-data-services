@@ -53,3 +53,34 @@ test('only admins can update project copy and gated guidance without changing te
  assert.equal(view().projectGuidance,undefined);
  assert.ok(!JSON.stringify(view()).includes('Restricted guidance'));
 });
+
+import {publicBrief} from '../server/external-project.mjs';
+import {policyVersion,agreements} from '../public/assets/workspace-consent.js';
+import {authPath,destination} from '../public/assets/auth-route.js';
+test('public brief and task return path exclude private materials',()=>{
+ const task={title:'Project',description:'Summary',projectDetails:'Details',external:{documents:['private']},projectGuidance:{video:'private'},billing:10};
+ assert.deepEqual(publicBrief(task),{title:'Project',description:'Summary',details:'Details',unavailable:''});
+ assert.ok(publicBrief({...task,submissionsClose:'2020-01-01'}).unavailable);
+ assert.equal(publicBrief(null),null);
+ const origin='https://vetelladata.com',path='/workspace/tasks?item=true-face-2026&start=1';
+ assert.equal(destination(new URL(authPath(path,origin),origin).searchParams.get('next'),origin),path);
+});
+test('short onboarding retains consent, country checks and signatures without inventing skills',()=>{
+ const id='true-face-2026',email='quick@example.org',identity={email},editions={};
+ let state=stateFor({rows:[],identity,editions});
+ const run=(a,i)=>withState(state,()=>perform(state,a,i));
+ const input={name:'Sample Member',country:'Uganda',role:'contributor',project:id};
+ assert.throws(()=>run('onboard',input),/consent/);
+ Object.assign(input,Object.fromEntries(agreements.map(([key])=>[key,policyVersion])));
+ assert.throws(()=>run('onboard',{...input,project:'another'}));
+ assert.throws(()=>run('onboard',{...input,country:'Kenya'}));
+ run('onboard',input);
+ const t={id,status:'published',reward:4,currency:'USD',rules:{country:{mode:'required',values:['Uganda']}},external:{provider:'Train Plex',countries:['Uganda'],version:'1',documents:[{title:'Consent'},{title:'Work'}],stages:[]}};
+ state=stateFor({rows:[...flatten(state.data).values(),['task',id,'',t]],identity,editions});
+ assert.equal(state.user.role,'contributor');
+ assert.equal(state.data['vetella-test-profiles'][0].skill,undefined);
+ assert.throws(()=>run('start',{id:'other'}));
+ const sign=index=>run('external-project',{operation:'sign',index,id,revision:revision(t),adult:true,locationConfirmed:true});
+ sign(0);assert.equal(snapshot(state).data['vetella-test-tasks'][0].external.ready,false);
+ sign(1);assert.equal(snapshot(state).data['vetella-test-tasks'][0].external.ready,true);
+});

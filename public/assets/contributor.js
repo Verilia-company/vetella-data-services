@@ -340,6 +340,7 @@ function render() {
   const admin = user.role === "admin",
     learner = user.role === "contributor";
   const tabs = admin ? adminTabs : learner ? learnerTabs : clientTabs;
+  const startProject=new URLSearchParams(location.search).get("start")==="1";
   const { tab, path, record } = workspaceRoute(location, tabs);
   if(tab==="tasks" && record && preliminary(tasks().find(t=>t.id===record)) && !admin){
     location.replace("/workspace/opportunities?item="+encodeURIComponent(record));return;
@@ -423,6 +424,7 @@ function render() {
     detail,
     external:detail&&tasks().find(t=>t.id===detail.id)?.external?{
        ...tasks().find(t=>t.id===detail.id).external,
+       startProject,
        details:tasks().find(t=>t.id===detail.id).projectDetails,
        result:submissionsFor(detail.id,user.email)[0]?.status,
        save:async input=>{await change('external-project',{...input,id:detail.id});render()}
