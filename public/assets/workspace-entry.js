@@ -57,8 +57,9 @@ export async function openWorkspace(render) {
   if (!session && projectLink && !getSession()?.paused) return showBrief(render);
   if (!session) return location.replace(authPath(currentPage()));
   const {openDashboard}=await (dashboard??import("./contributor.js"));
+  const registering=projectLink && new URLSearchParams(location.search).get("start")==="1";
   openDashboard();
-  if(projectLink && getSession()?.role==="contributor")return;
+  if(registering && getSession()?.role==="contributor")return;
   offerWorkspaceInstall(session.data.session?.id);
   startBrowserPush();
 }

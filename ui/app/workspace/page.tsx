@@ -814,7 +814,7 @@ function Dashboard({ data }: { data: Data }) {
         </a>}
         {section==="tasks"&&role==="admin"&&<a href="/workspace/agent" className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><Bot/>Task assistant<ChevronRight className="ml-auto"/></a>}
         {data.agent&&role==="admin"&&<TaskAgent api={data.agent} email={data.email}/>}
-        {data.trackPrompt&&<a href="/workspace/tracks" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white">
+        {!data.external&&data.trackPrompt&&<a href="/workspace/tracks" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white">
           <Compass className="shrink-0 text-[#cdf36b]"/><span className="flex-1 font-bold">Choose your tracks<small className="block font-normal">Language, video collection, annotation or AI evaluation. Get matched to work, send a sample and join the forum.</small></span><ChevronRight/>
         </a>}
         {data.pipeline&&<Pipeline model={data.pipeline} focus={data.record}/>}
@@ -828,7 +828,7 @@ function Dashboard({ data }: { data: Data }) {
         {role==="admin"&&section==="learners"&&data.learningReport&&<Learners request={data.learningReport}/>}
         {role==="admin"&&["analytics","courses","users"].includes(section)&&<a className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold" href="/workspace/learners"><ChartColumn/>Course progress & reminders<ChevronRight className="ml-auto"/></a>}
         {role==="admin" && section==="analytics" && data.analytics && <Analytics load={data.analytics}/>}
-        {section!=="overview" && section!=="community" && data.promotion && <div ref={data.promotion} className="empty:hidden" />}
+        {!data.external && section!=="overview" && section!=="community" && data.promotion && <div ref={data.promotion} className="empty:hidden" />}
         {(section==="learning"||section==="courses")&&<div className="share-academy">
           <ShareInvite academy label="Share Academy"/>
           {section==="learning"&&data.learningWallet&&<details><summary>Learning points</summary><LearningWallet wallet={data.learningWallet}/></details>}
