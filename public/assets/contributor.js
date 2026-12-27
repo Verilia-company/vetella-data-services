@@ -189,11 +189,45 @@ function contribution(task, user) {
     questions: (task.questions ?? []).map(questionFields),
   };
 }
-function adminTasks(user) {
+function taskPage(task,details,discussion,share){
+  const base="/workspace/tasks?item="+encodeURIComponent(task.id);
+  const pages={overview:"Overview",people:"Participants",reviews:"Reviews",finances:"Finances"};
+  if(task.external)pages.documents="Documents";
+  const requested=new URLSearchParams(location.search).get("view");
+  const view=Object.hasOwn(pages,requested)?requested:"overview";
+  const rows=entries().filter(r=>r.task===task.id);
+  const pending=rows.filter(r=>r.status==="Submitted").length;
+  const live=task.status==="published";
+  const nav='<nav class="project-nav" aria-label="Project pages">'+Object.entries(pages).map(([id,name])=>
+    '<a href="'+base+'&amp;view='+id+'"'+(view===id?' aria-current="page"':'')+'>'+name+(id==="reviews"&&pending?' ('+pending+')':'')+'</a>').join('')+'</nav>';
+  let body="";
+  if(view==="overview"){
+    const controls=task.pilotOf?"<p>Individual paid pilot · terms locked</p>":
+      groupButtons(action("project-edit:"+task.id,task.external?"Edit project details":"Edit task","primary")+discussion+share);
+    body=taskAdministration(task,view)+controls+
+      '<article class="work-row"><h3>Project details</h3><p>'+esc(task.description)+'</p>'+details+
+      '<p>'+taskMoney(task.reward??0,taskCurrency(task))+' per approval · '+submissionLimit(task)+(submissionLimit(task)===1?' submission':' submissions')+' per contributor</p>'+
+      (task.submissionsClose?'<p>Closes '+esc(task.submissionsClose)+'</p>':'')+'</article>'+
+      (task.pilotOf?"":groupButtons((task.external?"":action("duplicate:"+task.id,"Duplicate"))+
+        action("toggle:"+task.id,task.upcoming?"Open reservations":live?"Unpublish":"Publish")));
+  }else if(view==="reviews"){
+    body=(task.external?'<p>Check Train Plex approval and vendor attribution before approving a full set.</p>':'')+reviewCards(rows,true,true);
+  }else if(view==="documents"){
+    body=task.external.documents.map(d=>'<article class="work-row"><h3>'+esc(d.title)+'</h3><p>Version '+esc(task.external.version)+'</p>'+
+      d.paragraphs.map(line=>'<p>'+esc(line)+'</p>').join('')+'</article>').join('');
+  }else{
+    body=taskAdministration(task,view);
+    if(view==="finances")body+='<h3>Contributor payouts</h3>'+earnings(rows,true,true);
+  }
+  return '<section class="project-page"><div class="row-top">'+status(live?"Published":"Draft")+action("refresh-finances","Refresh")+
+    '</div><h2>'+esc(task.title)+'</h2>'+nav+body+'</section>';
+}
+function adminTasks(user,record) {
   const list = tasks().filter(t=>!preliminary(t));
   if (editingTask !== null) return "";
   const titles = new Map(projects().map((p) => [p.id, p.title]));
-  const rows = list.map((task) => {
+  if(record&&!list.some(t=>t.id===record))return link("/workspace/tasks","All tasks");
+  const rows = list.filter(t=>!record||t.id===record).map((task) => {
     const state = task.status === "published" ? "Published" : "Draft";
     const assignee = task.assignee
       ? (profile(task.assignee)?.name ?? task.assignee)
@@ -208,17 +242,6 @@ function adminTasks(user) {
           esc(task.url) +
           '" target="_blank" rel="noopener">Open task materials ↗</a></p>'
         : "");
-    const controls =
-      details +
-      taskAdministration(task) +
-      groupButtons(
-        task.pilotOf ? "<p>Individual paid pilot · terms locked</p>" : action("edit:" + task.id, task.external?"Edit project details":"Edit task") +
-          (task.external?"":action("duplicate:" + task.id, "Duplicate")) +
-          action(
-            "toggle:" + task.id,
-            task.upcoming ? "Open reservations" : state === "Draft" ? "Publish task" : "Unpublish task",
-          ),
-      );
     const discussion = readLocal("taskDiscussionsEnabled", false)
       ? link(
           "/workspace/community?item=" + encodeURIComponent(task.id),
@@ -233,6 +256,7 @@ function adminTasks(user) {
             "/workspace/tasks?" + new URLSearchParams({ item: task.id }),
           )
         : "";
+    if(record)return taskPage(task,details,discussion,share);
     return {
       state,
       search: [
@@ -265,19 +289,10 @@ function adminTasks(user) {
         esc(assignee) +
         (project ? " · " + esc(project) : "") +
         "</p>" +
-        share +
-        '<details data-task-detail="' +
-        esc(task.id) +
-        '" ' +
-        (openTask === task.id ? "open" : "") +
-        "><summary>" +
-        "Manage task" +
-        "</summary>" +
-        discussion +
-        controls +
-        "</details>",
+        groupButtons(link("/workspace/tasks?item="+encodeURIComponent(task.id),"Open project","primary")+share),
     };
   });
+  if(record)return rows[0];
   return (
     '<div class="work-toolbar">' +
     action("create-task", "Create task", "primary") +
@@ -291,13 +306,13 @@ function adminTasks(user) {
     })
   );
 }
-function panel(user, tab, admin) {
+function panel(user, tab, admin, record) {
   if (tab === "opportunities" || tab === "tracks") return "";
   if (tab === "permissions" || tab === "deliveries" || tab === "learners" || tab === "agent" || tab === "pricing" || tab === "analytics" || tab === "help" || tab === "support") return "";
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
   if (tab === "referrals") return referralView(admin);
-  if (tab === "projects") return (admin ? projectFinances(tasks(),entries()) : "") + projectView(user);
+  if (tab === "projects") return (admin && !record ? projectFinances(tasks(),entries()) : "") + projectView(user,record);
   if (admin && tab === "payouts") {
     const overview=projectFinances(tasks(),entries());
     return overview+(overview?"<h2>Approved work across all tasks</h2>":"")+operations(adminTabs[tab],tasks());
@@ -306,7 +321,7 @@ function panel(user, tab, admin) {
   if (tab === "assessments") return competencyView(user);
   if (admin)
     return tab === "tasks"
-      ? adminTasks(user)
+      ? adminTasks(user,record)
       : operations(adminTabs[tab], tasks());
   const mine = entries().filter((row) => row.email === user.email);
   if (tab === "submissions") return reviewCards(mine);
@@ -497,6 +512,7 @@ function render() {
                 return;
               }
               openTask = id;
+              if(id && record!==id)history.pushState({}, "", "/workspace/tasks?item="+encodeURIComponent(id));
               message = input.publish
                 ? "Task published."
                 : input.id
@@ -508,7 +524,7 @@ function render() {
           }
         : undefined,
     promotion:learner && !["help","support","opportunities","tracks"].includes(tab) ? node=>node ? mountPromotion(node,tab==='tasks'&&record?'detail':tab,record||'') : undefined : undefined,
-    content: panel(user, tab, admin),
+    content: panel(user, tab, admin,record),
     message: missing ? "This task is unavailable for your account." : message,
   });
   prepareQuestionEditors(app);
@@ -643,11 +659,12 @@ app.addEventListener("click", async (event) => {
 
     if (user?.role === "admin") {
       if (a === "refresh-finances") return location.reload();
-      if (a === "edit") editingTask = id;
+      if (a === "edit" || a === "project-edit") editingTask = id;
       if (a === "duplicate") editingTask = "copy/" + id;
       if (a === "create-task") editingTask = "";
       if (a === "cancel-edit") editingTask = null;
       if (a === "toggle") {
+        if(tasks().find(t=>t.id===id)?.status==="published"&&!window.confirm("Unpublish this project? Contributors will lose access until it is published again."))return;
         await change("visibility", {
           id,
           previous: tasks().find((t) => t.id === id)?.status,

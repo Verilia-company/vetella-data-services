@@ -2,7 +2,7 @@ import {suspended} from './commerce.js';
 import {entries,people,startedTasks,taskStatus,taskUpdate} from './workspace-data.js';
 import {taskApplication} from './task-readiness.js';
 import {billingOptions,byTaskCurrency,minorAmount,submissionLimit,taskCurrency,taskFinancials,taskMoney} from './task-terms.js';
-import {area,dateLabel,esc,hidden,select,status,submit} from './workspace-ui.js';
+import {listing,area,dateLabel,esc,hidden,select,status,submit} from './workspace-ui.js';
 import {getSession,readLocal} from './contributor-state.js';
 
 export function financialSummary(rows,fallback) {
@@ -59,27 +59,39 @@ export function projectFinances(tasks,rows){
   if(!projects.length)return '';
   return '<section class="project-finances"><div class="row-top"><h2>Project finances</h2><button type="button" class="button outline" data-action="refresh-finances">Refresh</button></div>'+
     projects.map(t=>'<article class="work-row"><h3>'+esc(t.title)+'</h3>'+projectFigures(t,rows.filter(r=>r.task===t.id))+
-      '<div class="work-row-actions"><a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'">Manage project</a> <a class="button outline" href="/workspace/reviews">Review submissions</a></div></article>').join('')+'</section>';
+      '<div class="work-row-actions"><a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'">Open project</a> <a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'&amp;view=reviews">Review submissions</a></div></article>').join('')+'</section>';
 }
 
-export function taskAdministration(task) {
+export function taskAdministration(task,view) {
+  if(getSession()?.role!=='admin')return '';
+
   const rows=entries().filter(row=>row.task===task.id);
   const currency=taskCurrency(task);
   const money=value=>taskMoney(value,currency);
-  const participants=people().filter(person=>startedTasks(person.email).includes(task.id) || rows.some(row=>row.email===person.email));
+  const registrations=readLocal('projectRegistrations',[]).filter(r=>r.task===task.id);
+  const registry=new Map(registrations.map(r=>[r.email,r]));
+  const participants=people().filter(person=>registry.has(person.email)||startedTasks(person.email).includes(task.id)||rows.some(row=>row.email===person.email));
+  const counts=[['Participants',participants.length],['In review',rows.filter(r=>r.status==='Submitted').length],['Approved',rows.filter(r=>r.status==='Approved').length]];
+  if(view==='overview')return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>';
+  if(view==='finances'){
+    const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
+    return '<section class="work-row"><h3>Project finances</h3>'+
+      (task.external?projectFigures(task,rows):'<p>'+(basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency))+'</section>';
+  }
   const roster=participants.map(person=>{
     const own=rows.filter(row=>row.email===person.email);
     const amount=taskFinancials(own);
     const update=taskUpdate(task.id,person.email);
     const profileStatus=suspended(person.email)?'Paused':task.assignee && task.assignee!==person.email?'Reassigned':taskStatus(task,person.email,own);
-    return '<tr><th scope="row">'+esc(person.name)+'<small>'+esc(person.email)+'</small></th>'+
-      '<td>'+status(profileStatus)+(update?.note?'<p class="work-text">'+esc(update.note)+'</p>':'')+'</td>'+
-      '<td>'+own.length+' / '+submissionLimit(task)+'<small>'+own.filter(row=>row.status==='Approved').length+' approved</small></td>'+
-      '<td>'+money(amount.shares)+'</td><td>'+money(amount.paid)+'</td><td>'+money(amount.due)+'</td></tr>';
-  }).join('');
-  const signed=task.external?readLocal('projectRegistrations',[]).filter(r=>r.task===task.id).map(r=>
-    '<details><summary>'+esc(r.email)+' · '+r.signatures.length+' of 2 signed · '+esc(r.status||'Registration started')+'</summary>'+
-    r.signatures.map(s=>'<p>'+esc(s.document.title)+' · '+esc(s.signer)+' · '+esc(s.at)+' · '+esc(s.version)+'</p>').join('')+'</details>').join(''):'';
+    const r=registry.get(person.email);
+    const label=suspended(person.email)?'Paused':r?.withdrawn?'Withdrawn':own.length?profileStatus:r?.status|| (r?'Signing documents':profileStatus);
+    const proof=r?'<p>'+r.signatures.length+' of 2 documents signed</p>'+r.signatures.map(s=>
+      '<p class="row-meta">'+esc(s.document.title)+' · '+esc(s.signer)+' · '+esc(new Date(s.at).toLocaleString('en-GB',{timeZone:'Africa/Kampala'}))+' EAT</p>').join(''):'';
+    return {state:label,search:person.name+' '+person.email,html:'<div class="row-top"><h3>'+esc(person.name)+'</h3>'+status(label)+'</div><p>'+esc(person.email)+'</p>'+
+      (update?.note?'<p class="work-text">'+esc(update.note)+'</p>':'')+proof+
+      '<p>'+own.length+' / '+submissionLimit(task)+' submitted · '+own.filter(row=>row.status==='Approved').length+' approved</p>'+
+      '<p>Earned '+money(amount.shares)+' · Paid '+money(amount.paid)+' · Due '+money(amount.due)+'</p>'};
+  });
   const applications=readLocal('taskEligibility',[]).filter(item=>item.task===task.id).map(record=>{
     const current=taskApplication(task,record.email);
     const label=current?.status??(record.status?'Previous criteria':'Answers recorded');
@@ -90,14 +102,6 @@ export function taskAdministration(task) {
         select('decision','Screening result',[['Approved','Pass and grant access'],['Declined','Decline access']])+
         area('feedback','Feedback for contributor','',1000)+submit('Save decision')+'</form>':'')+'</details>';
   }).join('');
-  const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
-  return '<section class="task-administration"><h4>Delivery progress</h4><p>'+participants.length+(task.peopleCap?' / '+task.peopleCap:'')+' contributors · '+rows.length+' received · '+rows.filter(r=>r.status==='Approved').length+(task.deliveryCap?' / '+task.deliveryCap:'')+' approved</p><h4>Task finances</h4>'+
-    (task.external?projectFigures(task,rows):'<p>Current client rate · '+(basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency))+
-    (task.external?'<h4>Registration signatures</h4>'+signed:'')+
-    '<h4>Participants ('+participants.length+')</h4>'+
-    (roster?'<div class="table-scroll" role="region" tabindex="0" aria-label="Task participants and payouts"><table class="participant-table">'+
-      '<thead><tr><th scope="col">Contributor</th><th scope="col">Status</th><th scope="col">Submissions</th><th scope="col">Earned</th><th scope="col">Paid</th><th scope="col">Due</th></tr></thead><tbody>'+roster+'</tbody></table></div>':
-      '<p>Contributors appear here after starting the task.</p>')+
-    '<h4>Eligibility applications</h4>'+(task.criteria?'<p class="work-text">'+esc(task.criteria)+'</p>':'')+
-    (applications||'<p>No applications yet.</p>')+'</section>';
+  return (applications?'<h3>Eligibility applications</h3>'+(task.criteria?'<p class="work-text">'+esc(task.criteria)+'</p>':'')+applications:'')+
+    listing(roster,{title:'participants',filters:[...new Set(roster.map(r=>r.state))],emptyTitle:'No participants yet',emptyText:'Contributors appear here when they start or sign a document.'});
 }

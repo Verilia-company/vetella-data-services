@@ -700,7 +700,7 @@ function Dashboard({ data }: { data: Data }) {
                 : "Vetella Workspace"}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight workspace-title">
-            {detail ? (
+            {detail || (role==="admin" && section==="tasks" && data.record) ? (
               <a className="flex items-center gap-2" href="/workspace/tasks">
                 <ArrowLeft size={20} />
                 Tasks
@@ -809,10 +809,10 @@ function Dashboard({ data }: { data: Data }) {
             </div>
           </section>
         )}
-        {section==="tasks"&&!detail&&<a href="/workspace/opportunities" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white">
+        {section==="tasks"&&!data.record&&!detail&&<a href="/workspace/opportunities" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white">
           <CalendarClock className="shrink-0 text-[#cdf36b]"/><span className="flex-1 font-bold">{role==="admin"?"Opportunity pipeline":"Upcoming opportunities"}<small className="block font-normal">{role==="admin"?"Reservations, pilots and forecasts":"Reserve for free · 10% extra on approved work"}</small></span><ChevronRight/>
         </a>}
-        {section==="tasks"&&role==="admin"&&<a href="/workspace/agent" className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><Bot/>Task assistant<ChevronRight className="ml-auto"/></a>}
+        {section==="tasks"&&!data.record&&role==="admin"&&<a href="/workspace/agent" className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><Bot/>Task assistant<ChevronRight className="ml-auto"/></a>}
         {data.agent&&role==="admin"&&<TaskAgent api={data.agent} email={data.email}/>}
         {!data.external&&data.trackPrompt&&<a href="/workspace/tracks" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white">
           <Compass className="shrink-0 text-[#cdf36b]"/><span className="flex-1 font-bold">Choose your tracks<small className="block font-normal">Language, video collection, annotation or AI evaluation. Get matched to work, send a sample and join the forum.</small></span><ChevronRight/>

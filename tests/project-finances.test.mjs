@@ -22,3 +22,23 @@ test('admin sees estimates before first approval, contributor cannot see the bre
   hydrate({user:{role:'contributor'},data});
   assert.equal(projectFinances([t],[]),'');
 });
+
+import {taskAdministration} from '../public/assets/task-operations.js';
+import {projectView} from '../public/assets/projects-view.js';
+test('admin participant cards and finances are scoped to the requested project',()=>{
+  const user={role:'admin',email:'admin@example.org'};
+  const data={'vetella-test-profiles':[{email:'a',name:'Person A'},{email:'b',name:'Person B'}],
+    projectRegistrations:[{task:t.id,email:'a',signatures:[{at:'2026-12-27',document:{title:'Consent'},signer:'Person A'}]}],
+    'vetella-task-submissions':[{task:'elsewhere',email:'b',status:'Approved',billingAmount:9000,reward:5000}],
+    'vetella-projects-v1':[{id:'client',title:'Client work',status:'In production',owner:'test',history:[],scope:'Our scope',organisation:'Company',workstream:'Image'}]};
+  hydrate({user,data});
+  const roster=taskAdministration(t,'people');
+  assert.match(roster,/Person A/);
+  assert.match(roster,/1 of 2 documents signed/);
+  assert.doesNotMatch(roster,/Person B|<table/);
+  assert.match(taskAdministration(t,'finances'),/No sets approved/);
+  assert.match(projectView(user),/projects\?item=client/);
+  assert.match(projectView(user,'client'),/Our scope/);
+  hydrate({user:{role:'contributor'},data});
+  assert.equal(taskAdministration(t,'people'),'');
+});

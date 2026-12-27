@@ -49,14 +49,14 @@ export function receipts(rows,admin=false) {
       !admin && o.status==='paid'?link(coursePath(o.course),'Open course'):'')};
   }),{title:'orders',filters:['Awaiting payment','Paid','Refunded','Cancelled','Closed unpaid'],placeholder:'Course, email or receipt',emptyTitle:'No purchases yet',emptyText:'Orders appear here with the price paid and a receipt reference.',cta:admin?'':link('/academy','Explore courses')});
 }
-export function reviewCards(rows,admin=false) {
+export function reviewCards(rows,admin=false,project=false) {
   return listing(rows.map(s=>{
     const history=s.history??[];
     return {id:s.id,search:s.title+' '+s.email,state:s.status,html:'<div class="row-top"><div><p class="row-meta">'+esc(admin?s.email:dateLabel(s.date))+'</p><h3>'+esc(s.title)+(s.number?' · Submission '+s.number:'')+'</h3></div>'+status(s.status)+'</div>'+
       (s.feedback?'<p class="work-feedback"><strong>Reviewer feedback</strong><br>'+esc(s.feedback)+'</p>':'')+
-      '<details><summary>Submission details</summary><p class="work-text">'+esc(s.work)+'</p>'+
+      '<details'+(project?' open':'')+'><summary>Submission details</summary><p class="work-text">'+esc(s.work)+'</p>'+
       (history.length?'<h4>Previous submissions</h4>'+history.map(h=>'<p>'+esc(h.status)+' · '+esc(dateLabel(h.date))+'</p><p class="work-text">'+esc(h.work)+'</p><p>'+esc(h.feedback??'')+'</p>').join(''):'')+'</details>'+
-      (admin && s.status==='Submitted'?'<details><summary>Review work</summary><form data-form="review">'+hidden('id',s.id)+select('decision','Decision',[['Approved','Approve work'],['Revision requested','Request revision']])+area('feedback','Feedback for the contributor','',2000)+submit('Save decision')+'</form></details>':'')};
+      (admin && s.status==='Submitted'?'<details'+(project?' open':'')+'><summary>Review work</summary><form data-form="review">'+hidden('id',s.id)+select('decision','Decision',[['Approved','Approve work'],['Revision requested','Request revision']])+area('feedback','Feedback for the contributor','',2000)+submit('Save decision')+'</form></details>':'')};
   }),{title:'submissions',filters:['Submitted','Revision requested','Approved'],emptyTitle:'No submissions yet',emptyText:admin?'Submitted tasks will enter this review queue.':'Start a task and submit your work to receive feedback.'});
 }
 // Permanent deletion. The server checks the typed email and refuses administrators and your own account.
@@ -145,7 +145,7 @@ function promotions() {
       '<form data-form="promo-status">'+hidden('code',d.code)+hidden('active',!d.active)+submit(d.active?'Pause code':'Activate code','outline')+'</form>'})),
     {title:'codes',filters:['Active','Paused'],emptyTitle:'No discount codes',emptyText:'Create a percentage discount for one course or the entire paid catalogue.'});
 }
-export function earnings(rows,admin=false) {
+export function earnings(rows,admin=false,project=false) {
   const approved=rows.filter(s=>s.status==='Approved' && s.reward>0);
   return byTaskCurrency(approved).map(([currency,group])=>{
     const {due,paid}=payoutTotals(group);
@@ -153,7 +153,7 @@ export function earnings(rows,admin=false) {
       '<div><span>Recorded as paid · '+currency+'</span><strong>'+taskMoney(paid,currency)+'</strong></div></div>';
   }).join('')+
     listing(approved.map(s=>({id:s.id,search:s.title+' '+s.email,state:s.paidAt?'Paid':'Due',html:'<div class="row-top"><div><h3>'+esc(s.title)+'</h3><p>'+taskMoney(s.reward,taskCurrency(s))+(s.earlyBonus?' including '+taskMoney(s.earlyBonus,taskCurrency(s))+' early bonus':'')+(admin?' · '+esc(s.email):'')+'</p></div>'+status(s.paidAt?'Paid':'Due')+'</div>'+
-      (s.paidAt?'<p>Recorded '+dateLabel(s.paidAt)+'</p>':admin?'<details><summary>Record payout</summary><p>Confirm the contributor has received '+taskMoney(s.reward,taskCurrency(s))+'.</p><form data-form="payout">'+hidden('id',s.id)+submit('Record completed payout')+'</form></details>':'')})),
+      (s.paidAt?'<p>Recorded '+dateLabel(s.paidAt)+'</p>':admin?'<details'+(project?' open':'')+'><summary>Record payout</summary><p>Confirm the contributor has received '+taskMoney(s.reward,taskCurrency(s))+'.</p><form data-form="payout">'+hidden('id',s.id)+submit('Record completed payout')+'</form></details>':'')})),
     {title:'payouts',filters:['Paid','Due'],emptyTitle:'No approved rewards yet',emptyText:'Rewards appear after a reviewer approves a task with a stated reward.'});
 }
 export function operations(tab,tasks) {
