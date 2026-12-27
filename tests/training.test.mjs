@@ -30,3 +30,23 @@ test('seeking ahead, changed clock and arbitrary progress cannot unlock review',
  assert.throws(()=>checkpoint(r,{operation:'progress',status:'Ready to submit'},now));
  assert.throws(()=>checkpoint(r,{operation:'submit'},now));
 });
+test('missing video never blocks the partner handoff or review and never earns video credit',()=>{
+ const now=new Date().toISOString(),r={signatures:[{},{}]},kit={code:'test-code',android:'store',guidelines:[]};
+ const act=(operation,fields={})=>checkpoint(r,{operation,...fields},now);
+ assert.throws(()=>act('code-access',{method:'copy'}));
+ act('guidelines',{agreed:true});
+ const view=trainingView(r,kit);
+ assert.equal(view.player,undefined);
+ assert.equal(view.code,'test-code');
+ assert.equal(view.android,'store');
+ assert.equal(journey({},r).next,'Get the vendor code');
+ assert.throws(()=>act('app-access',{store:'ios'}));
+ act('code-access',{method:'reveal'});
+ assert.throws(()=>act('submit'));
+ act('app-access',{store:'existing'});
+ act('submit');
+ assert.equal(r.trainingPassedAt,undefined);
+ assert.equal(r.videoConfirmedAt,undefined);
+ assert.equal(journey({},r).next,'Request review');
+ assert.ok(journey({},r,{status:'Approved',paidAt:now}).steps.every(s=>s.done));
+});

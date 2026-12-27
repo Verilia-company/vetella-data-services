@@ -18,15 +18,15 @@ const general=[
 ];
 const face=[
   [/vendor|code/i,'Open True Face → Resources and tap Copy code. Enter that code in Train Plex before submitting. If it fails, check for extra spaces or ask an admin privately.'],
-  [/download|install|app store|play store/i,'Finish the guidelines, video and quiz under True Face → Resources. Choose Google Play for Android or App Store for iPhone. Return to Resources for the vendor code.'],
+  [/download|install|app store|play store/i,'Review the guidelines in True Face → Resources and copy the vendor code to see the app links. The video is optional. Choose Google Play for Android or App Store for iPhone. Return to Resources for the vendor code.'],
   [/selfie|pose|photo|picture|image|historical|how many/i,'Follow the exact counts and quality requirements displayed in Train Plex. Use only your own photos and upload them in Train Plex. Never send photos here. If you cannot meet a requirement, use Get project support.'],
   [/consent|privacy|sign|document|withdraw/i,'Participation is voluntary. Review both documents under Documents and read the TELUS privacy terms in Train Plex before uploading. Use Stop participating in Documents to leave. For data already submitted, contact the partner separately.'],
   [/progress|review|submit|approval|approved|finish|done/i,'Finish the full set in Train Plex. Once submission is confirmed, open True Face → Progress, confirm the two statements and tap Request review. Vetella checks partner approval before crediting your earnings.'],
-  [/video|intro|start|begin|resource|train\s*plex|next step/i,'Open True Face → Resources. Review the guidelines, watch the introduction, pass the quiz and copy the vendor code before opening Train Plex. Follow the steps there and save your progress in Vetella.']
+  [/video|intro|start|begin|resource|train\s*plex|next step/i,'Open True Face → Resources. Review the guidelines and copy the vendor code before opening Train Plex. You can continue even if the optional video does not play. Follow the steps there and save your progress in Vetella.']
 ];
 function taskHelp(task,q){
   if(task==='true-face-2026'){
-    if(/vendor|referral|code|how much|reward|earn|rate|per set|pay|paid/i.test(q))return 'Complete the guidelines, video and quiz in Resources, tap Copy code and enter the Vetella vendor code in Train Plex before submitting. Without it, Vetella cannot pay you. We pay $4 for one approved full set credited to Vetella. If you missed the code, contact support privately before trying again.';
+    if(/vendor|referral|code|how much|reward|earn|rate|per set|pay|paid/i.test(q))return 'Review the guidelines in Resources, tap Copy code and enter the Vetella vendor code in Train Plex before submitting. Without it, Vetella cannot pay you. We pay $4 for one approved full set credited to Vetella. If you missed the code, contact support privately before trying again.';
     if(/deadline|closes?|last day|how long do i have/i.test(q))return 'True Face is available until 28 February 2027, subject to availability. Check the project page before starting.';
   }
   const rules=task==='true-face-2026'?[...general,...face]:general;

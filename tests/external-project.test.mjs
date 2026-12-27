@@ -102,6 +102,10 @@ test('short onboarding retains consent, country checks and signatures without in
  assert.throws(()=>act('progress',{status:'App installed'}));
  assert.throws(()=>act('video-confirmed'));
  act('guidelines',{agreed:true});
+ assert.equal(kit().code,'sample');
+ assert.equal(kit().android,'store');
+ assert.equal(kit().passed,false);
+ assert.equal(kit().player,undefined);
  assert.throws(()=>act('playback',{seconds:398}));
  assert.throws(()=>act('app-access',{store:'ios'}));
  const answers={credit:'vendor',photos:'partner',confirm:true};
@@ -116,7 +120,7 @@ test('short onboarding retains consent, country checks and signatures without in
  assert.equal(kit().seconds,380);
  assert.throws(()=>act('video-confirmed',{...answers,credit:'link'}));
  assert.throws(()=>act('video-confirmed',{...answers,confirm:false}));
- assert.equal(kit().code,undefined);
+ assert.equal(kit().code,'sample');
  act('video-confirmed',answers);
  assert.equal(kit().code,'sample');
  assert.equal(kit().android,'store');

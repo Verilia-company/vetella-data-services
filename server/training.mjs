@@ -18,7 +18,7 @@ export function trainingView(row,kit,entry){
     '/api/project-video?exp='+exp+'&mac='+signature(exp):undefined;
  return {guidelines:(kit.guidelines||[]).map(line=>line.replaceAll(kit.code||'BNS7612','the Vetella vendor code').replace(/https?:\/\/\S+/gi,'[link unlocks after training]')),reviewed:!!row.guidelinesAt,seconds:row.watchedSeconds||0,minimum,player,
     passed:done,codeAccess:!!row.codeAccessAt,appAccess:!!(row.storeAt||row.existingAppAt),store:row.store,
-    ...(done?{code:kit.code,steps:kit.steps,android:kit.android,ios:kit.ios}:{})};
+    ...(row.guidelinesAt?{alternate:kit.video===source?'https://drive.google.com/file/d/'+source+'/view':undefined,code:kit.code,steps:kit.steps,android:kit.android,ios:kit.ios}:{})};
 }
 export function checkpoint(row,i,now){
  const op=i.operation;
@@ -47,7 +47,7 @@ export function checkpoint(row,i,now){
    row.videoConfirmedAt=now;
    return;
  }
- if(!row.trainingPassedAt)throw Error('Complete the introduction and knowledge check first.');
+
  if(op==='code-access'){
    if(!['copy','reveal'].includes(i.method))throw Error('Choose a code action.');
    row.codeAccessAt??=now;

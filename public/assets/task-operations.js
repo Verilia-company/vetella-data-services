@@ -86,7 +86,7 @@ export function taskAdministration(task,view) {
   };
   const milestones=[
     ['Registration started',r=>r.signatures.length>0],['Documents signed',r=>r.signatures.length===2],
-    ['Guidelines accepted',r=>r.guidelinesAt],['Video started',r=>r.playedAt],['Training passed',r=>r.trainingPassedAt],
+    ['Guidelines accepted',r=>r.guidelinesAt],['Optional video started',r=>r.playedAt],['Optional quiz passed',r=>r.trainingPassedAt],
     ['Code accessed',r=>r.codeAccessAt],['Store link tapped',r=>r.storeAt],
     ['Review requested',(r,s)=>s],['Approved',(r,s)=>s?.status==='Approved'],['Paid',(r,s)=>s?.paidAt]
   ];

@@ -24,10 +24,10 @@ export function TrainingPlayer({src,seconds,minimum,save,finish,busy}:{src?:stri
    if(at<minimum&&high.current>=minimum)void update(v,true);
  }
  const stamp=(s:number)=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
- if(!src)return <p role="alert">The introduction is unavailable. Refresh the page or contact project support.</p>;
+ if(!src)return <p role="alert">The introduction is unavailable. You can continue with the written instructions.</p>;
  return <div className="grid min-w-0 gap-3">
    <h3 className="flex items-center gap-2 font-bold"><PlayCircle size={20}/>Watch the introduction</h3>
-   <video aria-label="True Face training video" className="aspect-video w-full rounded-2xl bg-black" src={src} controls controlsList="nodownload noplaybackrate" playsInline preload="metadata"
+   <video aria-label="True Face training video" className="aspect-video w-full rounded-2xl bg-black" src={src} controls controlsList="nodownload noplaybackrate" playsInline preload="none"
      onLoadedMetadata={e=>{e.currentTarget.currentTime=ack.current}}
      onPlaying={e=>{if(!started.current)void update(e.currentTarget,true)}}
      onRateChange={e=>{if(e.currentTarget.playbackRate>1.25)e.currentTarget.playbackRate=1.25}}
@@ -38,8 +38,8 @@ export function TrainingPlayer({src,seconds,minimum,save,finish,busy}:{src?:stri
      }}}
      onPause={e=>{if(started.current&&high.current>ack.current)void update(e.currentTarget,true)}}
      onEnded={e=>void update(e.currentTarget,true)}
-     onError={()=>report("The video could not load. Refresh the page to renew your video link.")}/>
-   <div className="flex items-center gap-2 text-xs"><CloudCheck size={16}/>{syncing?"Saving…":stamp(saved)+" saved"}<span className="ml-auto">{ready?"Knowledge check unlocked":"Watch to "+stamp(minimum)+" to continue"}</span></div>
+     onError={()=>report("The video could not load. Try the Google Drive link or continue without the video.")}/>
+   <div className="flex items-center gap-2 text-xs"><CloudCheck size={16}/>{syncing?"Saving…":stamp(saved)+" saved"}<span className="ml-auto">{ready?"Knowledge check unlocked":"Watch to "+stamp(minimum)+" for the quiz"}</span></div>
    <progress aria-label="Training playback" className="w-full accent-blue-600" max={minimum} value={Math.min(saved,minimum)}/>
    {error&&<p role="alert">{error}</p>}
    {ready?<div className="grid gap-3 border-t pt-4">
@@ -49,8 +49,8 @@ export function TrainingPlayer({src,seconds,minimum,save,finish,busy}:{src?:stri
     <label>Where should you upload your photos?<select className="mt-1 w-full rounded-xl border bg-panel p-3" value={photos} onChange={e=>choose(e.target.value)}>
      <option value="">Select an answer</option><option value="partner">Only in Train Plex</option><option value="chat">In the project chat</option></select></label>
     <label className="flex items-start gap-2"><input type="checkbox" className="size-5 shrink-0" checked={confirm} onChange={e=>check(e.target.checked)}/>I watched the introduction and understand the instructions.</label>
-    <button disabled={busy||!confirm||!credit||!photos||syncing} className="min-h-12 rounded-xl bg-[#cdf36b] px-4 font-bold text-[#102142] disabled:opacity-50" onClick={()=>finish({credit,photos,confirm})}>Check answers and unlock resources</button>
-   </div>:<p className="text-soft">Watch at least 95% to continue. You can pause and return to your saved position.</p>}
+    <button disabled={busy||!confirm||!credit||!photos||syncing} className="min-h-12 rounded-xl bg-[#cdf36b] px-4 font-bold text-[#102142] disabled:opacity-50" onClick={()=>finish({credit,photos,confirm})}>Check my answers</button>
+   </div>:<p className="text-soft">Watch at least 95% to try the optional quiz. You can pause and return to your saved position.</p>}
  </div>
 }
 
