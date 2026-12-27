@@ -206,7 +206,7 @@ function taskPage(task,details,discussion,share){
       groupButtons(action("project-edit:"+task.id,task.external?"Edit project details":"Edit task","primary")+discussion+share);
     body=taskAdministration(task,view)+controls+
       '<article class="work-row"><h3>Project details</h3><p>'+esc(task.description)+'</p>'+details+
-      '<p>'+taskMoney(task.reward??0,taskCurrency(task))+' per approval · '+submissionLimit(task)+(submissionLimit(task)===1?' submission':' submissions')+' per contributor</p>'+
+      '<p>'+(ended&&task.reward==null?'Contributor rate pending confirmation':taskMoney(task.reward??0,taskCurrency(task))+' per approval')+' · '+submissionLimit(task)+(submissionLimit(task)===1?' submission':' submissions')+' per contributor</p>'+
       (task.submissionsClose?'<p>Closes '+esc(task.submissionsClose)+'</p>':'')+'</article>'+
       (ended||task.pilotOf?"":groupButtons((task.external?"":action("duplicate:"+task.id,"Duplicate"))+
         action("toggle:"+task.id,task.upcoming?"Open reservations":live?"Unpublish":"Publish")));
@@ -279,7 +279,7 @@ function adminTasks(user,record) {
         '<p class="task-terms">' +
         (task.reward
           ? taskMoney(task.reward, taskCurrency(task)) + " per approval"
-          : "Unpaid task") +
+          : state==="Ended"&&task.reward==null?"Contributor rate pending confirmation":"Unpaid task") +
         " · " +
         (submissionLimit(task) === 1
           ? "One-off"

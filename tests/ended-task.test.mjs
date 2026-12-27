@@ -4,13 +4,14 @@ import {configureContext} from '../public/assets/contributor-state.js';
 import {canStart,payoutTotals,entries} from '../public/assets/workspace-data.js';
 import {projectFinances,taskAdministration} from '../public/assets/task-operations.js';
 import {perform} from '../server/actions.mjs';
-const task={title:'Example (Ended)',id:'past',status:'ended',currency:'UGX'};
+const task={title:'Example (Ended)',id:'past',status:'ended',currency:'UGX',reward:15000};
 const entry={id:'one',task:task.id,email:'one@example.org',title:task.title,status:'Approved',reward:15000,currency:'UGX'};
 test('ended work stays closed and is counted before profile registration',()=>{
  const state={user:{role:'admin',email:'staff@example.org'},data:{'vetella-test-tasks':[task],'vetella-task-submissions':[entry]}};
  configureContext(()=>state);
  assert.equal(canStart(task,entry.email),false);
  for(const action of ['visibility','task'])assert.throws(()=>perform(state,action,{id:task.id,previous:'ended',publish:true}),/Ended tasks/);
+ assert.match(projectFinances([{...task,reward:null}],[]),/No balances posted/);
  assert.match(projectFinances([task],entries()),/15,000/);
  assert.match(taskAdministration(task,'people'),/Awaiting account setup/);
  assert.deepEqual(payoutTotals(entries()),{paid:0,due:15000});

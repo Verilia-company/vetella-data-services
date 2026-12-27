@@ -59,7 +59,7 @@ export function projectFinances(tasks,rows){
   const projects=tasks.filter(t=>t.status==='ended'||t.external&&(t.status==='published'||rows.some(r=>r.task===t.id)));
   if(!projects.length)return '';
   return '<section class="project-finances"><div class="row-top"><h2>Project finances</h2><button type="button" class="button outline" data-action="refresh-finances">Refresh</button></div>'+
-    projects.map(t=>'<article class="work-row"><h3>'+esc(t.title)+'</h3>'+(t.status==='ended'?financialSummary(rows.filter(r=>r.task===t.id),taskCurrency(t)):projectFigures(t,rows.filter(r=>r.task===t.id)))+
+    projects.map(t=>'<article class="work-row"><h3>'+esc(t.title)+'</h3>'+(t.status==='ended'&&t.reward==null?'<p>Awaiting contributor rate confirmation. No balances posted yet.</p>':t.status==='ended'?financialSummary(rows.filter(r=>r.task===t.id),taskCurrency(t)):projectFigures(t,rows.filter(r=>r.task===t.id)))+
       '<div class="work-row-actions"><a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'">Open project</a> <a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'&amp;view=reviews">Review submissions</a></div></article>').join('')+'</section>';
 }
 
@@ -93,6 +93,7 @@ export function taskAdministration(task,view) {
     const links=[...stages].map(([name,count])=>'<a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people&amp;stage='+encodeURIComponent(name)+'">'+esc(name)+' · '+count+'</a>').join('');
     return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>'+(task.external?'<article class="work-row"><h3>Where contributors are now</h3><p>From the first signature onwards. Video and Train Plex steps are self-reported.</p><div class="work-row-actions">'+links+'</div></article>':'');
   }
+  if(view==='finances'&&task.status==='ended'&&task.reward==null)return '<p>Awaiting contributor rate confirmation. No balances posted yet.</p>';
   if(view==='finances'){
     const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
     return '<section class="work-row"><h3>Project finances</h3>'+
