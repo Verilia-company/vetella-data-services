@@ -1,3 +1,4 @@
+import {direct} from '../server/direct.mjs';
 import {publicBrief} from '../server/external-project.mjs';
 import {reminders,sendReminders} from '../server/project-reminders.mjs';
 import {pushReporter} from '../server/web-push.mjs';
@@ -128,6 +129,16 @@ export default async function handler(req,res){
    const result=await database('workspace_delete_account',token,{target_email:target,confirm_email:confirm});
    console.info('Account deleted by an administrator',JSON.stringify(result));
    return res.status(200).json(result);
+ }
+ if(body.action==='member-awards'){
+   const {user,data}=loadState(await database('workspace_load',token,{}));
+   if(user?.role!=='admin'||user.paused)return res.status(403).json({error:'Admin access required.'});
+   const awards=data.courseCertificates.filter(c=>c.email===body.input.member).map(({title,date})=>({title,date}));
+   return res.status(200).json({awards});
+ }
+ if(body.action==='direct'){
+   const load=await database('workspace_load',token,{});
+   return res.status(200).json(direct(loadState(load),load.rows,body.input).result);
  }
  if(body.action==='notifications'){
    const state=stateFor(await database('workspace_load',token,{}));
@@ -264,12 +275,13 @@ export default async function handler(req,res){
    delete row.iotecAttempt;
    recordAttempt(row,'rejected','Mobile Money request was not accepted');
  }
- const result=rejected?{status:'failed',kind:'rejected',reason:''}:['payment-start','payment-check'].includes(body.action)?
+ const chat=body.action==='direct-send'?direct(state,load.rows,body.input,true):null;
+ const result=chat?chat.result:rejected?{status:'failed',kind:'rejected',reason:''}:['payment-start','payment-check'].includes(body.action)?
    await withState(state,()=>payment(state,body.action,body.input)):
    withState(state,()=>body.action==='notification-read'?
    markNotifications(state,body.input.id):perform(state,body.action,body.input));
- let diff=changes(before,flatten(state.data));
- if(diff.length && body.action!=='notification-read'){
+ let diff=chat?chat.writes:changes(before,flatten(state.data));
+ if(!chat && diff.length && body.action!=='notification-read'){
    withState(state,()=>recordNotifications(state,diff,before,body.action));
    diff=changes(before,flatten(state.data));
  }
@@ -313,3 +325,4 @@ export default async function handler(req,res){
  }
  }catch(e){return res.status(e.status??400).json({error:e.status||!(e instanceof TypeError)?e.message:'Invalid input or temporarily unavailable service.'});}
 }
+

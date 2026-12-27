@@ -1,3 +1,4 @@
+import {memberButton} from './member-panel.js';
 import {pushMarkup,openBrowserPush,showAppBadge} from './workspace-push.js';
 import {writeLocal} from './contributor-state.js';
 import {api} from './workspace-cloud.js';
@@ -13,7 +14,7 @@ const bellLabel=count=>count?'Notifications, '+count+' unread':'Notifications';
 const badge=count=>count>99?'99+':String(count);
 
 export const inboxMarkup=()=>pushMarkup()+'<section class="workspace-inbox" aria-label="Notification inbox" data-inbox>'+
-  '<div class="inbox-tools"><div class="inbox-filters" role="group" aria-label="Filter notifications">'+
+  '<div class="inbox-tools"><button type="button" data-direct-inbox>Private messages</button><div class="inbox-filters" role="group" aria-label="Filter notifications">'+
   '<button type="button" data-inbox-filter="all" aria-pressed="true">All</button>'+
   '<button type="button" data-inbox-filter="action" aria-pressed="false">Needs action</button></div>'+
   '<button type="button" data-inbox-refresh>Refresh</button>'+
@@ -42,8 +43,10 @@ function itemMarkup(item) {
   const content='<span class="inbox-title">'+(!item.read?'<span class="inbox-dot" aria-label="Unread"></span>':'')+esc(item.title)+'</span>'+
     '<span class="inbox-detail">'+esc(item.detail)+'</span><span class="inbox-meta">'+esc(dateLabel(item.date))+
     (item.actionable?' <span class="inbox-action-label">Needs action</span>':'')+'</span>';
-  return href?'<a class="inbox-item" data-inbox-open="'+esc(item.id)+'" href="'+esc(href)+'">'+content+'</a>':
+  const person=item.member?memberButton(item.member):'';
+  const notification=href?'<a class="inbox-item" data-inbox-open="'+esc(item.id)+'" href="'+esc(href)+'">'+content+'</a>':
     '<div class="inbox-item">'+content+'</div>';
+  return person?'<article><div style="padding:0 16px">'+person+'</div>'+notification+'</article>':notification;
 }
 
 export function openInbox(app) {
@@ -116,3 +119,4 @@ export function openInbox(app) {
   });
   void load();
 }
+

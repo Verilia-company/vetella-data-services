@@ -1,3 +1,4 @@
+import {installMessages} from './member-panel.js';
 import {trackNavigation} from "./workspace-navigation.js";
 import {opportunityView} from './opportunity-view.js';
 import {preliminary} from './opportunity.js';
@@ -82,6 +83,7 @@ import {
 } from "./workspace-ui.js";
 
 const app = document.querySelector("#contributor-app");
+const openThread=installMessages(app,api);
 enableQuestionEditor(app);
 enableSharing(app);
 enableOffers();
@@ -537,7 +539,7 @@ function render() {
     message: missing ? "This task is unavailable for your account." : message,
   });
   prepareQuestionEditors(app);
-  if (tab === "notifications") openInbox(app);
+  if (tab === "notifications") {openInbox(app); if(focused)void openThread(record);} 
   if (tab === "learning" && learner) observePrices(app, "learning");
   if (focused) {
     openedRecord = tab + "/" + record;
@@ -941,3 +943,4 @@ export function openDashboard() {
   });
   if (!redirectToCourse()) render();
 }
+

@@ -194,6 +194,15 @@ function requiresAttention(item,data,user) {
   }
 }
 
+function memberFor(row,data){
+  const sources=new Map([['submission','vetella-task-submissions'],['assessment','vetella-competency-reviews-v1'],
+    ['eligibility','taskEligibility'],['taskUpdate','taskUpdates'],['project','vetella-projects-v1'],
+    ['track-sample','trackSamples'],...['order','sale','payment-call','payment-reminder'].map(k=>[k,'vetella-course-orders'])]);
+  const source=data[sources.get(row.recordKind)]?.find(r=>r.id===row.recordId);
+  const email=row.recordKind==='direct'?row.member:source?.email||source?.owner;
+  return email&&data['vetella-test-profiles']?.some(p=>p.email===email)?{member:email}:{};
+}
+
 export function notificationInbox(state,now=new Date()) {
   const {data,user}=state;
   if(!user || user.paused || user.role==='new')return {items:[],unread:0};
@@ -204,6 +213,7 @@ export function notificationInbox(state,now=new Date()) {
     : row.email===user.email);
   if(user.role==='contributor')accessible.push(...contributorReminders(user,data,now));
   const items=accessible.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,limit).map(row=>({
+    ...(user.role==='admin'?memberFor(row,data):{}),
     id:row.id,title:row.title,detail:row.detail,link:row.link,date:row.date,
     actionable:requiresAttention(row,data,user),read:seen.has(row.id)
   }));
@@ -221,3 +231,4 @@ export function markNotifications(state,id) {
   });
   return notificationInbox(state);
 }
+

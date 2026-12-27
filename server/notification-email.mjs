@@ -61,7 +61,14 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
   }
   for(const [kind,id,,notice] of changes){
     if(kind!=='notification'||!notice)continue;
-    const message=notice.recordKind==='project-reminder'?{
+    const chat=notice.recordKind==='direct'&&changes.find(([kind,key])=>kind==='directMessage'&&key===notice.recordId)?.[3];
+    const message=chat?{
+      subject:'New private message on Vetella',
+      text:[chat.admin?'A Vetella administrator sent you a private message.':'You received a reply in your private Vetella chat.',
+        chat.text.split('\n').map(line=>'> '+line).join('\n'),
+        'Reply securely in Vetella\nhttps://vetelladata.com'+notice.link,
+        'Replies to this email won’t appear in the chat.'].join('\n\n')
+    }:notice.recordKind==='project-reminder'?{
       subject:notice.title,
       text:[notice.detail,'Open True Face\nhttps://vetelladata.com'+notice.link,
         'Participation is voluntary. To stop these reminders, open the project and turn off “Remind me if I pause this project”.',
@@ -111,3 +118,4 @@ async function inviteEmail(email,{apiKey=process.env.RESEND_API_KEY,send=fetch}=
     return response.ok&&result.id?{emailId:result.id}:{error:'resend_'+response.status};
   }catch{return {error:'resend_unreachable'};}
 }
+

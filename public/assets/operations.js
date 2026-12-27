@@ -1,3 +1,4 @@
+import {memberButton} from './member-panel.js';
 import {campaignForm} from './promotion-admin.js';
 import {paidPoints,freePoints} from './learning-points.js';
 
@@ -52,7 +53,7 @@ export function receipts(rows,admin=false) {
 export function reviewCards(rows,admin=false,project=false) {
   return listing(rows.map(s=>{
     const history=s.history??[];
-    return {id:s.id,search:s.title+' '+s.email,state:s.status,html:'<div class="row-top"><div><p class="row-meta">'+esc(admin?s.email:dateLabel(s.date))+'</p><h3>'+esc(s.title)+(s.number?' · Submission '+s.number:'')+'</h3></div>'+status(s.status)+'</div>'+
+    return {id:s.id,search:s.title+' '+s.email,state:s.status,html:'<div class="row-top"><div><p class="row-meta">'+(admin?memberButton(s.email)+'<br>'+esc(s.email):esc(dateLabel(s.date)))+'</p><h3>'+esc(s.title)+(s.number?' · Submission '+s.number:'')+'</h3></div>'+status(s.status)+'</div>'+
       (s.feedback?'<p class="work-feedback"><strong>Reviewer feedback</strong><br>'+esc(s.feedback)+'</p>':'')+
       '<details'+(project?' open':'')+'><summary>Submission details</summary><p class="work-text">'+esc(s.work)+'</p>'+
       (history.length?'<h4>Previous submissions</h4>'+history.map(h=>'<p>'+esc(h.status)+' · '+esc(dateLabel(h.date))+'</p><p class="work-text">'+esc(h.work)+'</p><p>'+esc(h.feedback??'')+'</p>').join(''):'')+'</details>'+
@@ -128,7 +129,7 @@ function directory() {
         ['Devices',p.devices?.join(', ')],['Operating systems',p.systems?.join(', ')],['Internet',p.connection],['Camera',p.camera],['Microphone',p.microphone],['Quiet room',p.quiet],
         ['Weekly hours',p.hours],['Days',p.days?.join(', ')],['Times',p.shifts?.join(', ')],['Earliest start',p.start],['Payout method',p.payout],
         ['Mobile money number',p.mobileMoneyNumber],['Bank account name',p.paymentAccountName],['Bank account number',p.paymentAccountNumber]];
-    return {search:[p.name,p.email,...fields.map(([,value])=>value)].join(' '),state,html:'<div class="row-top"><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.email)+' · '+(p.role==='client'?'Client':'Contributor')+'</p></div>'+status(state)+'</div>'+
+    return {search:[p.name,p.email,...fields.map(([,value])=>value)].join(' '),state,html:'<div class="row-top"><div><h3>'+(memberButton(p.email)||esc(p.name))+'</h3><p>'+esc(p.email)+' · '+(p.role==='client'?'Client':'Contributor')+'</p></div>'+status(state)+'</div>'+
       (p.role==='client'?'<p>'+projects().filter(item=>item.owner===p.email).length+' projects</p>':'<p>'+started+' courses started · '+works.length+' submissions</p>')+'<details><summary>Profile and account access</summary><dl class="work-definition">'+
       fields.map(([l,v])=>'<div><dt>'+l+'</dt><dd>'+esc(v||'Not supplied')+'</dd></div>').join('')+'</dl>'+
       '<form data-form="user">'+hidden('email',p.email)+hidden('intent',state==='Paused'?'activate':'pause')+submit(state==='Paused'?'Reactivate account':'Pause account','outline')+'</form></details>'+
@@ -198,3 +199,4 @@ export function taskForm(task,source) {
   };
 }
 export const groupButtons=html=>'<div class="work-row-actions">'+html+'</div>';
+

@@ -248,6 +248,7 @@ export function Chats({
             <MessagesSquare size={24} aria-hidden />
             Chats
           </h1>
+          <button type="button" data-direct-inbox="" style={{width:"auto",padding:"0 10px",fontWeight:650}}>Private messages</button>
           <button
             aria-label="Refresh conversations"
             title="Refresh conversations"
@@ -751,3 +752,4 @@ function Conversation({
     </>
   );
 }
+
