@@ -1,3 +1,4 @@
+import {journey} from './project-journey.js';
 import {suspended} from './commerce.js';
 import {entries,people,startedTasks,taskStatus,taskUpdate} from './workspace-data.js';
 import {taskApplication} from './task-readiness.js';
@@ -72,19 +73,32 @@ export function taskAdministration(task,view) {
   const registry=new Map(registrations.map(r=>[r.email,r]));
   const participants=people().filter(person=>registry.has(person.email)||startedTasks(person.email).includes(task.id)||rows.some(row=>row.email===person.email));
   const counts=[['Participants',participants.length],['In review',rows.filter(r=>r.status==='Submitted').length],['Approved',rows.filter(r=>r.status==='Approved').length]];
-  if(view==='overview')return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>';
+  const phase=person=>{
+    const record=registry.get(person.email);
+    return task.external&&record?journey(task,record,rows.find(r=>r.email===person.email)).current:null;
+  };
+  if(view==='overview'){
+    const stages=new Map();
+    if(task.external)for(const person of participants){
+      const name=phase(person);
+      if(name)stages.set(name,(stages.get(name)||0)+1);
+    }
+    const links=[...stages].map(([name,count])=>'<a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people&amp;stage='+encodeURIComponent(name)+'">'+esc(name)+' · '+count+'</a>').join('');
+    return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>'+(task.external?'<article class="work-row"><h3>Where contributors are now</h3><p>From the first signature onwards. Video and Train Plex steps are self-reported.</p><div class="work-row-actions">'+links+'</div></article>':'');
+  }
   if(view==='finances'){
     const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
     return '<section class="work-row"><h3>Project finances</h3>'+
       (task.external?projectFigures(task,rows):'<p>'+(basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency))+'</section>';
   }
-  const roster=participants.map(person=>{
+  const stage=typeof location==='undefined'?null:new URLSearchParams(location.search).get('stage');
+  const roster=participants.filter(person=>!stage||phase(person)===stage).map(person=>{
     const own=rows.filter(row=>row.email===person.email);
     const amount=taskFinancials(own);
     const update=taskUpdate(task.id,person.email);
     const profileStatus=suspended(person.email)?'Paused':task.assignee && task.assignee!==person.email?'Reassigned':taskStatus(task,person.email,own);
     const r=registry.get(person.email);
-    const label=suspended(person.email)?'Paused':r?.withdrawn?'Withdrawn':own.length?profileStatus:r?.status|| (r?'Signing documents':profileStatus);
+    const label=phase(person)??(suspended(person.email)?'Paused':r?.withdrawn?'Withdrawn':own.length?profileStatus:r?.status|| (r?'Signing documents':profileStatus));
     const proof=r?'<p>'+r.signatures.length+' of 2 documents signed</p>'+r.signatures.map(s=>
       '<p class="row-meta">'+esc(s.document.title)+' · '+esc(s.signer)+' · '+esc(new Date(s.at).toLocaleString('en-GB',{timeZone:'Africa/Kampala'}))+' EAT</p>').join(''):'';
     return {state:label,search:person.name+' '+person.email,html:'<div class="row-top"><h3>'+esc(person.name)+'</h3>'+status(label)+'</div><p>'+esc(person.email)+'</p>'+
@@ -102,6 +116,6 @@ export function taskAdministration(task,view) {
         select('decision','Screening result',[['Approved','Pass and grant access'],['Declined','Decline access']])+
         area('feedback','Feedback for contributor','',1000)+submit('Save decision')+'</form>':'')+'</details>';
   }).join('');
-  return (applications?'<h3>Eligibility applications</h3>'+(task.criteria?'<p class="work-text">'+esc(task.criteria)+'</p>':'')+applications:'')+
+  return (stage?'<div class="row-top"><h3>'+esc(stage)+'</h3><a href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people">All participants</a></div>':'')+(applications?'<h3>Eligibility applications</h3>'+(task.criteria?'<p class="work-text">'+esc(task.criteria)+'</p>':'')+applications:'')+
     listing(roster,{title:'participants',filters:[...new Set(roster.map(r=>r.state))],emptyTitle:'No participants yet',emptyText:'Contributors appear here when they start or sign a document.'});
 }

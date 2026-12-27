@@ -61,6 +61,17 @@ export async function openWorkspace(render) {
   const project=projectLink && getSession()?.role==="contributor";
   if(!project)offerWorkspaceInstall(session.data.session?.id);
   startBrowserPush(project);
+  if(getSession()?.role==='admin'){
+    let last=0;
+    const check=()=>{
+      if(getSession()?.role!=='admin'||Date.now()-last<9*60000)return;
+      last=Date.now();
+      void api('project-reminders').catch(()=>{});
+    };
+    check();
+    setInterval(check,10*60000);
+    window.addEventListener('focus',check);
+  }
 }
 
 // Notifications: open the notice a push was tapped for, keep this device saved, and ask once the workspace is showing.

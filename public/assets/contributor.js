@@ -39,7 +39,7 @@ import { api, change, signOut } from "./workspace-cloud.js";
 import { offerBrowserPush, registrationPush } from "./workspace-push.js";
 import { authPath, currentPage } from "./auth-route.js";
 
-import { submissionLimit, taskCurrency, taskMoney } from "./task-terms.js";
+import { submissionWindow, submissionLimit, taskCurrency, taskMoney } from "./task-terms.js";
 import { projectFinances, taskAdministration } from "./task-operations.js";
 import { readiness, taskApplication } from "./task-readiness.js";
 import { projects } from "./projects.js";
@@ -415,6 +415,8 @@ function render() {
   app.renderWorkspace({
     guide:learner?{open:joined||(hello?'community':''),ask:(track,text)=>api('guide-private',{track,text})}:undefined,
     ...dashboard,
+    resumeProjects:learner&&tab==="overview"?tasks().filter(t=>t.external?.journey&&canStart(t,user.email)&&!submissionWindow(t)&&t.external.journey.current!=="Paid")
+      .map(t=>({id:t.id,title:t.title,...t.external.journey})):[],
     staff: user.canSwitch || admin ? {
       photo: admin ? readLocal("staffProfiles", []).find(p=>p.email===user.email)?.photo : undefined,
       memberRole: user.memberRole ?? "new",

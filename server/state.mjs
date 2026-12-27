@@ -104,7 +104,8 @@ export function snapshot(state){
    if(admin && kit)task.projectGuidance={steps:kit.steps,guidelines:kit.guidelines,video:kit.video};
    if(!admin){
      const me=user?.role==='contributor'&&!user.paused?data['vetella-test-profiles'].find(p=>p.email===user.email):null;
-     task.external=projectView(task,me,data.projectRegistrations,kit);
+     task.external=projectView(task,me,data.projectRegistrations,kit,
+       me&&data['vetella-task-submissions'].find(s=>s.task===task.id&&s.email===me.email));
    }
  }
  if(!admin){

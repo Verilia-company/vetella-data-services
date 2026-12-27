@@ -61,7 +61,12 @@ export async function sendCommittedNotificationEmails(changes,{apiKey=process.en
   }
   for(const [kind,id,,notice] of changes){
     if(kind!=='notification'||!notice)continue;
-    const message=notice.recordKind==='guide-announcement'?{
+    const message=notice.recordKind==='project-reminder'?{
+      subject:notice.title,
+      text:[notice.detail,'Open True Face\nhttps://vetelladata.com'+notice.link,
+        'Participation is voluntary. To stop these reminders, open the project and turn off “Remind me if I pause this project”.',
+        'Vetella AI Data Services'].join('\n\n')
+    }:notice.recordKind==='guide-announcement'?{
       subject:notice.title,
       text:[notice.detail,'Join the conversation\nhttps://vetelladata.com'+notice.link,
         'You received this because you joined the track. To mute practice announcements, open Tracks and turn off “Receive practice announcements”.\nhttps://vetelladata.com/workspace/tracks',

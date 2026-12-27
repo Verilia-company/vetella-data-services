@@ -1,4 +1,6 @@
 import {publicBrief} from '../server/external-project.mjs';
+import {reminders,sendReminders} from '../server/project-reminders.mjs';
+import {pushReporter} from '../server/web-push.mjs';
 import {manage} from '../server/agent.mjs';
 import {waitUntil} from '@vercel/functions';
 import {recordAttempt,payment,configured} from '../server/iotec.mjs';
@@ -171,6 +173,31 @@ export default async function handler(req,res){
  if(body.action==='studio-read'){
    const state=stateFor(await database('workspace_load',token,{}));
    return res.status(200).json(perform(state,'studio-read',{}));
+ }
+ if(body.action==='project-reminders'){
+   const load=await database('workspace_load',token,{});
+   const state=stateFor(load);
+   if(state.user?.role!=='admin'||state.user.paused)return res.status(403).json({error:'Admin access required.'});
+   const changes=reminders(state);
+   if(changes.length){
+     await database('workspace_commit',token,{expected:load.revision,changes,fingerprint:null});
+     const vapid=pushConfig();
+     waitUntil((async()=>{
+       const stats={sent:0,failed:0,retired:[]};
+       await sendReminders(changes,{
+         targets:ids=>vapid?database('workspace_push_targets',token,{notice_ids:ids}):[],
+         push:async device=>{
+           const result=await deliverPush(device,{vapid});
+           if(result==='expired')stats.retired.push(device.deviceId);
+           else stats[result]++;
+           return result;
+         },
+         email:rows=>sendCommittedNotificationEmails(rows)
+       });
+       if(stats.sent||stats.failed||stats.retired.length)await pushReporter(database,token)(stats);
+     })().catch(()=>console.warn('Project reminder delivery incomplete')));
+   }
+   return res.status(200).json({queued:changes.length});
  }
  if(body.action==='snapshot'){
    const load=await database('workspace_load',token,{});

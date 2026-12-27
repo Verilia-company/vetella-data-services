@@ -3,6 +3,7 @@ import {canStart,profile,startedTasks,submitWork,entries,taskUpdates} from '../p
 import {readLocal,writeLocal} from '../public/assets/contributor-state.js';
 import {beginTask} from '../public/assets/task-readiness.js';
 import {submissionWindow} from '../public/assets/task-terms.js';
+import {journey} from '../public/assets/project-journey.js';
 import {capacity} from '../public/assets/task-plan.js';
 import {meaningful,primaryMissing} from '../public/assets/profile-options.js';
 
@@ -21,7 +22,7 @@ export function signed(t,r){
  const rev=revision(t);
  return r?.revision===rev && !r.withdrawn && t.external.documents.length===2 && t.external.documents.every((d,i)=>r.signatures[i]?.digest===hash(d));
 }
-export function projectView(t,person,records,kit){
+export function projectView(t,person,records,kit,entry){
  const config=t.external;
  const record=records.find(r=>r.task===t.id&&r.email===person?.email);
  const eligible=!!person&&canStart(t,person.email)&&config.countries.includes(person.country);
@@ -30,6 +31,8 @@ export function projectView(t,person,records,kit){
  const signatures=current?.signatures||[];
  const documents=config.documents.slice(0,signatures.length+1);
  return {...config,documents,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
+    reminders:current?.reminders!==false,videoConfirmed:!!current?.videoConfirmedAt,
+    journey:current&&!current.withdrawn&&eligible?journey(t,current,entry):undefined,
     signatures,status:current?.status,kit:ready&&!submissionWindow(t)?kit:undefined};
 }
 
@@ -43,6 +46,10 @@ export function externalAction(user,t,input){
  if(input.operation==='withdraw'&&row){
    row.withdrawn??=now;row.status='Withdrawn';
    writeLocal('taskUpdates',[{id:key,task:t.id,email:user.email,status:row.status,note:'Contact operations for any outstanding review.',date:now},...taskUpdates().filter(x=>x.id!==key)]);
+   return;
+ }
+ if(input.operation==='reminders'&&row&&!row.withdrawn&&typeof input.enabled==='boolean'){
+   row.reminders=input.enabled;
    return;
  }
  if(row?.withdrawn||submissionWindow(t))throw Error('Registration is closed.');
@@ -66,7 +73,12 @@ export function externalAction(user,t,input){
  if(!signed(t,row)||!startedTasks(user.email).includes(t.id))throw Error('Sign both documents first.');
  const previous=entries().find(x=>x.task===t.id&&x.email===user.email);
  if(previous&&previous.status!=='Revision requested')throw Error('This submission is already under review or closed.');
+ if(input.operation==='video-confirmed'){
+    row.videoConfirmedAt??=now;
+    return;
+ }
  if(input.operation==='progress'&&t.external.stages.includes(input.status)){
+    if(input.status==='Blocked'&&row.status!=='Blocked')row.beforeBlock=row.status;
     row.status=input.status;
     writeLocal('taskUpdates',[{id:key,task:t.id,email:user.email,status:row.status,note:'',date:now},...taskUpdates().filter(x=>x.id!==key)]);
  }else if(input.operation==='submit'&&input.partnerConsent===true&&input.fullSet===true){

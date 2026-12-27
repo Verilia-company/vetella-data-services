@@ -2,7 +2,9 @@
 import {useEffect,useRef,useState} from "react";
 import {CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
+export type Journey={steps:{label:string;done:boolean;reported?:boolean}[];current:string;next:string;progress:boolean};
 export type External={
+ journey?:Journey;reminders?:boolean;videoConfirmed?:boolean;
  startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
  documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
  result?:string;status?:string;kit?:{video:string;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
@@ -12,10 +14,12 @@ const primary="inline-flex items-center justify-center gap-2 rounded-xl bg-[#cdf
 const secondary="inline-flex items-center justify-center gap-2 rounded-xl border px-3 min-h-11 font-semibold disabled:opacity-50";
 export function ExternalProject({project:p,title,description,feedback}:{project:External;title:string;description:string;feedback?:string}){
  const kit=p.kit;
- const [tab,select]=useState(p.ready?"Resources":(p.startProject||p.signatures.length)?"Register":"Details"),[adult,confirmAdult]=useState(false);
+ const [tab,select]=useState(p.ready?(p.journey?.progress?"Progress":"Resources"):(p.startProject||p.signatures.length)?"Register":"Details"),[adult,confirmAdult]=useState(false);
  const [busy,lock]=useState(false),[error,warn]=useState(""),[copied,copy]=useState(false);
  const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
  const [stage,choose]=useState(p.status&&p.stages.includes(p.status)?p.status:p.stages[0]);
+ const journey=p.journey;
+ const completed=journey?.steps.filter(step=>step.done).length??0;
  const nav=useRef<HTMLElement>(null);
  const previousCount=useRef(p.signatures.length);
  useEffect(()=>{
@@ -43,6 +47,18 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
    <nav ref={nav} className="grid scroll-mt-4 grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Project sections">{["Details",p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
      <button type="button" key={item} disabled={i>1&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{i>1&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
    {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
+   {journey&&<article className="grid gap-2 rounded-2xl bg-panel p-4">
+     <b aria-live="polite">{journey.current} · {completed} of {journey.steps.length} steps recorded</b>
+     <progress className="w-full accent-blue-600" value={completed} max={journey.steps.length}/>
+     <strong>{journey.next}</strong>
+     {journey.current==="Blocked"&&<a className={secondary} href="/workspace/support">Get help</a>}
+     {journey.current==="Paid"&&<a className={secondary} href="/workspace/earnings">View earnings</a>}
+     <details><summary className="cursor-pointer py-2 font-semibold">Your project checklist</summary>
+       <ol>{journey.steps.map(step=><li className="flex gap-2 py-1" key={step.label}><span aria-label={step.done?"Recorded":"Pending"}>{step.done?"✓":"○"}</span>{step.label}{step.reported&&step.done?" · Self-reported":""}</li>)}</ol>
+       <p>Video and Train Plex activity are based on your updates. Vetella verifies approval separately.</p>
+     </details>
+     {!p.result&&<label className="flex gap-2"><input type="checkbox" disabled={busy} checked={p.reminders!==false} onChange={e=>save("reminders",{enabled:e.target.checked})}/>Remind me if I pause this project</label>}
+   </article>}
    {tab==="Details"&&<article className="grid gap-4 rounded-2xl bg-panel p-5">
      <h3 className="font-bold">Project details</h3>
      <p className="whitespace-pre-line">{p.details}</p>
@@ -70,13 +86,15 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
    </div>}
    {tab==="Resources"&&(kit?<div className="grid min-w-0 grid-cols-1 gap-4">
     <section className="rounded-2xl bg-panel p-4">
-     <h3 className="mb-3 text-base font-bold">Watch the introduction</h3>
+     <h3 className="mb-3 text-base font-bold">{p.videoConfirmed?"✓ Introduction watched":"Watch the introduction"}</h3>
      <iframe className="aspect-video w-full rounded-xl border-0 bg-black" title="Project introduction" src={"https://drive.google.com/file/d/"+kit.video+"/preview"} allow="fullscreen; autoplay" allowFullScreen referrerPolicy="no-referrer"/>
      <a href={"https://drive.google.com/file/d/"+kit.video+"/view"} target="_blank" rel="noreferrer" className="mt-3 inline-block underline">Open video in Google Drive ↗</a>
+     {!p.videoConfirmed&&!p.result&&<button className={secondary+" mt-3 w-full"} disabled={busy} onClick={()=>save("video-confirmed")}>I watched the introduction</button>}
     </section>
     <section className="grid gap-3 rounded-2xl bg-panel p-4">
      <h3 className="text-base font-bold">Download {p.provider}</h3>
      <div className="flex flex-wrap gap-2">{[[kit.android,"Google Play"],[kit.ios,"App Store"]].map(([href,label])=><a key={label} href={href} target="_blank" rel="noreferrer" className={secondary}>{label}<ArrowUpRight size={16}/></a>)}</div>
+     {p.videoConfirmed&&!p.result&&p.status==="Registered"&&<button type="button" className={primary} disabled={busy} onClick={()=>save("progress",{status:"App installed"})}>I installed Train Plex</button>}
      <span>Vetella vendor code</span><div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-500/10 p-3"><strong className="text-xl tracking-wider">{kit.code}</strong>
      <button className={secondary} onClick={async()=>{try{await navigator.clipboard.writeText(kit.code);copy(true)}catch{warn("Select the vendor code and copy it manually.")}}}><Copy size={16}/>{copied?"Copied":"Copy code"}</button></div>
     </section>
@@ -91,6 +109,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
     <h3 className="flex items-center gap-2 text-base font-bold"><CheckCircle2 size={18}/>{p.result||p.status||"Registered"}</h3>
     {feedback&&<p>{feedback}</p>}
     {kit&&(!p.result||p.result==="Revision requested")&&<>
+     <button type="button" className={secondary} onClick={()=>select("Resources")}>Video, app links and vendor code</button>
      <label>Where are you now?<select value={stage} className="mt-2 block w-full rounded-xl border bg-panel p-3" onChange={e=>choose(e.target.value)}>{p.stages.map(s=><option key={s}>{s}</option>)}</select></label>
      <button className={secondary} disabled={busy} onClick={()=>save("progress",{status:stage})}>Save progress</button>
      <h3 className="border-t pt-4 font-bold">Request payment review</h3>

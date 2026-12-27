@@ -1,5 +1,5 @@
 "use client";
-import {ProjectEditor,type EditableProject,ExternalProject,type External} from "../../components/external-project";
+import {ProjectEditor,type Journey,type EditableProject,ExternalProject,type External} from "../../components/external-project";
 import {GuideChat,type Guide} from "../../components/guide-chat";
 import {PriceReport,type LoadPrices} from "../../components/price-report";
 import {Pipeline,type PipelineModel} from "../../components/pipeline";
@@ -369,6 +369,7 @@ type Job = {
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
   guestProject?:{brief:null|{title:string;description:string;details:string;unavailable:string};join:string};
+  resumeProjects?:(Journey&{title:string;id:string})[];
   external?:External;
   guide?:Guide;
   staff?: StaffControls;
@@ -769,7 +770,13 @@ function Dashboard({ data }: { data: Data }) {
         >
           {data.message}
         </p>
-        {!!data.progress?.missing?.length && ["tasks","opportunities","referrals"].includes(section) && (
+        {data.resumeProjects?.map(j=><a key={j.id} className="mb-4 grid gap-2 rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white" href={"/workspace/tasks?item="+encodeURIComponent(j.id)}>
+          <small className="font-semibold text-[#cdf36b]">{j.current}</small>
+          <h2 className="text-xl font-bold">{j.title}</h2>
+          <span>{j.next}</span>
+          <span className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#cdf36b] px-4 font-bold text-[#102142]">Resume project <ChevronRight size={17}/></span>
+        </a>)}
+        {!data.external&&!!data.progress?.missing?.length && ["tasks","opportunities","referrals"].includes(section) && (
           <a className="profile-nudge mb-4" href={"/workspace/profile?step="+data.progress.next?.id}>
             <UserRound size={22} aria-hidden/>
             <span className="flex-1">
