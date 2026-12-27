@@ -24,7 +24,7 @@ export function journey(task,record,entry){
     submitted?'Check your review status':!record.videoConfirmedAt&&index<0?'Watch the introduction':
     nextStage?({
       'App installed':'Install Train Plex',
-      'Vendor code entered':'Enter the Vetella vendor code',
+      'Vendor code entered':'Enter the Vetella vendor code in Train Plex to qualify for payment',
       'Verification and consent complete':'Review the privacy terms and verify your account',
       'Taking selfies and poses':'Start your selfies and poses',
       'Selecting historical photos':'Select your historical photos',

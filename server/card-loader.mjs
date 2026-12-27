@@ -8,7 +8,7 @@ export async function loadCard(id){
  if(id==='true-face-2026'){
    const brief=await database('true_face_brief',null,{});
    // Same fixed terms as the public Train Plex agreement.
-   return brief?card({...brief,id,reward:4,currency:'USD',countries:['Uganda'],full:!!capacity(brief)}):null;
+   return brief?card({...brief,id,reward:4,currency:'USD',full:!!capacity(brief)}):null;
  }
  return card(await getCache().get(key(id)));
 }

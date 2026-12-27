@@ -26,7 +26,7 @@ const face=[
 ];
 function taskHelp(task,q){
   if(task==='true-face-2026'){
-    if(/how much|reward|earn|rate|per set/i.test(q))return 'True Face pays $4 USD for one approved full set per person. Check Progress for review status and Earnings for recorded payouts.';
+    if(/vendor|referral|code|how much|reward|earn|rate|per set|pay|paid/i.test(q))return 'Open True Face → Resources, tap Copy code and enter the Vetella vendor code in Train Plex before submitting. Without it, Vetella cannot pay you. We pay $4 for one approved full set credited to Vetella. If you missed the code, contact support privately before trying again.';
     if(/deadline|closes?|last day|how long do i have/i.test(q))return 'True Face is available until 28 February 2027, subject to availability. Check the project page before starting.';
   }
   const rules=task==='true-face-2026'?[...general,...face]:general;

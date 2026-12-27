@@ -14,10 +14,10 @@ export function card(t,today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/K
  const location=Array.isArray(t.countries)?t.countries.map(clean).join(' / '):'';
  const title=clean(t.title),[name,...subtitle]=title.split(' · ');
  const category=subtitle.join(' · ')||clean(t.skill)||'AI data project';
- const audience=[location,face?'18+':''].filter(Boolean).join(' · ');
+ const audience=face?'18+ · Vendor code required':location;
  const info={id:t.id,title,name,category,audience,reward,timing,face};
- const version=createHash('sha256').update('v1'+JSON.stringify(info)).digest('hex').slice(0,14);
- return {...info,description:[reward,audience,timing].filter(Boolean).join(' · '),
+ const version=createHash('sha256').update('v2'+JSON.stringify(info)).digest('hex').slice(0,14);
+ return {...info,description:[reward,face?'18+ · Enter Vetella’s vendor code in Train Plex to qualify for payment':audience,timing].filter(Boolean).join(' · '),
    url:origin+'/workspace/tasks?item='+encodeURIComponent(t.id),
    image:origin+'/api/project-flyer?item='+encodeURIComponent(t.id)+'&v='+version};
 }

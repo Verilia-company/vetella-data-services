@@ -4,7 +4,7 @@ import {editStaff,independentReview,saveStaff,staffRecord} from './staff.mjs';
 import {campaign} from '../public/assets/promotion-rules.js';
 import {courseLink,joinFree,onOrder,cancelOrder,pointQuote,placeOrder} from './course-referrals.mjs';
 import {taskPlan} from './task-plan.mjs';
-import {primaryMissing,meaningful} from '../public/assets/profile-options.js';
+import {primaryMissing,meaningful,countries} from '../public/assets/profile-options.js';
 import {initialProfile,profileSection} from './profile.mjs';
 import {agreements,policyVersion} from '../public/assets/workspace-consent.js';
 import {certificateProof,issueCertificate,ownedCertificate} from './certificates.mjs';
@@ -176,8 +176,11 @@ function adminAction(a,i){
  }
  case 'referral-payout': return recordReferralPayout(i.id);
  case 'review': {
+   const verify=i.decision==='Approved'&&entries().some(s=>s.id===i.id&&s.task==='true-face-2026');
+   if(verify&&i.vendorVerified!=='yes')throw Error('Confirm that Train Plex approved this full set under the Vetella vendor code.');
    reviewWork(i.id,i.decision,required(i.feedback,1,2000));
    const submission=entries().find(item=>item.id===i.id);
+   if(verify)submission.vendorVerifiedAt=submission.reviewedAt;
    syncReferral(submission.email,submission.task);
    creditReferral(submission);
    return;
@@ -242,7 +245,7 @@ function onboardMember(u,i,quick=false){
    const member={name:required(i.name,1,80),email:u.email,role:i.role};
    if(i.role==='contributor'){
      if(quick){
-       if(!meaningful(member.name)||i.country!=='Uganda')throw Error('Enter your name and confirm residence in Uganda.');
+       if(!meaningful(member.name)||typeof i.country!=='string'||!Object.hasOwn(countries,i.country))throw Error('Enter your name and select your country of residence.');
        member.country=i.country;
      }else{
      required(i.skill,1,80);required(i.languages,1,160);

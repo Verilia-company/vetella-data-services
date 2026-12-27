@@ -167,7 +167,7 @@ export function campaignPin(all,today=new Intl.DateTimeFormat('en-CA',{timeZone:
   if(!task || task.status!=='published'||task.assignee||task.pilotOf||(task.stage&&task.stage!=='Confirmed')||
     (task.submissionsOpen&&task.submissionsOpen>today)||(task.submissionsClose&&task.submissionsClose<today)||
     (task.peopleCap&&task.joined>=task.peopleCap)||(task.deliveryCap&&task.received>=task.deliveryCap))return [];
-  return [{id:task.id,title:task.title,summary:'Uganda · 18+ · $4 per approved full set',
+  return [{id:task.id,title:task.title,summary:'18+ · $4 per approved full set · Vendor code required',
     href:'/workspace/tasks?item='+encodeURIComponent(task.id),upcoming:false,featured:true}];
 }
 

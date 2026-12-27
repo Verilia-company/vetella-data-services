@@ -530,11 +530,12 @@ export default function Workspace() {
       <div className="flex items-center gap-2 font-bold"><img src="/assets/workspace-192.png" width="34" height="34" alt=""/>Vetella AI Data Services</div>
       {brief?<>
         <header className="external-project-hero rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white">
-          <small className="font-bold tracking-wide">IMAGE COLLECTION · UGANDA · 18+</small>
+          <small className="font-bold tracking-wide">IMAGE COLLECTION · 18+</small>
           <h1 className="my-2 text-2xl font-bold text-white">{brief.title}</h1>
           <p>{brief.description}</p>
           <p className="project-reward mt-4 font-bold">$4 USD per approved full set</p>
           <p>One set per person · Until 28 February 2027, subject to availability</p>
+          <div className="mt-4 rounded-xl bg-[#cdf36b] p-3 text-sm leading-relaxed" style={{color:"#102142"}}><strong className="block">Vendor code required for payment</strong>Enter Vetella’s vendor code in Train Plex before submitting. Without it, your work won’t be linked to Vetella and we can’t pay you. Find the code in Resources after signing both documents.</div>
         </header>
         <article className="rounded-2xl bg-panel p-5">
           <h2 className="mb-3 font-bold">Project details</h2>

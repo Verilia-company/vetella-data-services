@@ -128,5 +128,5 @@ await mkdir('server/card-assets',{recursive:true});
 await copyFile(out+'/workspace.html','server/card-assets/workspace.html');
 await copyFile('node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf','server/card-assets/Geist-Regular.ttf');
 await sharp('public/assets/vetella-logo.webp').resize(196).greyscale().negate().linear(1.24,-4).png().toFile('server/card-assets/mark.png');
-const sample=await renderCard(card({id:'true-face-2026',title:'True Face · Facial image collection',countries:['Uganda'],currency:'USD',reward:4}));
+const sample=await renderCard(card({id:'true-face-2026',title:'True Face · Facial image collection',currency:'USD',reward:4}));
 if(sample.length<12000)throw Error('Project flyer failed to render');

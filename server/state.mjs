@@ -7,7 +7,7 @@ const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 import {prepareOffers,seenPrices} from './price-test.mjs';
-import {projectView,trueFaceDetails} from './external-project.mjs';
+import {projectView,trueFaceDetails,termsFor} from './external-project.mjs';
 const lists={
  projectRegistration:['projectRegistrations','id','email'],
  reservation:['reservations','id','email'],
@@ -101,6 +101,7 @@ export function snapshot(state){
    const raw=process.env.TRAINPLEX_RESOURCES;
    const kit=raw?{...JSON.parse(raw),...task.projectGuidance}:undefined;
    delete task.projectGuidance;
+   if(admin)task.external=termsFor(task).external;
    if(admin && kit)task.projectGuidance={steps:kit.steps,guidelines:kit.guidelines,video:kit.video};
    if(!admin){
      const me=user?.role==='contributor'&&!user.paused?data['vetella-test-profiles'].find(p=>p.email===user.email):null;

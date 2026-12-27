@@ -168,7 +168,7 @@ async function resume(){
  if(projectStart && user.role==='new'){
    show('Join True Face','Confirm your details to open the project documents. You can finish your full profile later.',
      '<form data-project-start><label>Full name<input name="name" value="'+esc(user.name||session.data.user.name||'')+'" required autocomplete="name" maxlength="80"></label>'+
-     '<label><input type="checkbox" name="country" required value="Uganda"> I live in Uganda.</label>'+
+     '<label>Country of residence<select name="country" required autocomplete="country-name"><option value="">Choose your country</option>'+Object.keys(countries).map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label>'+
      consentFields()+'<button class="button primary" type="submit">Review project documents →</button></form>'+alternate);
    void api('setup-step',{step:'basics'}).catch(()=>{});
    return;

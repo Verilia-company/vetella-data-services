@@ -5,7 +5,7 @@ import {beginTask} from '../public/assets/task-readiness.js';
 import {submissionWindow} from '../public/assets/task-terms.js';
 import {journey} from '../public/assets/project-journey.js';
 import {capacity} from '../public/assets/task-plan.js';
-import {meaningful,primaryMissing} from '../public/assets/profile-options.js';
+import {countries,meaningful,primaryMissing} from '../public/assets/profile-options.js';
 
 export const trueFaceDetails='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nRead and sign both project documents to unlock the video, app links and vendor code. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
 export function publicBrief(task){
@@ -22,15 +22,28 @@ export function signed(t,r){
  const rev=revision(t);
  return r?.revision===rev && !r.withdrawn && t.external.documents.length===2 && t.external.documents.every((d,i)=>r.signatures[i]?.digest===hash(d));
 }
+// Keep the exact document revision already signed. New registrations use the international edition.
+export function termsFor(t,record){
+ const {international,...original}=t.external;
+ if(t.id!=='true-face-2026'||!international)return t;
+ if(record?.signatures?.length&&record.revision===revision(t))return {...t,external:original};
+ return {...t,external:{...original,...international}};
+}
+function allowed(t,country){
+ return t.id==='true-face-2026'&&t.external.scope==='international'
+   ?typeof country==='string'&&Object.hasOwn(countries,country)
+   :t.external.countries.includes(country);
+}
 export function projectView(t,person,records,kit,entry){
- const config=t.external;
  const record=records.find(r=>r.task===t.id&&r.email===person?.email);
- const eligible=!!person&&canStart(t,person.email)&&config.countries.includes(person.country);
+ t=termsFor(t,record);
+ const config=t.external;
+ const eligible=!!person&&canStart(t,person.email)&&allowed(t,person.country);
  const ready=eligible&&signed(t,record);
  const current=record?.revision===revision(t)?record:null;
  const signatures=current?.signatures||[];
  const documents=config.documents.slice(0,signatures.length+1);
- return {...config,documents,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
+ return {...config,country:person?.country,documents,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
     reminders:current?.reminders!==false,videoConfirmed:!!current?.videoConfirmedAt,
     journey:current&&!current.withdrawn&&eligible?journey(t,current,entry):undefined,
     signatures,status:current?.status,kit:ready&&!submissionWindow(t)?kit:undefined};
@@ -39,8 +52,9 @@ export function projectView(t,person,records,kit,entry){
 export function externalAction(user,t,input){
  if(!t?.external||!canStart(t,user.email)||user.paused||user.role!=='contributor')throw Error('Project unavailable.');
  const p=profile(user.email),key=user.email+'/'+t.id,records=readLocal('projectRegistrations',[]);
- const rev=revision(t);
  let row=records.find(r=>r.id===key);
+ t=termsFor(t,row);
+ const rev=revision(t);
  if(input.revision!==rev)throw Error('The documents changed. Reload and review them again.');
  const now=new Date().toISOString();
  if(input.operation==='withdraw'&&row){
@@ -53,7 +67,7 @@ export function externalAction(user,t,input){
    return;
  }
  if(row?.withdrawn||submissionWindow(t))throw Error('Registration is closed.');
- if(!p||!t.external.countries.includes(p.country))throw Error('Check the approved locations and your profile.');
+ if(!p||!allowed(t,p.country))throw Error('Check the approved locations and your profile.');
  if(t.id==='true-face-2026' ? !meaningful(p.name) : primaryMissing(p).length)throw Error('Complete required details in My profile before signing.');
  if(input.operation==='sign'){
    if(input.adult!==true||input.locationConfirmed!==true)throw Error('Please confirm age and location.');
@@ -62,6 +76,7 @@ export function externalAction(user,t,input){
    const index=input.index;
    if(![0,1].includes(index)||index>row.signatures.length)throw Error('Review and sign the documents in order.');
    if(row.signatures[index])return;
+   if(t.external.scope==='international'&&input.country!==p.country)throw Error('Your country changed. Refresh before signing.');
    const document=t.external.documents[index];
    row.signatures.push({index,document,digest:hash(document),version:t.external.version,at:now,signer:p.name,email:user.email,adult:true,country:p.country,locationConfirmed:true,action:'Sign document'});
    if(signed(t,row)){
@@ -82,7 +97,9 @@ export function externalAction(user,t,input){
     row.status=input.status;
     writeLocal('taskUpdates',[{id:key,task:t.id,email:user.email,status:row.status,note:'',date:now},...taskUpdates().filter(x=>x.id!==key)]);
  }else if(input.operation==='submit'&&input.partnerConsent===true&&input.fullSet===true){
+    if(t.id==='true-face-2026'&&input.vendorCodeEntered!==true)throw Error('Confirm you entered the Vetella vendor code in Train Plex.');
     submitWork(t,user,'Contributor reports a full set submitted in the partner app. Verify participant identity, vendor attribution and full client approval before approving payment.',previous?.id);
+    if(t.id==='true-face-2026')row.vendorCodeConfirmedAt=now;
     row.partnerConsentConfirmedAt=now;
     row.fullSetConfirmedAt=now;
     row.status='Submitted';
