@@ -40,7 +40,7 @@ import { offerBrowserPush } from "./workspace-push.js";
 import { authPath, currentPage } from "./auth-route.js";
 
 import { submissionLimit, taskCurrency, taskMoney } from "./task-terms.js";
-import { taskAdministration } from "./task-operations.js";
+import { projectFinances, taskAdministration } from "./task-operations.js";
 import { readiness, taskApplication } from "./task-readiness.js";
 import { projects } from "./projects.js";
 import { clientOverview, projectView, briefDraftKey } from "./projects-view.js";
@@ -297,7 +297,11 @@ function panel(user, tab, admin) {
   if (tab === "community" || tab === "more" || tab === "profile") return "";
   if (tab === "notifications") return inboxMarkup();
   if (tab === "referrals") return referralView(admin);
-  if (tab === "projects") return projectView(user);
+  if (tab === "projects") return (admin ? projectFinances(tasks(),entries()) : "") + projectView(user);
+  if (admin && tab === "payouts") {
+    const overview=projectFinances(tasks(),entries());
+    return overview+(overview?"<h2>Approved work across all tasks</h2>":"")+operations(adminTabs[tab],tasks());
+  }
   if (user.role === "client") return clientOverview();
   if (tab === "assessments") return competencyView(user);
   if (admin)
@@ -638,6 +642,7 @@ app.addEventListener("click", async (event) => {
     }
 
     if (user?.role === "admin") {
+      if (a === "refresh-finances") return location.reload();
       if (a === "edit") editingTask = id;
       if (a === "duplicate") editingTask = "copy/" + id;
       if (a === "create-task") editingTask = "";
@@ -853,6 +858,7 @@ app.addEventListener("click", (event) => {
   const root = tabPath("overview");
   if (
     url.origin !== location.origin ||
+    (getSession()?.role==="admin" && ["/workspace/payouts","/workspace/projects"].includes(url.pathname)) ||
     url.pathname === "/workspace/courses/editor" ||
     url.searchParams.has("previewRole") ||
     url.searchParams.has("ref") ||
