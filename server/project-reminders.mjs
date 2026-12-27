@@ -18,7 +18,7 @@ export function reminders(state,now=Date.now()){
    const email=r.email;
    if(data['vetella-paused-users'].includes(email)||!data['vetella-test-profiles'].some(p=>p.email===email&&p.role==='contributor'&&p.country))continue;
    if(data['vetella-task-submissions'].some(s=>s.email===email&&s.task===task.id))continue;
-   const last=Math.max(...[r.signatures.at(-1).at,r.history?.at(-1)?.date,r.videoConfirmedAt].filter(Boolean).map(Date.parse));
+   const last=Math.max(...[r.signatures.at(-1).at,r.history?.at(-1)?.date,r.videoConfirmedAt,r.lastActivityAt].filter(Boolean).map(Date.parse));
    const idle=(now-last)/hour;
    const partial=r.signatures.length===1;
    const stage=partial?(idle>=0.5?1:0):idle>=48?4:idle>=24?3:idle>=3?2:0;

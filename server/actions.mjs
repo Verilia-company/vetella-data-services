@@ -67,6 +67,7 @@ function taskAmount(value,currency,label) {
    throw Error('Enter a valid '+label+' in '+currency+'.');
  return Number(raw);
 }
+import {source as trainingSource} from './training.mjs';
 import {externalAction} from './external-project.mjs';
 function saveTask(input) {
  const current=tasks(),original=current.find(t=>t.id===input.id);
@@ -83,6 +84,7 @@ function saveTask(input) {
    };
    const video=required(input.video,1,500).replace(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)(?:\/(?:view|preview))?\/?(?:\?.*)?$/,'$1');
    if(!/^[\w-]{10,160}$/.test(video))throw Error('Enter a Google Drive video link or file ID.');
+   if(original.id==='true-face-2026'&&video!==trainingSource)throw Error('Changing the tracked video requires a matching playback configuration.');
    const edited={...original,title:required(input.title,1,100),description:required(input.description,1,300),
      projectDetails:required(input.projectDetails,1,4000),
      projectGuidance:{video,steps:lines(input.steps),guidelines:lines(input.guidelines)},

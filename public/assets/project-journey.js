@@ -1,34 +1,15 @@
-// Vetella records signatures, review requests, decisions and payouts.
-// The video and partner app checkpoints are reported by contributors.
-export function journey(task,record,entry){
-  const stages=(task.external.stages??[]).filter(s=>s!=='Blocked');
-  const signed=record.signatures.length===2;
-  const submitted=!!entry;
-  const approved=entry?.status==='Approved';
-  const blocked=record.status==='Blocked'&&!approved;
-  const revision=entry?.status==='Revision requested';
-  const index=stages.indexOf(blocked?record.beforeBlock:record.status);
-  const steps=[
-    {label:'Sign both documents',done:signed},
-    {label:'Watch the introduction',done:!!record.videoConfirmedAt,reported:true},
-    ...stages.map((label,i)=>({label,done:submitted||i<=index,reported:true})),
-    {label:'Request review',done:submitted},
-    {label:'Get approval',done:approved},
-    {label:'Payout recorded',done:!!entry?.paidAt}
-  ];
-  const nextStage=stages[index+1];
-  const current=record.withdrawn?'Withdrawn':entry?.paidAt?'Paid':blocked?'Blocked':entry?.status||
-    (!signed?'Signing documents':index>=0?stages[index]:record.videoConfirmedAt?'Introduction watched':'Registered');
-  const next=!signed?'Review the second document':blocked?'Get help with your project':
-    entry?.paidAt?'View your earnings':approved?'Check your payout status':revision?'Read feedback and correct your submission':
-    submitted?'Check your review status':!record.videoConfirmedAt&&index<0?'Watch the introduction':
-    nextStage?({
-      'App installed':'Install Train Plex',
-      'Vendor code entered':'Enter the Vetella vendor code in Train Plex to qualify for payment',
-      'Verification and consent complete':'Review the privacy terms and verify your account',
-      'Taking selfies and poses':'Start your selfies and poses',
-      'Selecting historical photos':'Select your historical photos',
-      'Ready to submit':'Check your full photo set'
-    }[nextStage]||nextStage):'Submit in Train Plex and request review';
-  return {steps,current,next,progress:!!entry||blocked||index>=0};
+// Each checked step represents only the event named on its label.
+export function journey(task,r,entry){
+ const approved=entry?.status==='Approved',paid=!!entry?.paidAt,revision=entry?.status==='Revision requested';
+ const steps=[
+  ['Sign consent',r.signatures[0]],['Sign the work agreement',r.signatures[1]],
+  ['Review the guidelines',r.guidelinesAt],['Watch the introduction',r.trainingPassedAt],
+  ['Get the vendor code',r.codeAccessAt],['Open the app listing or use an existing app',r.storeAt||r.existingAppAt],
+  ['Request review',entry&&!revision],['Verify vendor and approval',approved],['Record payment',paid]
+ ].map(([label,value])=>({label,done:!!value}));
+ const current=r.withdrawn?'Withdrawn':paid?'Paid':entry?.status||(
+   r.signatures.length<2?'Signing documents':r.storeAt||r.existingAppAt?'Partner handoff':r.codeAccessAt?'Code accessed':r.trainingPassedAt?'Training complete':r.guidelinesAt?'Watching introduction':r.status==='Blocked'?'Blocked':'Registered');
+ const next=paid?'View your earnings':approved?'Check your payout status':revision?'Read feedback and correct your submission':entry?'Check your review status':
+   r.signatures.length<2?'Review the second document':steps.find(s=>!s.done)?.label;
+ return {steps,current,next,progress:!!entry};
 }

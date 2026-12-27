@@ -91,7 +91,7 @@ export function taskAdministration(task,view) {
       if(name)stages.set(name,(stages.get(name)||0)+1);
     }
     const links=[...stages].map(([name,count])=>'<a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people&amp;stage='+encodeURIComponent(name)+'">'+esc(name)+' · '+count+'</a>').join('');
-    return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>'+(task.external?'<article class="work-row"><h3>Where contributors are now</h3><p>From the first signature onwards. Video and Train Plex steps are self-reported.</p><div class="work-row-actions">'+links+'</div></article>':'');
+    return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>'+(task.external?'<article class="work-row"><h3>Where contributors are now</h3><p>Playback and the quiz are recorded here. App actions do not prove partner approval.</p><div class="work-row-actions">'+links+'</div></article>':'');
   }
   if(view==='finances'&&task.status==='ended'&&task.reward==null)return '<p>Awaiting contributor rate confirmation. No balances posted yet.</p>';
   if(view==='finances'){
@@ -109,8 +109,14 @@ export function taskAdministration(task,view) {
     const label=phase(person)??(suspended(person.email)?'Paused':r?.withdrawn?'Withdrawn':own.length?profileStatus:r?.status|| (r?'Signing documents':profileStatus));
     const proof=r?'<p>'+r.signatures.length+' of 2 documents signed</p>'+r.signatures.map(s=>
       '<p class="row-meta">'+esc(s.document.title)+' · '+esc(s.signer)+' · '+esc(new Date(s.at).toLocaleString('en-GB',{timeZone:'Africa/Kampala'}))+' EAT</p>').join(''):'';
+    const checkpoints=r&&task.id==='true-face-2026'?'<details><summary>View progress evidence</summary><ul>'+[
+       ['Guidelines accepted',r.guidelinesAt],['Playback saved · '+Math.floor(r.watchedSeconds||0)+'s',r.playedAt],
+       ['Quiz passed and video confirmed',r.trainingPassedAt],['Code accessed',r.codeAccessAt],['Code copied',r.codeCopiedAt],
+       ['Store link tapped',r.storeAt],['Already installed · reported',r.existingAppAt],
+       ['Review requested',r.fullSetConfirmedAt],['Vendor verified by reviewer',own[0]?.vendorVerifiedAt],['Payment recorded',own[0]?.paidAt]
+      ].map(([name,at])=>'<li>'+esc(name)+' · '+(at?esc(new Date(at).toLocaleString('en-GB',{timeZone:'Africa/Kampala'}))+' EAT':'Pending')+'</li>').join('')+'</ul></details>':'';
     return {state:label,search:person.name+' '+person.email,html:'<div class="row-top"><h3>'+esc(person.name)+'</h3>'+status(label)+'</div><p>'+esc(person.email)+'</p>'+
-      (update?.note?'<p class="work-text">'+esc(update.note)+'</p>':'')+proof+
+      (update?.note?'<p class="work-text">'+esc(update.note)+'</p>':'')+proof+checkpoints+
       '<p>'+own.length+' / '+submissionLimit(task)+' submitted · '+own.filter(row=>row.status==='Approved').length+' approved</p>'+
       '<p>Earned '+money(amount.shares)+' · Paid '+money(amount.paid)+' · Due '+money(amount.due)+'</p>'};
   });

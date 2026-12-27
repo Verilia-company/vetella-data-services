@@ -775,6 +775,8 @@ function Dashboard({ data }: { data: Data }) {
           <small className="font-semibold text-[#cdf36b]">{j.current}</small>
           <h2 className="text-xl font-bold">{j.title}</h2>
           <span>{j.next}</span>
+          <progress className="w-full accent-[#cdf36b]" aria-label="Your project progress" max={j.steps.length} value={j.steps.filter(s=>s.done).length}/>
+          <span className="text-xs">{j.steps.filter(s=>s.done).length} of {j.steps.length} steps recorded</span>
           <span className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#cdf36b] px-4 font-bold text-[#102142]">Resume project <ChevronRight size={17}/></span>
         </a>)}
         {!data.external&&!!data.progress?.missing?.length && ["tasks","opportunities","referrals"].includes(section) && (

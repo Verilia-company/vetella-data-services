@@ -1,13 +1,15 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
+import {StepsArt,TrainingPlayer} from "./training-player";
+import {BookOpenCheck,Smartphone,KeyRound,FileCheck2,ChevronRight,Circle,CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
 export type Journey={steps:{label:string;done:boolean;reported?:boolean}[];current:string;next:string;progress:boolean};
 export type External={
  country?:string;chat?:string;journey?:Journey;reminders?:boolean;videoConfirmed?:boolean;
  startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
  documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
- result?:string;status?:string;kit?:{video:string;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
+ result?:string;status?:string;kit?:{reviewed:boolean;seconds:number;minimum:number;passed:boolean;player?:string;codeAccess:boolean;appAccess:boolean;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
+ pulse:(seconds:number,revision:string)=>Promise<{seconds:number}>;
  save:(input:object)=>Promise<void>
 };
 const primary="inline-flex items-center justify-center gap-2 rounded-xl bg-[#cdf36b] text-[#102142] min-h-12 px-4 font-bold disabled:opacity-50";
@@ -17,7 +19,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
  const [tab,select]=useState(p.ready?(p.journey?.progress?"Progress":"Resources"):(p.startProject||p.signatures.length)?"Register":"Details"),[adult,confirmAdult]=useState(false);
  const [busy,lock]=useState(false),[error,warn]=useState(""),[copied,copy]=useState(false);
  const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
- const [stage,choose]=useState(p.status&&p.stages.includes(p.status)?p.status:p.stages[0]);
+ const [read,accept]=useState(false);
  const journey=p.journey;
  const completed=journey?.steps.filter(step=>step.done).length??0;
  const nav=useRef<HTMLElement>(null);
@@ -33,34 +35,31 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
  async function save(operation:string,fields:object={}){
    if(busy)return;
    lock(true);warn("");
-   try{await p.save({operation,revision:p.revision,...fields})}
+   try{await p.save({operation,revision:p.revision,...fields});
+     if(operation==="submit")select("Progress");
+     if(["guidelines","video-confirmed","submit"].includes(operation))requestAnimationFrame(()=>nav.current?.scrollIntoView({block:"start"}));
+   }
    catch(e){warn(e instanceof Error?e.message:"Please retry.")}
    finally{lock(false)}
  }
  return <section className="grid min-w-0 grid-cols-1 gap-4 text-sm leading-relaxed [overflow-wrap:anywhere]">
-   <header className="external-project-hero rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white">
+   {p.ready&&journey?<header className="rounded-3xl bg-linear-to-br from-[#2557c7] to-[#102452] p-5 text-white">
+    <div className="flex items-center justify-between gap-2"><div><span className="text-xs font-bold tracking-widest text-[#cdf36b]">TRUE FACE · 18+</span>
+    <h2 className="my-2 text-xl font-bold" style={{color:"white"}}>{journey.next}</h2>
+    <span className="text-xs">US$4 per approved full set · Vendor code required</span></div><StepsArt/></div>
+    <div className="mb-1 mt-3 flex justify-between text-xs font-bold"><span>{completed} of {journey.steps.length} steps recorded</span><span>{Math.round(completed*100/journey.steps.length)}%</span></div>
+    <div className="h-2 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-[#cdf36b]" style={{width:(completed*100/journey.steps.length)+"%"}}/></div>
+   </header>:<header className="external-project-hero rounded-3xl bg-linear-to-br from-[#2055cd] to-[#102452] p-5 text-white">
     <small className="font-bold tracking-wide">IMAGE COLLECTION · 18+</small>
     <h2 className="my-2 text-2xl font-bold">{title}</h2>
     <p>{description}</p><p className="project-reward mt-4 font-bold">$4 USD per approved full set</p>
     <p>One set per person · Until 28 February 2027, subject to availability</p>
-          <div className="mt-4 rounded-xl bg-[#cdf36b] p-3 text-sm leading-relaxed" style={{color:"#102142"}}><strong className="block">Vendor code required for payment</strong>Enter Vetella’s vendor code in Train Plex before submitting. Without it, your work won’t be linked to Vetella and we can’t pay you. Find the code in Resources after signing both documents.</div>
-   </header>
+          <div className="mt-4 rounded-xl bg-[#cdf36b] p-3 text-sm leading-relaxed" style={{color:"#102142"}}><strong className="block">Vendor code required for payment</strong>Enter Vetella’s vendor code in Train Plex before submitting. Without it, your work won’t be linked to Vetella and we can’t pay you. Complete the training in Resources to unlock the code.</div>
+   </header>}
    <nav ref={nav} className="grid scroll-mt-4 grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Project sections">{["Details",p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
      <button type="button" key={item} disabled={i>1&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{i>1&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
    {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
-   {p.ready&&p.chat&&!p.withdrawn&&<a className={secondary+" bg-panel"} href={p.chat}>Open task chat <ArrowUpRight size={16}/></a>}
-   {journey&&<article className="grid gap-2 rounded-2xl bg-panel p-4">
-     <b aria-live="polite">{journey.current} · {completed} of {journey.steps.length} steps recorded</b>
-     <progress className="w-full accent-blue-600" value={completed} max={journey.steps.length}/>
-     <strong>{journey.next}</strong>
-     {journey.current==="Blocked"&&<a className={secondary} href="/workspace/support">Get help</a>}
-     {journey.current==="Paid"&&<a className={secondary} href="/workspace/earnings">View earnings</a>}
-     <details><summary className="cursor-pointer py-2 font-semibold">Your project checklist</summary>
-       <ol>{journey.steps.map(step=><li className="flex gap-2 py-1" key={step.label}><span aria-label={step.done?"Recorded":"Pending"}>{step.done?"✓":"○"}</span>{step.label}{step.reported&&step.done?" · Self-reported":""}</li>)}</ol>
-       <p>Video and Train Plex activity are based on your updates. Vetella verifies approval separately.</p>
-     </details>
-     {!p.result&&<label className="flex gap-2"><input type="checkbox" disabled={busy} checked={p.reminders!==false} onChange={e=>save("reminders",{enabled:e.target.checked})}/>Remind me if I pause this project</label>}
-   </article>}
+   {error&&<p role="alert" className="rounded-xl border border-red-400 bg-red-500/10 p-3">{error}</p>}
    {tab==="Details"&&<article className="grid gap-4 rounded-2xl bg-panel p-5">
      <h3 className="font-bold">Project details</h3>
      <p className="whitespace-pre-line">{p.details}</p>
@@ -86,47 +85,67 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
     {p.ready&&<button className={primary} onClick={()=>select("Resources")}>Open resources</button>}
     {!!p.signatures.length&&<button className="underline" disabled={busy} onClick={()=>window.confirm("Stop participating and lock resources? Contact the partner separately about data already submitted.")&&save("withdraw")}>Stop participating</button>}
    </div>}
-   {tab==="Resources"&&(kit?<div className="grid min-w-0 grid-cols-1 gap-4">
-    <section className="grid gap-2 rounded-2xl border-2 border-[#97c533] bg-panel p-4">
-     <h3 className="text-lg font-bold">Your Vetella vendor code</h3><div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#102452] text-white p-3"><strong className="select-all text-2xl tracking-wider">{kit.code}</strong>
-     <button className={primary} onClick={async()=>{try{await navigator.clipboard.writeText(kit.code);copy(true)}catch{warn("Select the vendor code and copy it manually.")}}}><Copy size={16}/>{copied?"Copied":"Copy code"}</button></div>
-     <p>Paste this code in the vendor field when you open the task in Train Plex. Check it before uploading your photos. A referral link alone won’t qualify you for payment.</p>
-     <a className="underline" href="/workspace/support">Already submitted without the code? Contact support before submitting again.</a>
+   {tab==="Resources"&&(kit?<div className="grid min-w-0 gap-4">
+    <section className="grid min-w-0 gap-3 rounded-2xl bg-panel p-4">
+     <details open={!kit.reviewed}><summary className="cursor-pointer font-bold"><BookOpenCheck className="mr-2 inline" size={19}/>{kit.reviewed?"Guidelines reviewed":"Read the guidelines"}</summary>
+       <ul className="my-4 space-y-3">{kit.guidelines.map((s,i)=><li className="flex gap-3" key={i}><span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#e6edff] font-bold text-[#163279]">{i+1}</span>{s}</li>)}</ul>
+       <p>Use the Vetella vendor code to qualify for payment. Only upload photos in Train Plex after reviewing the TELUS privacy agreement.</p>
+     </details>
+     {!kit.reviewed&&<><label className="flex gap-2"><input className="size-5 shrink-0" type="checkbox" checked={read} onChange={e=>accept(e.target.checked)}/>I’ve read the guidelines and understand how to protect my photos.</label>
+     <button disabled={busy||!read} className={primary} onClick={()=>save("guidelines",{agreed:read})}>Continue to training <ChevronRight size={18}/></button></>}
     </section>
-    <section className="rounded-2xl bg-panel p-4">
-     <h3 className="mb-3 text-base font-bold">{p.videoConfirmed?"✓ Introduction watched":"Watch the introduction"}</h3>
-     <iframe className="aspect-video w-full rounded-xl border-0 bg-black" title="Project introduction" src={"https://drive.google.com/file/d/"+kit.video+"/preview"} allow="fullscreen; autoplay" allowFullScreen referrerPolicy="no-referrer"/>
-     <a href={"https://drive.google.com/file/d/"+kit.video+"/view"} target="_blank" rel="noreferrer" className="mt-3 inline-block underline">Open video in Google Drive ↗</a>
-     {!p.videoConfirmed&&!p.result&&<button className={secondary+" mt-3 w-full"} disabled={busy} onClick={()=>save("video-confirmed")}>I watched the introduction</button>}
-    </section>
-    <section className="grid gap-3 rounded-2xl bg-panel p-4">
-     <h3 className="text-base font-bold">Download {p.provider}</h3>
-     <div className="flex flex-wrap gap-2">{[[kit.android,"Google Play"],[kit.ios,"App Store"]].map(([href,label])=><a key={label} href={href} target="_blank" rel="noreferrer" className={secondary}>{label}<ArrowUpRight size={16}/></a>)}</div>
-     {p.videoConfirmed&&!p.result&&p.status==="Registered"&&<button type="button" className={primary} disabled={busy} onClick={()=>save("progress",{status:"App installed"})}>I installed Train Plex</button>}
-    </section>
-    <section className="grid gap-3 rounded-2xl bg-panel p-4"><h3 className="text-base font-bold">How to complete your set</h3>
-     <ol className="ml-5 list-decimal space-y-3">{kit.steps.map(s=><li key={s}>{s}</li>)}</ol>
-     <h3 className="text-base font-bold">Quality and privacy guidelines</h3>
-     <ul className="ml-5 list-disc space-y-2">{kit.guidelines.map(s=><li key={s}>{s}</li>)}</ul>
-    </section>
-    <button className={primary} onClick={()=>select("Progress")}>Update progress</button>
-   </div>:<p>Resources are unavailable. Please check the deadline or contact support before starting.</p>)}
-   {tab==="Progress"&&<section className="grid gap-4 rounded-2xl bg-panel p-4">
-    <h3 className="flex items-center gap-2 text-base font-bold"><CheckCircle2 size={18}/>{p.result||p.status||"Registered"}</h3>
-    {feedback&&<p>{feedback}</p>}
-    {kit&&(!p.result||p.result==="Revision requested")&&<>
-     <button type="button" className={secondary} onClick={()=>select("Resources")}>Video, app links and vendor code</button>
-     <label>Where are you now?<select value={stage} className="mt-2 block w-full rounded-xl border bg-panel p-3" onChange={e=>choose(e.target.value)}>{p.stages.map(s=><option key={s}>{s}</option>)}</select></label>
-     <button className={secondary} disabled={busy} onClick={()=>save("progress",{status:stage})}>Save progress</button>
-     <h3 className="border-t pt-4 font-bold">Request payment review</h3>
-     <label className="flex gap-2"><input type="checkbox" checked={privacy} onChange={e=>consent(e.target.checked)}/>I completed participant verification and agreed to the TELUS privacy terms before submitting photos.</label>
-     <label className="flex gap-2"><input type="checkbox" checked={confirmed} onChange={e=>confirmSet(e.target.checked)}/>I entered Vetella’s vendor code in Train Plex and submitted my full set. I understand Vetella can only pay for an approved set linked to that code.</label>
-     <button className={primary} disabled={busy||!confirmed||!privacy} onClick={()=>save("submit",{fullSet:confirmed,vendorCodeEntered:confirmed,partnerConsent:privacy})}>Request review</button>
+    {kit.reviewed&&!kit.passed&&<section className="min-w-0 rounded-2xl bg-panel p-4"><TrainingPlayer src={kit.player} seconds={kit.seconds} minimum={kit.minimum} busy={busy}
+      save={seconds=>p.pulse(seconds,p.revision)} finish={answers=>save("video-confirmed",answers)}/></section>}
+    {!kit.passed?<div className="grid gap-3 rounded-2xl bg-panel p-4 text-soft">
+      {!kit.reviewed&&<span><LockKeyhole size={15} className="mr-2 inline"/>Introduction and quick check</span>}
+      <span><LockKeyhole size={15} className="mr-2 inline"/>Vendor code and Train Plex links</span>
+      <span><LockKeyhole size={15} className="mr-2 inline"/>Request review</span>
+    </div>:<>
+     <details className="rounded-2xl bg-panel p-4"><summary className="cursor-pointer font-semibold">✓ Training complete · Replay video</summary><video src={kit.player} controls playsInline preload="none" className="mt-3 aspect-video w-full rounded-xl bg-black"/></details>
+     <section className="grid gap-3 rounded-2xl border-2 border-[#97c533] bg-panel p-4">
+      <h3 className="flex items-center gap-2 text-lg font-bold"><KeyRound size={20}/>Your Vetella vendor code</h3>
+      <p>Enter this code when you open the task in Train Plex. Without it we cannot verify your work or pay you.</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#102452] p-3 text-white">
+       <strong className="select-all text-xl tracking-wider">{kit.codeAccess||copied?kit.code:"•••••••"}</strong>
+       <button disabled={busy} className={primary} onClick={async()=>{
+         try{await navigator.clipboard.writeText(kit.code);copy(true);await save("code-access",{method:"copy"})}
+         catch{await save("code-access",{method:"reveal"});copy(false)}
+       }}><Copy size={16}/>{copied?"Copied":"Copy code"}</button>
+      </div>
+      {!kit.codeAccess?<button disabled={busy} className="underline" onClick={()=>save("code-access",{method:"reveal"})}>Show code to enter manually</button>:<p>Check that the code matches before you submit. If you missed it, contact support before trying again.</p>}
+     </section>
+     {kit.codeAccess&&<section className="grid gap-3 rounded-2xl bg-panel p-4">
+       <h3 className="flex items-center gap-2 font-bold"><Smartphone size={20}/>Open Train Plex</h3>
+       <div className="grid grid-cols-2 gap-2">{[[kit.android,"Google Play","android"],[kit.ios,"App Store","ios"]].map(([href,label,store])=><a key={store} href={href} target="_blank" rel="noreferrer" onClick={()=>void save("app-access",{store})} className={secondary}>{label}<ArrowUpRight size={16}/></a>)}</div>
+       {!kit.appAccess&&<button disabled={busy} className="underline" onClick={()=>save("app-access",{store:"existing"})}>I already have the app</button>}
+       <ol className="ml-5 list-decimal space-y-3">{kit.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
+       <button disabled={!kit.appAccess||busy} className={primary} onClick={()=>select("Progress")}>Go to review <ChevronRight size={18}/></button>
+     </section>}
     </>}
-    <p>Vetella checks the partner’s approval report before crediting your earnings. Do not send images here.</p>
+   </div>:<p>Resources are unavailable. Please check the deadline or contact support.</p>)}
+   {tab==="Progress"&&journey&&<section className="grid gap-4 rounded-2xl bg-panel p-4">
+    <h3 className="flex items-center gap-2 font-bold"><FileCheck2 size={20}/>Project checklist</h3>
+    <ol>{journey.steps.map((step,i)=>{
+      const Icon=step.done?CheckCircle2:i===completed?Circle:LockKeyhole;
+      const dest=i<2?"Documents":i<6?"Resources":"";
+      const content=<><Icon size={19} className={step.done?"shrink-0 text-emerald-600":"shrink-0 text-soft"}/><span className="flex-1 text-left">{step.label}</span><span className="text-xs text-soft">{step.done?"Recorded":i===completed?"Next":"Pending"}</span></>;
+      return <li className="border-b border-current/10" key={step.label}>{dest&&i<=completed?<button className="flex min-h-12 w-full items-center gap-3" onClick={()=>select(dest)}>{content}<ChevronRight size={16}/></button>:<div className="flex min-h-12 items-center gap-3">{content}</div>}</li>
+    })}</ol>
+    {feedback&&<p>{feedback}</p>}
+    {p.result&&<b>{journey.current}</b>}
+    {(!p.result||p.result==="Revision requested")&&(kit?.appAccess&&kit.passed?<div className="grid gap-4">
+     <h3 className="font-bold">Request payment review</h3>
+     <label className="flex gap-2"><input className="size-5 shrink-0" type="checkbox" checked={privacy} onChange={e=>consent(e.target.checked)}/>I completed verification and agreed to the TELUS terms before uploading.</label>
+     <label className="flex gap-2"><input className="size-5 shrink-0" type="checkbox" checked={confirmed} onChange={e=>confirmSet(e.target.checked)}/>I entered Vetella’s vendor code and submitted my full set in Train Plex.</label>
+     <button className={primary} disabled={busy||!confirmed||!privacy} onClick={()=>save("submit",{fullSet:confirmed,vendorCodeEntered:confirmed,partnerConsent:privacy})}>Request review</button>
+    </div>:<button className={primary} onClick={()=>select("Resources")}>Continue in Resources</button>)}
+    {p.result==="Approved"&&<a href="/workspace/earnings" className={primary}>View earnings</a>}
+    <p className="text-soft">Opening a link doesn’t verify an installation or a submission. Vetella checks the partner report for approval and vendor attribution.</p>
    </section>}
+   {p.ready&&!p.result&&<label className="flex items-center gap-2"><input className="size-5" type="checkbox" disabled={busy} checked={p.reminders!==false} onChange={e=>save("reminders",{enabled:e.target.checked})}/>Remind me if I pause this project</label>}
+   {p.ready&&p.chat&&<a className={secondary+" bg-panel"} href={p.chat}>Open task chat <ArrowUpRight size={16}/></a>}
    </>}
-   {error&&<p role="alert" className="rounded-xl bg-red-500/10 p-3">{error}</p>}
+
    <a href="/workspace/support" className="underline">Get project support</a>
  </section>
 }
@@ -159,7 +178,7 @@ export function ProjectEditor({project:t,actions}:{project:EditableProject;actio
    </fieldset>
    {kit?<fieldset className="grid min-w-0 gap-4 rounded-2xl bg-panel p-4">
     <h3 className="font-bold">Resources after signing</h3>
-    <label>Intro video · Google Drive link<input className={field} required maxLength={500} name="video" defaultValue={"https://drive.google.com/file/d/"+kit.video+"/view"}/></label>
+    <label>Tracked video · Contact operations to change the recording<input readOnly className={field} required maxLength={500} name="video" defaultValue={"https://drive.google.com/file/d/"+kit.video+"/view"}/></label>
     <label>Steps · one per line<textarea className={field} required maxLength={8000} rows={8} name="steps" defaultValue={kit.steps.join("\n")}/></label>
     <label>Guidelines · one per line<textarea className={field} required maxLength={8000} rows={8} name="guidelines" defaultValue={kit.guidelines.join("\n")}/></label>
    </fieldset>:<p role="alert">Project resources are unavailable. Reload before editing.</p>}

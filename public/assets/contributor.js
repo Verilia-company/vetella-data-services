@@ -449,6 +449,7 @@ function render() {
        chat:readLocal("taskDiscussionsEnabled",false)&&startedTasks(user.email).includes(detail.id)&&tasks().find(t=>t.id===detail.id)?.external?.ready?"/workspace/community?item="+encodeURIComponent(detail.id):undefined,
        details:tasks().find(t=>t.id===detail.id).projectDetails,
        result:submissionsFor(detail.id,user.email)[0]?.status,
+       pulse:async (seconds,revision)=>api('external-project',{id:detail.id,operation:'playback',seconds,revision}),
        save:async input=>{
          await change('external-project',{...input,id:detail.id});
          render();

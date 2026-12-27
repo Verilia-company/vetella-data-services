@@ -1,3 +1,4 @@
+import {trainingView,checkpoint} from './training.mjs';
 import {createHash} from 'node:crypto';
 import {canStart,profile,startedTasks,submitWork,entries,taskUpdates} from '../public/assets/workspace-data.js';
 import {readLocal,writeLocal} from '../public/assets/contributor-state.js';
@@ -7,7 +8,7 @@ import {journey} from '../public/assets/project-journey.js';
 import {capacity} from '../public/assets/task-plan.js';
 import {countries,meaningful,primaryMissing} from '../public/assets/profile-options.js';
 
-export const trueFaceDetails='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nRead and sign both project documents to unlock the video, app links and vendor code. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
+export const trueFaceDetails='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nSign both documents, review the guidelines and watch the introduction. Complete the knowledge check to unlock the app links and vendor code. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
 export function publicBrief(task){
  if(!task)return null;
  return {title:task.title,description:task.description,details:task.projectDetails||trueFaceDetails,
@@ -46,7 +47,7 @@ export function projectView(t,person,records,kit,entry){
  return {...config,country:person?.country,documents,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
     reminders:current?.reminders!==false,videoConfirmed:!!current?.videoConfirmedAt,
     journey:current&&!current.withdrawn&&eligible?journey(t,current,entry):undefined,
-    signatures,status:current?.status,kit:ready&&!submissionWindow(t)?kit:undefined};
+    signatures,status:current?.status,kit:ready&&!submissionWindow(t)?(t.id==='true-face-2026'?trainingView(current,kit,entry):kit):undefined};
 }
 
 export function externalAction(user,t,input){
@@ -88,6 +89,11 @@ export function externalAction(user,t,input){
  if(!signed(t,row)||!startedTasks(user.email).includes(t.id))throw Error('Sign both documents first.');
  const previous=entries().find(x=>x.task===t.id&&x.email===user.email);
  if(previous&&previous.status!=='Revision requested')throw Error('This submission is already under review or closed.');
+ if(t.id==='true-face-2026'){
+   const result=checkpoint(row,input,now);
+   row.lastActivityAt=now;
+   if(input.operation!=='submit')return result;
+ }
  if(input.operation==='video-confirmed'){
     row.videoConfirmedAt??=now;
     return;

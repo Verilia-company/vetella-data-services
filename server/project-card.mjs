@@ -8,7 +8,7 @@ export function card(t,today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/K
  const face=t.id==='true-face-2026';
  const closed=t.submissionsClose&&today>t.submissionsClose;
  const later=t.submissionsOpen&&today<t.submissionsOpen;
- const timing=closed?'Project closed':t.full?'All places filled':later?'Opens '+date(t.submissionsOpen):t.submissionsClose?'Closes '+date(t.submissionsClose):'View project details';
+ const timing=closed?'Project closed':t.full?'All places filled':later?'Opens '+date(t.submissionsOpen):face?'Click to Make $4 Now':t.submissionsClose?'Closes '+date(t.submissionsClose):'View project details';
  const amount=t.reward>0&&['USD','UGX'].includes(t.currency)?(t.currency==='USD'?'$':'UGX ')+Number(t.reward).toLocaleString('en-US',{maximumFractionDigits:2}):'';
  const reward=closed||t.full?'Submissions closed':amount?amount+(face?' per approved full set':' per approval'):t.id==='practice-labels'?'Practice task':'Explore project';
  const location=Array.isArray(t.countries)?t.countries.map(clean).join(' / '):'';
@@ -16,7 +16,7 @@ export function card(t,today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/K
  const category=subtitle.join(' · ')||clean(t.skill)||'AI data project';
  const audience=face?'18+ · Vendor code required':location;
  const info={id:t.id,title,name,category,audience,reward,timing,face};
- const version=createHash('sha256').update('v2'+JSON.stringify(info)).digest('hex').slice(0,14);
+ const version=createHash('sha256').update('v3'+JSON.stringify(info)).digest('hex').slice(0,14);
  return {...info,description:[reward,face?'18+ · Enter Vetella’s vendor code in Train Plex to qualify for payment':audience,timing].filter(Boolean).join(' · '),
    url:origin+'/workspace/tasks?item='+encodeURIComponent(t.id),
    image:origin+'/api/project-flyer?item='+encodeURIComponent(t.id)+'&v='+version};
