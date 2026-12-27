@@ -4,7 +4,7 @@ export function journey(task,r,entry){
  const steps=[
   ['Sign consent',r.signatures[0]],['Sign the work agreement',r.signatures[1]],
   ['Review the guidelines',r.guidelinesAt],
-  ['Get the vendor code',r.codeAccessAt],['Open the app listing or use an existing app',r.storeAt||r.existingAppAt],
+  ['Get Train Plex or use your installed app',r.storeAt||r.existingAppAt],['Get the vendor code',r.codeAccessAt],
   ['Request review',entry&&!revision],['Verify vendor and approval',approved],['Record payment',paid]
  ].map(([label,value])=>({label,done:!!value}));
  const current=r.withdrawn?'Withdrawn':paid?'Paid':entry?.status||(

@@ -8,7 +8,7 @@ import {journey} from '../public/assets/project-journey.js';
 import {capacity} from '../public/assets/task-plan.js';
 import {countries,meaningful,primaryMissing} from '../public/assets/profile-options.js';
 
-export const trueFaceDetails='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nSign both documents and review the guidelines to access the vendor code. Copy or reveal it to open the Train Plex links. The video and quiz are optional. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
+export const trueFaceDetails='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nSign both documents and review the guidelines to see the Train Plex download links and Vetella vendor code. Enter the code in Train Plex before submitting to qualify for payment. The video and quiz are optional. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
 export function publicBrief(task){
  if(!task)return null;
  return {title:task.title,description:task.description,details:task.projectDetails||trueFaceDetails,

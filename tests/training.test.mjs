@@ -39,8 +39,7 @@ test('missing video never blocks the partner handoff or review and never earns v
  assert.equal(view.player,undefined);
  assert.equal(view.code,'test-code');
  assert.equal(view.android,'store');
- assert.equal(journey({},r).next,'Get the vendor code');
- assert.throws(()=>act('app-access',{store:'ios'}));
+ assert.equal(journey({},r).next,'Get Train Plex or use your installed app');
  act('code-access',{method:'reveal'});
  assert.throws(()=>act('submit'));
  act('app-access',{store:'existing'});

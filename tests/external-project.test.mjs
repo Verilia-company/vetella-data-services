@@ -107,7 +107,8 @@ test('short onboarding retains consent, country checks and signatures without in
  assert.equal(kit().passed,false);
  assert.equal(kit().player,undefined);
  assert.throws(()=>act('playback',{seconds:398}));
- assert.throws(()=>act('app-access',{store:'ios'}));
+ act('app-access',{store:'ios'});
+ assert.throws(()=>act('submit',{partnerConsent:true,fullSet:true,vendorCodeEntered:true}),/vendor code/);
  const answers={credit:'vendor',photos:'partner',confirm:true};
  assert.throws(()=>act('video-confirmed',answers));
  act('playback',{seconds:0});
@@ -124,7 +125,8 @@ test('short onboarding retains consent, country checks and signatures without in
  act('video-confirmed',answers);
  assert.equal(kit().code,'sample');
  assert.equal(kit().android,'store');
- assert.throws(()=>act('app-access',{store:'ios'}));
+ act('app-access',{store:'ios'});
+ assert.throws(()=>act('submit',{partnerConsent:true,fullSet:true,vendorCodeEntered:true}),/vendor code/);
  act('code-access',{method:'copy'});
  act('app-access',{store:'ios'});
  const submit=vendorCodeEntered=>run('external-project',{operation:'submit',revision:rev,id,partnerConsent:true,fullSet:true,vendorCodeEntered});

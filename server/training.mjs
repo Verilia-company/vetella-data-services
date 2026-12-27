@@ -16,7 +16,7 @@ export function trainingView(row,kit,entry){
  const exp=(Math.floor(Date.now()/3600000)+3)*3600000;
  const player=row.guidelinesAt&&process.env.WORKSPACE_SERVICE_KEY&&kit.video===source?
     '/api/project-video?exp='+exp+'&mac='+signature(exp):undefined;
- return {guidelines:(kit.guidelines||[]).map(line=>line.replaceAll(kit.code||'BNS7612','the Vetella vendor code').replace(/https?:\/\/\S+/gi,'[link unlocks after training]')),reviewed:!!row.guidelinesAt,seconds:row.watchedSeconds||0,minimum,player,
+ return {guidelines:(kit.guidelines||[]).map(line=>line.replaceAll(kit.code||'BNS7612','the Vetella vendor code').replace(/https?:\/\/\S+/gi,'[see links after reviewing the guidelines]')),reviewed:!!row.guidelinesAt,seconds:row.watchedSeconds||0,minimum,player,
     passed:done,codeAccess:!!row.codeAccessAt,appAccess:!!(row.storeAt||row.existingAppAt),store:row.store,
     ...(row.guidelinesAt?{alternate:kit.video===source?'https://drive.google.com/file/d/'+source+'/view':undefined,code:kit.code,steps:kit.steps,android:kit.android,ios:kit.ios}:{})};
 }
@@ -54,12 +54,12 @@ export function checkpoint(row,i,now){
    if(i.method==='copy')row.codeCopiedAt??=now;
    return;
  }
- if(!row.codeAccessAt)throw Error('Get your vendor code first.');
  if(op==='app-access'){
    if(!['android','ios','existing'].includes(i.store))throw Error('Choose your app.');
    if(i.store==='existing')row.existingAppAt??=now;
    else {row.storeAt=now;row.store=i.store}
    return;
  }
+ if(!row.codeAccessAt)throw Error('Get your vendor code first.');
  if(op!=='submit'||!(row.storeAt||row.existingAppAt))throw Error('Complete the checklist before requesting review.');
 }

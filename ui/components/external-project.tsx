@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {StepsArt,TrainingPlayer} from "./training-player";
-import {BookOpenCheck,Smartphone,KeyRound,FileCheck2,ChevronRight,Circle,CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
+import {Camera,ClipboardCheck,BookOpenCheck,Smartphone,KeyRound,FileCheck2,ChevronRight,Circle,CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
 export type Journey={steps:{label:string;done:boolean;reported?:boolean}[];current:string;next:string;progress:boolean};
 export type External={
@@ -93,33 +93,47 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
        <p>Use the Vetella vendor code to qualify for payment. Only upload photos in Train Plex after reviewing the TELUS privacy agreement.</p>
      </details>
      {!kit.reviewed&&<><label className="flex gap-2"><input className="size-5 shrink-0" type="checkbox" checked={read} onChange={e=>accept(e.target.checked)}/>I’ve read the guidelines and understand how to protect my photos.</label>
-     <button disabled={busy||!read} className={primary} onClick={()=>save("guidelines",{agreed:read})}>Continue to vendor code <ChevronRight size={18}/></button></>}
+     <button disabled={busy||!read} className={primary} onClick={()=>save("guidelines",{agreed:read})}>Show steps and vendor code <ChevronRight size={18}/></button></>}
     </section>
     {!kit.reviewed?<div className="grid gap-3 rounded-2xl bg-panel p-4 text-soft">
       <span><LockKeyhole size={15} className="mr-2 inline"/>Vendor code and Train Plex links</span>
       <span><LockKeyhole size={15} className="mr-2 inline"/>Request review</span>
     </div>:<>
-     <section className="grid gap-3 rounded-2xl border-2 border-[#97c533] bg-panel p-4">
-      <h3 className="flex items-center gap-2 text-lg font-bold"><KeyRound size={20}/>Your Vetella vendor code</h3>
-      <p>Need help? The optional video is below. You can continue without it.</p>
-      <p>Enter this code when you open the task in Train Plex. Without it we cannot verify your work or pay you.</p>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#102452] p-3 text-white">
-       <strong className="select-all text-xl tracking-wider">{kit.codeAccess||copied?kit.code:"•••••••"}</strong>
-       <button disabled={busy} className={primary} onClick={async()=>{
-         try{await navigator.clipboard.writeText(kit.code);copy(true);await save("code-access",{method:"copy"})}
-         catch{await save("code-access",{method:"reveal"});copy(false)}
-       }}><Copy size={16}/>{copied?"Copied":"Copy code"}</button>
-      </div>
-      {!kit.codeAccess?<button disabled={busy} className="underline" onClick={()=>save("code-access",{method:"reveal"})}>Show code to enter manually</button>:<p>Check that the code matches before you submit. If you missed it, contact support before trying again.</p>}
+     <section id="train-plex-download" className="grid scroll-mt-4 gap-3 rounded-2xl bg-panel p-4">
+       <h3 className="flex items-center gap-2 text-base font-bold"><Smartphone size={20}/>1. Download Train Plex</h3>
+       <p>Choose your phone below. Install Train Plex, sign in or create your account, then return here for the vendor code.</p>
+       <div className="grid gap-2 sm:grid-cols-2">{[[kit.android,"Android · Google Play","android"],[kit.ios,"iPhone · App Store","ios"]].map(([href,label,store])=><a key={store} href={href} target="_blank" rel="noreferrer" onClick={()=>void save("app-access",{store})} className={secondary}>{label}<ArrowUpRight size={16}/></a>)}</div>
+       {!kit.appAccess?<button disabled={busy} className="min-h-11 underline" onClick={()=>save("app-access",{store:"existing"})}>I already have Train Plex</button>:<span className="flex items-center gap-2 text-soft"><CheckCircle2 size={16}/>App step recorded</span>}
      </section>
-     {kit.codeAccess&&<section className="grid gap-3 rounded-2xl bg-panel p-4">
-       <h3 className="flex items-center gap-2 font-bold"><Smartphone size={20}/>Open Train Plex</h3>
-       <div className="grid grid-cols-2 gap-2">{[[kit.android,"Google Play","android"],[kit.ios,"App Store","ios"]].map(([href,label,store])=><a key={store} href={href} target="_blank" rel="noreferrer" onClick={()=>void save("app-access",{store})} className={secondary}>{label}<ArrowUpRight size={16}/></a>)}</div>
-       {!kit.appAccess&&<button disabled={busy} className="underline" onClick={()=>save("app-access",{store:"existing"})}>I already have the app</button>}
-       <ol className="ml-5 list-decimal space-y-3">{kit.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
-       <button disabled={!kit.appAccess||busy} className={primary} onClick={()=>select("Progress")}>Go to review <ChevronRight size={18}/></button>
-     </section>}
-     <details className="min-w-0 rounded-2xl bg-panel p-4">
+     <section id="train-plex-code" className="grid scroll-mt-4 gap-3 rounded-2xl border-2 border-[#97c533] bg-panel p-4">
+       <h3 className="flex items-center gap-2 text-base font-bold"><KeyRound size={20}/>2. Enter Vetella’s vendor code</h3>
+       <p>Open the True Face task in Train Plex. Paste this code into the vendor code field and check that it matches before submitting.</p>
+       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#102452] p-3 text-white">
+        <strong className="select-all text-2xl tracking-wider" style={{color:"white"}}>{kit.code}</strong>
+        <button disabled={busy} className={primary} onClick={async()=>{
+          try{await navigator.clipboard.writeText(kit.code);copy(true);await save("code-access",{method:"copy"})}
+          catch{copy(false);warn("Copy is unavailable. Enter the code manually in Train Plex, then choose the manual entry option.")}
+        }}><Copy size={16}/>{copied?"Copied":"Copy code"}</button>
+       </div>
+       {!kit.codeAccess&&<button disabled={busy} className="min-h-11 underline" onClick={()=>save("code-access",{method:"reveal"})}>I’ll enter the code manually</button>}
+       <p><b>Required for payment.</b> Copying the code alone is not enough. Vetella can only pay for an approved set linked to this code.</p>
+       <a href="/workspace/support" className="underline">Submitted without the code? Contact support</a>
+     </section>
+     <section className="grid gap-3 rounded-2xl bg-panel p-4">
+       <h3 className="flex items-center gap-2 text-base font-bold"><Camera size={20}/>3. Complete your photo set</h3>
+       <p>Review the TELUS privacy agreement in Train Plex. If you agree, complete verification and follow the app’s instructions for selfies, head poses and older photos. Upload your own photos only in Train Plex.</p>
+       <details><summary className="cursor-pointer py-2 font-semibold">Detailed instructions</summary>
+        <ol className="ml-5 list-decimal space-y-3">{kit.steps.map((s,i)=><li key={i}>{s}</li>)}</ol>
+       </details>
+       <button className={secondary} onClick={()=>{const video=document.getElementById("true-face-intro") as HTMLDetailsElement|null;if(video){video.open=true;video.scrollIntoView({block:"start"})}}}>Watch the optional guide <ChevronRight size={16}/></button>
+     </section>
+     <section className="grid gap-3 rounded-2xl bg-panel p-4">
+       <h3 className="flex items-center gap-2 text-base font-bold"><ClipboardCheck size={20}/>4. Submit and request review</h3>
+       <p>After Train Plex confirms submission, return to Vetella and request review. We’ll check the full set and vendor attribution before crediting $4.</p>
+       {!kit.appAccess?<a className={secondary} href="#train-plex-download">Complete step 1 · Get the app</a>:!kit.codeAccess?<a className={secondary} href="#train-plex-code">Complete step 2 · Get the code</a>:<button disabled={busy} className={primary} onClick={()=>{select("Progress");requestAnimationFrame(()=>nav.current?.scrollIntoView({block:"start"}))}}>Go to payment review <ChevronRight size={18}/></button>}
+       <a className="text-center underline" href="/workspace/earnings">Track approved earnings</a>
+     </section>
+     <details id="true-face-intro" className="min-w-0 scroll-mt-4 rounded-2xl bg-panel p-4">
       <summary className="cursor-pointer font-semibold">{kit.passed?"✓ Replay introduction":"Watch the introduction · Optional"}</summary>
       <p className="my-3">You can use the vendor code and continue without watching the video or taking the quiz.</p>
       {kit.alternate&&<a className="mb-3 inline-flex items-center gap-1 underline" target="_blank" rel="noreferrer" href={kit.alternate}>Watch on Google Drive <ArrowUpRight size={16}/></a>}
@@ -132,9 +146,10 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
    {tab==="Progress"&&journey&&<section className="grid gap-4 rounded-2xl bg-panel p-4">
     <h3 className="flex items-center gap-2 font-bold"><FileCheck2 size={20}/>Project checklist</h3>
     <ol>{journey.steps.map((step,i)=>{
-      const Icon=step.done?CheckCircle2:i===completed?Circle:LockKeyhole;
+      const active=i===journey.steps.findIndex(s=>!s.done);
+      const Icon=step.done?CheckCircle2:active?Circle:LockKeyhole;
       const dest=i<2?"Documents":i<5&&(!p.result||p.result==="Revision requested")?"Resources":"";
-      const content=<><Icon size={19} className={step.done?"shrink-0 text-emerald-600":"shrink-0 text-soft"}/><span className="flex-1 text-left">{step.label}</span><span className="text-xs text-soft">{step.done?"Recorded":i===completed?"Next":"Pending"}</span></>;
+      const content=<><Icon size={19} className={step.done?"shrink-0 text-emerald-600":"shrink-0 text-soft"}/><span className="flex-1 text-left">{step.label}</span><span className="text-xs text-soft">{step.done?"Recorded":active?"Next":"Pending"}</span></>;
       return <li className="border-b border-current/10" key={step.label}>{dest&&i<=completed?<button className="flex min-h-12 w-full items-center gap-3" onClick={()=>select(dest)}>{content}<ChevronRight size={16}/></button>:<div className="flex min-h-12 items-center gap-3">{content}</div>}</li>
     })}</ol>
     {feedback&&<p>{feedback}</p>}

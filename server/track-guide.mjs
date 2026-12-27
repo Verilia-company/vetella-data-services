@@ -18,7 +18,7 @@ const general=[
 ];
 const face=[
   [/vendor|code/i,'Open True Face → Resources and tap Copy code. Enter that code in Train Plex before submitting. If it fails, check for extra spaces or ask an admin privately.'],
-  [/download|install|app store|play store/i,'Review the guidelines in True Face → Resources and copy the vendor code to see the app links. The video is optional. Choose Google Play for Android or App Store for iPhone. Return to Resources for the vendor code.'],
+  [/download|install|app store|play store/i,'Review the guidelines in True Face → Resources. The first step has both download links and the second shows the vendor code. The video is optional. Choose Google Play for Android or App Store for iPhone. Enter the vendor code in Train Plex before submitting.'],
   [/selfie|pose|photo|picture|image|historical|how many/i,'Follow the exact counts and quality requirements displayed in Train Plex. Use only your own photos and upload them in Train Plex. Never send photos here. If you cannot meet a requirement, use Get project support.'],
   [/consent|privacy|sign|document|withdraw/i,'Participation is voluntary. Review both documents under Documents and read the TELUS privacy terms in Train Plex before uploading. Use Stop participating in Documents to leave. For data already submitted, contact the partner separately.'],
   [/progress|review|submit|approval|approved|finish|done/i,'Finish the full set in Train Plex. Once submission is confirmed, open True Face → Progress, confirm the two statements and tap Request review. Vetella checks partner approval before crediting your earnings.'],
