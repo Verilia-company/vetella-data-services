@@ -1,5 +1,5 @@
 "use client";
-import {ExternalProject,type External} from "../../components/external-project";
+import {ProjectEditor,type EditableProject,ExternalProject,type External} from "../../components/external-project";
 import {GuideChat,type Guide} from "../../components/guide-chat";
 import {PriceReport,type LoadPrices} from "../../components/price-report";
 import {Pipeline,type PipelineModel} from "../../components/pipeline";
@@ -392,7 +392,8 @@ type Data = {
   tabs: Record<string, string>;
   promotion?: (node: HTMLDivElement | null) => void | (()=>void);
   content: string;
-  builder?: object;
+  builder?: {close:()=>void;save:(input:object)=>Promise<void>};
+  projectEditor?: EditableProject;
   email: string;
   message: string;
   record?: string;
@@ -618,6 +619,7 @@ function Dashboard({ data }: { data: Data }) {
       })}
     </nav>
   );
+  if (data.builder && data.projectEditor) return <ProjectEditor key={data.projectEditor.id} project={data.projectEditor} actions={data.builder}/>;
   if (data.builder) return <TaskBuilder model={data.builder} />;
   if (section === "community" && data.chatApi)
     return (

@@ -29,3 +29,27 @@ test('signed registration gates resources, verifies identity, preserves evidence
  const entry=state.data['vetella-task-submissions'][0];assert.equal(entry.reward,4);assert.equal(entry.status,'Submitted');
  act('withdraw');assert.equal(view().kit,undefined);
 });
+
+test('only admins can update project copy and gated guidance without changing terms',()=>{
+ const id='project',email='review@example.org';
+ process.env.TRAINPLEX_RESOURCES=JSON.stringify({code:'private',video:'originalvideo',steps:['Start'],guidelines:['Check']});
+ const t={id,updated:'old',status:'published',reward:4,currency:'USD',external:{provider:'Train Plex',version:'1',documents:[],countries:['Uganda']}};
+ const state=stateFor({rows:[['task',id,'',t]],identity:{email,admin:true},editions:{}});
+ const edit={id,mode:'project-details',expected:'old',title:'Updated',description:'Summary',projectDetails:'Public brief',video:'https://drive.google.com/file/d/1234567890abc/view?usp=sharing',steps:'First\nSecond',guidelines:'Restricted guidance',reward:9,status:'draft',external:{}};
+ const save=input=>withState(state,()=>perform(state,'task',input));
+ const view=()=>snapshot(state).data['vetella-test-tasks'][0];
+ assert.equal(view().projectGuidance.video,'originalvideo');
+ assert.throws(()=>save({...edit,video:'https://example.org'}));
+ assert.equal(save(edit),id);
+ const result=view();
+ assert.equal(result.status,'published');assert.equal(result.reward,4);
+ assert.equal(revision(result),revision(t));
+ assert.deepEqual(result.projectGuidance.steps,['First','Second']);
+ assert.equal(result.projectGuidance.video,'1234567890abc');
+ assert.throws(()=>save(edit),/changed/);
+ state.user.role='contributor';
+ assert.throws(()=>save({...edit,expected:result.updated}));
+ assert.equal(view().projectDetails,'Public brief');
+ assert.equal(view().projectGuidance,undefined);
+ assert.ok(!JSON.stringify(view()).includes('Restricted guidance'));
+});

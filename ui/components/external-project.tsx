@@ -3,7 +3,7 @@ import {useState} from "react";
 import {CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
 export type External={
- provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
+ details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
  documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
  result?:string;status?:string;kit?:{video:string;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
  save:(input:object)=>Promise<void>
@@ -12,7 +12,7 @@ const primary="inline-flex items-center justify-center gap-2 rounded-xl bg-[#cdf
 const secondary="inline-flex items-center justify-center gap-2 rounded-xl border px-3 min-h-11 font-semibold disabled:opacity-50";
 export function ExternalProject({project:p,title,description,feedback}:{project:External;title:string;description:string;feedback?:string}){
  const kit=p.kit;
- const [tab,select]=useState(p.ready?"Resources":"Register"),[adult,confirmAdult]=useState(false);
+ const [tab,select]=useState(p.ready?"Resources":"Details"),[adult,confirmAdult]=useState(false);
  const [busy,lock]=useState(false),[error,warn]=useState(""),[copied,copy]=useState(false);
  const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
  const [stage,choose]=useState(p.status&&p.stages.includes(p.status)?p.status:p.stages[0]);
@@ -30,9 +30,14 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
     <p>{description}</p><p className="project-reward mt-4 font-bold">$4 USD per approved full set</p>
     <p>One set per person · Until 28 February 2027, subject to availability</p>
    </header>
-   <nav className="grid grid-cols-3 gap-1" aria-label="Project sections">{[p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
-     <button type="button" key={item} disabled={!!i&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{!!i&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
+   <nav className="grid grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Project sections">{["Details",p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
+     <button type="button" key={item} disabled={i>1&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{i>1&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
    {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
+   {tab==="Details"&&<article className="grid gap-4 rounded-2xl bg-panel p-5">
+     <h3 className="font-bold">Project details</h3>
+     <p className="whitespace-pre-line">{p.details}</p>
+     <button type="button" className={primary} onClick={()=>select(p.ready?"Resources":"Register")}>{p.ready?"Open resources":"Review documents and register"}</button>
+   </article>}
    {(tab==="Register"||tab==="Documents")&&<div className="grid gap-3">
     <div className="rounded-2xl bg-panel p-4"><b>{p.signatures.length} of 2 documents signed</b>
     <p>Read both documents before you decide. Signing is optional and applies only to this project. You can leave this page at any time.</p>
@@ -89,4 +94,44 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
    {error&&<p role="alert" className="rounded-xl bg-red-500/10 p-3">{error}</p>}
    <a href="/workspace/support" className="underline">Get project support</a>
  </section>
+}
+
+export type EditableProject={
+ id:string;updated:string;title:string;description:string;projectDetails:string;status:string;
+ projectGuidance?:{steps:string[];guidelines:string[];video:string};
+};
+export function ProjectEditor({project:t,actions}:{project:EditableProject;actions:{close:()=>void;save:(input:object)=>Promise<void>}}){
+ const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const kit=t.projectGuidance;
+ const field="mt-1 block w-full rounded-xl border bg-panel p-3 font-normal";
+ return <form className="mx-auto grid w-full min-w-0 max-w-3xl gap-5 p-4 text-sm" onSubmit={async e=>{
+   e.preventDefault();
+   if(busy)return;
+   const values=Object.fromEntries(new FormData(e.currentTarget));
+   setBusy(true);setError("");
+   try{await actions.save({...values,mode:"project-details",id:t.id,expected:t.updated})}
+   catch(e){setError(e instanceof Error?e.message:"Could not save. Please retry.")}
+   finally{setBusy(false)}
+ }}>
+   <header><h2 className="text-xl font-bold">Edit project details</h2>
+    <p>Payment, eligibility, deadline and signed documents stay unchanged. Keep the details consistent with those terms.</p>
+   </header>
+   <fieldset className="grid min-w-0 gap-4 rounded-2xl bg-panel p-4">
+    <h3 className="font-bold">Visible before registration</h3>
+    <label>Project title<input className={field} required maxLength={100} name="title" defaultValue={t.title}/></label>
+    <label>Short description<textarea className={field} required maxLength={300} rows={3} name="description" defaultValue={t.description}/></label>
+    <label>Project details<textarea className={field} required maxLength={4000} rows={9} name="projectDetails" defaultValue={t.projectDetails}/></label>
+   </fieldset>
+   {kit?<fieldset className="grid min-w-0 gap-4 rounded-2xl bg-panel p-4">
+    <h3 className="font-bold">Resources after signing</h3>
+    <label>Intro video · Google Drive link<input className={field} required maxLength={500} name="video" defaultValue={"https://drive.google.com/file/d/"+kit.video+"/view"}/></label>
+    <label>Steps · one per line<textarea className={field} required maxLength={8000} rows={8} name="steps" defaultValue={kit.steps.join("\n")}/></label>
+    <label>Guidelines · one per line<textarea className={field} required maxLength={8000} rows={8} name="guidelines" defaultValue={kit.guidelines.join("\n")}/></label>
+   </fieldset>:<p role="alert">Project resources are unavailable. Reload before editing.</p>}
+   {error&&<p role="alert">{error}</p>}
+   <div className="flex flex-wrap gap-3">
+    <button className={primary} disabled={!kit||busy}>{busy?"Saving…":t.status==="published"?"Save live changes":"Save draft"}</button>
+    <button type="button" className={secondary} disabled={busy} onClick={actions.close}>Cancel</button>
+   </div>
+ </form>
 }

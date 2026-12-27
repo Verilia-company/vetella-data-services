@@ -95,6 +95,18 @@ export function snapshot(state){
    if(doc)data.catalog[id]={...metaFor(doc),draftOnly:!edition.live};
  }
  for(const person of data['vetella-test-profiles'])delete person.referralOrigin;
+ for(const task of data['vetella-test-tasks']){
+   if(task.external?.provider!=='Train Plex')continue;
+   task.projectDetails??='You will need a smartphone, recent selfies, head poses and older photos of yourself. Follow the counts shown in Train Plex.\n\nRead and sign both project documents to unlock the video, app links and vendor code. Review the TELUS privacy agreement in Train Plex before uploading any photos. Submit only in Train Plex.\n\nReturn to Progress to request review. Vetella checks partner approval before crediting your earnings.';
+   const raw=process.env.TRAINPLEX_RESOURCES;
+   const kit=raw?{...JSON.parse(raw),...task.projectGuidance}:undefined;
+   delete task.projectGuidance;
+   if(admin && kit)task.projectGuidance={steps:kit.steps,guidelines:kit.guidelines,video:kit.video};
+   if(!admin){
+     const me=user?.role==='contributor'&&!user.paused?data['vetella-test-profiles'].find(p=>p.email===user.email):null;
+     task.external=projectView(task,me,data.projectRegistrations,kit);
+   }
+ }
  if(!admin){
    data.reservations=data.reservations.filter(r=>user?.role==='contributor' && r.email===user.email);
    data.sponsorships=data.sponsorships.filter(r=>user?.role==='contributor' && r.email===user.email);
@@ -111,12 +123,6 @@ export function snapshot(state){
    for(const task of data['vetella-test-tasks']){
      if(task.stage && task.stage!=='Confirmed'){
        for(const key of Object.keys(task))if(!['id','title','skill','description','stage','status','currency','reward','reserved','peopleCap','deliveryCap','updated','criteria','rules','requirements','earlyBonus','payPending','track','template'].includes(key))delete task[key];
-     }
-     if(task.external){
-       const me=user?.role==='contributor'&&!user.paused?data['vetella-test-profiles'].find(p=>p.email===user.email):null;
-       const raw=process.env.TRAINPLEX_RESOURCES;
-       const kit=raw&&task.external.provider==='Train Plex'?JSON.parse(raw):undefined;
-       task.external=projectView(task,me,data.projectRegistrations,kit);
      }
      delete task.billing;
      delete task.qaCost;

@@ -200,7 +200,7 @@ function adminTasks(user) {
       : "All contributors";
     const project = titles.get(task.projectId);
     const details =
-      (task.instructions
+      (task.external ? '<p class="work-text">'+esc(task.projectDetails??"")+"</p>" : task.instructions
         ? '<p class="work-text">' + esc(task.instructions) + "</p>"
         : "") +
       (task.url
@@ -212,8 +212,8 @@ function adminTasks(user) {
       details +
       taskAdministration(task) +
       groupButtons(
-        task.pilotOf ? "<p>Individual paid pilot · terms locked</p>" : action("edit:" + task.id, "Edit task") +
-          action("duplicate:" + task.id, "Duplicate") +
+        task.pilotOf ? "<p>Individual paid pilot · terms locked</p>" : action("edit:" + task.id, task.external?"Edit project details":"Edit task") +
+          (task.external?"":action("duplicate:" + task.id, "Duplicate")) +
           action(
             "toggle:" + task.id,
             task.upcoming ? "Open reservations" : state === "Draft" ? "Publish task" : "Unpublish task",
@@ -423,6 +423,7 @@ function render() {
     detail,
     external:detail&&tasks().find(t=>t.id===detail.id)?.external?{
        ...tasks().find(t=>t.id===detail.id).external,
+       details:tasks().find(t=>t.id===detail.id).projectDetails,
        result:submissionsFor(detail.id,user.email)[0]?.status,
        save:async input=>{await change('external-project',{...input,id:detail.id});render()}
     }:undefined,
@@ -468,13 +469,14 @@ function render() {
     support: tab==="support" ? form=>{bindSupport(form,api,user.email)} : undefined,
     chatApi: tab === "community" ? api : undefined,
     version: ++version,
+    projectEditor:admin && tab==="tasks" ? tasks().find(t=>t.id===editingTask&&t.external) : undefined,
     builder:
       admin && tab === "tasks" && editingTask !== null
         ? {
-            ...taskForm(
+            ...(!tasks().some(t=>t.id===editingTask&&t.external) && taskForm(
               tasks().find((t) => t.id === editingTask),
               tasks().find((t) => "copy/" + t.id === editingTask),
-            ),
+            )),
             email: user.email,
             close: () => {
               editingTask = null;

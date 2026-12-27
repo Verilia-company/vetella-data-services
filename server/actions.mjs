@@ -70,9 +70,25 @@ function taskAmount(value,currency,label) {
 import {externalAction} from './external-project.mjs';
 function saveTask(input) {
  const current=tasks(),original=current.find(t=>t.id===input.id);
- if(original?.external)throw Error('This project uses versioned documents. Pause it before issuing revised terms.');
+
  if(input.id && !original)throw Error('This task is no longer available.');
  if(original && input.expected!==original.updated)throw Error('This task changed. Refresh before editing.');
+ if(original?.external){
+   if(original.external.provider!=='Train Plex'||input.mode!=='project-details')throw Error('Use Edit project details.');
+   const lines=value=>{
+     const items=required(value,1,8000).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+     if(items.length>60)throw Error('Use up to 60 lines per section.');
+     return items;
+   };
+   const video=required(input.video,1,500).replace(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)(?:\/(?:view|preview))?\/?(?:\?.*)?$/,'$1');
+   if(!/^[\w-]{10,160}$/.test(video))throw Error('Enter a Google Drive video link or file ID.');
+   const edited={...original,title:required(input.title,1,100),description:required(input.description,1,300),
+     projectDetails:required(input.projectDetails,1,4000),
+     projectGuidance:{video,steps:lines(input.steps),guidelines:lines(input.guidelines)},
+     updated:new Date().toISOString()};
+   writeLocal(tasksKey,current.map(t=>t===original?edited:t));
+   return edited.id;
+ }
  const title=required(input.title,1,100),description=required(input.description,1,300),instructions=required(input.instructions,1,4000);
  const currency=input.currency??(original?taskCurrency(original):defaultTaskCurrency);
  if(typeof currency!=='string'||!Object.hasOwn(taskCurrencies,currency))throw Error('Choose USD or UGX.');
