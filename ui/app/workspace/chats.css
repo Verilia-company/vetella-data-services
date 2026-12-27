@@ -456,3 +456,14 @@ body:has(.chats) {
 .chats .track-welcome button,.chats .guide-toggle{display:inline-flex;align-items:center;gap:4px;padding:7px 9px;margin:3px;border-radius:14px;background:var(--paper);color:inherit;border:1px solid var(--line);font-size:13px;cursor:pointer;text-transform:capitalize}
 .chats .track-welcome button:disabled{opacity:.55}
 .chats .chat-pins{max-height:25dvh;overflow:auto;flex-shrink:0}
+
+.chats a.campaign-pin {
+  display:flex; align-items:center; gap:10px; flex:none; margin:6px 10px;
+  padding:10px 12px; border-radius:14px; color:#fff;
+  background:linear-gradient(120deg,#204bb6,#112754);text-decoration:none;
+}
+.chats .campaign-pin span {flex:1;min-width:0}
+.chats .campaign-pin strong,.chats .campaign-pin small {display:block;color:white;font-size:13px;line-height:1.45}
+.chats .campaign-pin strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chats .campaign-pin small {font-size:12px}
+.chats .campaign-pin b,.chats .campaign-pin svg {color:#cdf36b;flex:none;font-size:13px}

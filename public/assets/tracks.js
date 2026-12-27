@@ -161,6 +161,22 @@ export function taskTrack(task = {}) {
   return bySkill?.id ?? null;
 }
 
+// The cross-track campaign is a public brief, never a link to its member chat.
+export function campaignPin(all,today=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Kampala'}).format(new Date())){
+  const task=all.find(t=>t.id==='true-face-2026');
+  if(!task || task.status!=='published'||task.assignee||task.pilotOf||(task.stage&&task.stage!=='Confirmed')||
+    (task.submissionsOpen&&task.submissionsOpen>today)||(task.submissionsClose&&task.submissionsClose<today)||
+    (task.peopleCap&&task.joined>=task.peopleCap)||(task.deliveryCap&&task.received>=task.deliveryCap))return [];
+  return [{id:task.id,title:task.title,summary:'Uganda · 18+ · $4 per approved full set',
+    href:'/workspace/tasks?item='+encodeURIComponent(task.id),upcoming:false,featured:true}];
+}
+
+export function chatPins(all,today){
+  const featured=campaignPin(all,today);
+  return {'@community':featured,...Object.fromEntries(tracks.map(t=>['@track:'+t.id,
+    [...featured,...pinnedTasks(all,t.id,today).filter(p=>p.id!=='true-face-2026')]]))};
+}
+
 // Open work pinned to a Track forum. Public summary only.
 export function pinnedTasks(all, id, today = new Intl.DateTimeFormat('en-CA', {timeZone:'Africa/Kampala'}).format(new Date())) {
   return all.filter(t => t.status === 'published' && !t.assignee && !t.pilotOf && t.stage !== 'Closed' &&

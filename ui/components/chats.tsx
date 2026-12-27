@@ -31,7 +31,7 @@ import {
   Languages,
 } from "lucide-react";
 
-export type Pinned = { id: string; title: string; summary: string; upcoming: boolean; href: string };
+export type Pinned = { featured?:boolean; id: string; title: string; summary: string; upcoming: boolean; href: string };
 export type Room = {
   tasks: { id: string; title: string }[];
   project: boolean;
@@ -366,6 +366,8 @@ function Conversation({
     forum = task.startsWith("@track:"),
     // Community and Track forums are shared rooms: no private threads, no task link.
     community = task === "@community" || forum;
+  const featured=community?pins?.find(p=>p.featured):undefined;
+  const trackPins=pins?.filter(p=>!p.featured);
   const [loaded, setLoaded] = useState(false);
   const [groq,setGroq]=useState(false);
   const [welcome,setWelcome]=useState(false);
@@ -552,6 +554,10 @@ function Conversation({
           </a>
         )}
       </header>
+      {featured&&<a className="campaign-pin" href={featured.href}>
+        <Pin aria-hidden size={17}/><span><strong>Pinned · {featured.title}</strong><small>{featured.summary}</small></span>
+        <b>View →</b>
+      </a>}
       {forum && loaded && welcome && <aside className="track-welcome">
         <strong>Welcome to {title(room)}!</strong>
         <p>I’m Vetella’s automated guide. Try this week’s question with the group.</p>
@@ -563,10 +569,10 @@ function Conversation({
         {groq && <button type="button" disabled={!!draft.trim()||!!file||posting} onClick={()=>{setDraft("@groq ");toggleGuide();input.current?.focus()}}>Ask AI</button>}
         <button type="button" onClick={toggleGuide}>Close</button>
       </aside>}
-      {forum && (
-        <details className="chat-pins" open={!welcome && !!pins?.length}>
-          <summary><Pin size={15} /> {pins?.length ? pins.length + " open " + (pins.length === 1 ? "task" : "tasks") + " in this track" : "No open tasks in this track yet"}</summary>
-          {pins?.map((p) => (
+      {forum && (!featured || !!trackPins?.length) && (
+        <details className="chat-pins" open={!featured && !welcome && !!trackPins?.length}>
+          <summary><Pin size={15} /> {trackPins?.length ? trackPins.length + " open " + (trackPins.length === 1 ? "task" : "tasks") + " in this track" : "No open tasks in this track yet"}</summary>
+          {trackPins?.map((p) => (
             <a key={p.id} href={p.href}>
               <strong>{p.title}</strong>
               <small>{p.upcoming ? "Upcoming · reserve early" : "Open now"} · {p.summary}</small>

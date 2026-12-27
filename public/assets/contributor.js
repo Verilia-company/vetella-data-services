@@ -8,7 +8,7 @@ import {observePrices} from './price-exposure.js';
 import {wallet,coursePoints,paidPoints,pointValue} from './learning-points.js';
 import {canRefer,rememberInvite,pendingInvite} from "./task-invite.js";
 import { workspaceRooms } from "./chat-rooms.js";
-import { tracks, membership, pinnedTasks } from "./tracks.js";
+import { tracks, membership, chatPins } from "./tracks.js";
 import { trackView, needsTracks, consumeJoin } from "./tracks-view.js";
 import {
   certificateView,
@@ -481,7 +481,7 @@ function render() {
         : undefined,
     pinned:
       tab === "community"
-        ? Object.fromEntries(tracks.map((t) => ["@track:" + t.id, pinnedTasks(tasks(), t.id)]))
+        ? chatPins(tasks())
         : undefined,
     learningWallet: (learner && ["overview","referrals","learning"].includes(tab)) || (admin && tab==="referrals") ? learningWallet(user):undefined,
     pipeline: tab==="opportunities" ? opportunityView(user,change,render) : undefined,
