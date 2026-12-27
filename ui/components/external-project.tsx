@@ -4,7 +4,7 @@ import {CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
 export type Journey={steps:{label:string;done:boolean;reported?:boolean}[];current:string;next:string;progress:boolean};
 export type External={
- journey?:Journey;reminders?:boolean;videoConfirmed?:boolean;
+ chat?:string;journey?:Journey;reminders?:boolean;videoConfirmed?:boolean;
  startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
  documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
  result?:string;status?:string;kit?:{video:string;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
@@ -47,6 +47,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
    <nav ref={nav} className="grid scroll-mt-4 grid-cols-2 gap-1 sm:grid-cols-4" aria-label="Project sections">{["Details",p.ready?"Documents":"Register","Resources","Progress"].map((item,i)=>
      <button type="button" key={item} disabled={i>1&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{i>1&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
    {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
+   {p.ready&&p.chat&&!p.withdrawn&&<a className={secondary+" bg-panel"} href={p.chat}>Open task chat <ArrowUpRight size={16}/></a>}
    {journey&&<article className="grid gap-2 rounded-2xl bg-panel p-4">
      <b aria-live="polite">{journey.current} · {completed} of {journey.steps.length} steps recorded</b>
      <progress className="w-full accent-blue-600" value={completed} max={journey.steps.length}/>

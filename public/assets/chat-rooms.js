@@ -19,14 +19,13 @@ export function workspaceRooms(user, tasks, started, enabled, trackRooms = []) {
       user.role !== "admin" &&
       (task.status !== "published" ||
         (task.assignee && task.assignee !== user.email) ||
-        !joined.has(task.id))
+        !joined.has(task.id) ||
+        (task.external && (!task.external.ready || task.external.withdrawn)))
     )
       continue;
-    const key = task.projectId
-      ? "project:" + task.projectId
-      : "task:" + task.id;
+    const key = "task:" + task.id;
     if (!rooms.has(key))
-      rooms.set(key, { tasks: [], project: !!task.projectId });
+      rooms.set(key, { tasks: [], project: false });
     rooms.get(key).tasks.push({ id: task.id, title: task.title || "Task" });
   }
   return [...rooms.values()];

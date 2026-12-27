@@ -239,7 +239,8 @@ export default async function handler(req,res){
      reply_to:post?parent??null:null,private_thread:post && visibility==='private'
    });
    if(post && validMessageId(result.posted))queuePush(waitUntil,database,token,['discussion:'+result.posted]);
-   if(post && validMessageId(result.posted) && guideRequest(body.input))
+   if(post && validMessageId(result.posted) && guideRequest(body.input) &&
+      result.messages?.some(m=>m.id===result.posted && m.mine && !m.private && !m.admin && !m.file))
      waitUntil(respond(body.input,result.posted,(name,args)=>database(name,token,args))
        .catch(()=>console.warn('Track guide reply unavailable')));
    if(community && !download)result.groq=groqEnabled();

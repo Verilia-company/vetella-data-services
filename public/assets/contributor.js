@@ -245,7 +245,7 @@ function adminTasks(user,record) {
     const discussion = readLocal("taskDiscussionsEnabled", false)
       ? link(
           "/workspace/community?item=" + encodeURIComponent(task.id),
-          task.projectId ? "Project chat" : "Task chat",
+          "Task chat",
         )
       : "";
     const share =
@@ -446,6 +446,7 @@ function render() {
     external:detail&&tasks().find(t=>t.id===detail.id)?.external?{
        ...tasks().find(t=>t.id===detail.id).external,
        startProject,
+       chat:readLocal("taskDiscussionsEnabled",false)&&startedTasks(user.email).includes(detail.id)&&tasks().find(t=>t.id===detail.id)?.external?.ready?"/workspace/community?item="+encodeURIComponent(detail.id):undefined,
        details:tasks().find(t=>t.id===detail.id).projectDetails,
        result:submissionsFor(detail.id,user.email)[0]?.status,
        save:async input=>{

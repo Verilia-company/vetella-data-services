@@ -535,12 +535,10 @@ function Conversation({
           <h2 title={title(room)}>{title(room)}</h2>
           <p>
             {forum
-              ? "Track members and admins · Start a conversation below"
+              ? "Track members · Guide answers questions"
               : community
-              ? groq?"Ask @groq for coaching · Shared chat":"Contributors and admins"
-              : room.project
-                ? "Shared project chat"
-                : "Task participants and admins"}
+              ? "Shared chat · Guide answers questions"
+              : "Task members and admins · Guide answers shared questions"}
           </p>
         </div>
         {forum && loaded && <button type="button" className="guide-toggle" aria-expanded={welcome} onClick={toggleGuide}><Sparkles size={15}/> Guide</button>}
@@ -558,7 +556,7 @@ function Conversation({
         <strong>Welcome to {title(room)}!</strong>
         <p>I’m Vetella’s automated guide. Try this week’s question with the group.</p>
         <p>{starters[task]?.[Math.floor((Date.now()+3*3600000-4*86400000)/604800000)%3]}</p>
-        <p>Ask in this shared chat. {groq && "Start with @groq for AI coaching."} Allow 15 seconds between requests.</p>
+        <p>Ask a question here without tagging me. {groq && "Use @groq for optional personal coaching."} Allow 15 seconds between questions.</p>
         {["equipment","courses","sample"].map(topic=><button key={topic} type="button" disabled={!!draft.trim()||!!file||posting} onClick={()=>{
           setDraft("@guide "+topic);toggleGuide();input.current?.focus();
         }}>{topic}</button>)}
@@ -693,7 +691,7 @@ function Conversation({
             ) : (
               <>
                 <Users size={14} />
-                Everyone ▾
+                Task members ▾
               </>
             )}
           </button>
@@ -710,12 +708,12 @@ function Conversation({
             e.target.value="";
             if(selected)void choose(selected);
           }}/>
-          <button type="button" className="attach" aria-label="Attach photo or file" title="Attach photo or file (2 MB)" disabled={posting||reading} onClick={()=>picker.current?.click()}>
+          {task!=="true-face-2026"&&<button type="button" className="attach" aria-label="Attach photo or file" title="Attach photo or file (2 MB)" disabled={posting||reading} onClick={()=>picker.current?.click()}>
             {reading?<LoaderCircle className="animate-spin"/>:<Paperclip size={21}/>}
-          </button>
+          </button>}
           <textarea
             aria-label="Message"
-            placeholder={file ? "Add a caption…" : privacy ? "Private message to admins…" : "Message"}
+            placeholder={file ? "Add a caption…" : privacy ? "Private message to admins…" : task==="true-face-2026"?"Ask here · Photos only in Train Plex":"Message"}
             value={draft}
             ref={input}
             disabled={posting}
