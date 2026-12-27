@@ -71,6 +71,7 @@ import {externalAction} from './external-project.mjs';
 function saveTask(input) {
  const current=tasks(),original=current.find(t=>t.id===input.id);
 
+ if(original?.status==='ended')throw Error('Ended tasks cannot be edited or reopened.');
  if(input.id && !original)throw Error('This task is no longer available.');
  if(original && input.expected!==original.updated)throw Error('This task changed. Refresh before editing.');
  if(original?.external){
@@ -166,7 +167,7 @@ function adminAction(a,i){
    return invitePilot(i,taskAmount(i.rate,t?.currency,'pilot rate'),required(i.instructions,10,4000));
  }
  case 'task': return saveTask(i);
- case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(t?.pilotOf || (t?.stage && t.stage!=='Confirmed'))throw Error('Manage this opportunity from the pipeline.');if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');if(t.upcoming)publishUpcomingDraft(t);t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
+ case 'visibility': {const t=tasks().find(t=>t.id===i.id);if(t?.status==='ended')throw Error('Ended tasks cannot be reopened.');if(t?.pilotOf || (t?.stage && t.stage!=='Confirmed'))throw Error('Manage this opportunity from the pipeline.');if(!t||t.status!==i.previous)throw Error('Refresh the task before changing visibility.');if(t.upcoming)publishUpcomingDraft(t);t.status=t.status==='published'?'draft':'published';t.updated=new Date().toISOString();break;}
  case 'screen': {
    decideEligibility(i.id,i.decision,required(i.feedback,1,1000),i.key);
    const row=readLocal('taskEligibility',[]).find(item=>item.id===i.id);

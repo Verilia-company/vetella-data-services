@@ -197,18 +197,18 @@ function taskPage(task,details,discussion,share){
   const view=Object.hasOwn(pages,requested)?requested:"overview";
   const rows=entries().filter(r=>r.task===task.id);
   const pending=rows.filter(r=>r.status==="Submitted").length;
-  const live=task.status==="published";
+  const live=task.status==="published",ended=task.status==="ended";
   const nav='<nav class="project-nav" aria-label="Project pages">'+Object.entries(pages).map(([id,name])=>
     '<a href="'+base+'&amp;view='+id+'"'+(view===id?' aria-current="page"':'')+'>'+name+(id==="reviews"&&pending?' ('+pending+')':'')+'</a>').join('')+'</nav>';
   let body="";
   if(view==="overview"){
-    const controls=task.pilotOf?"<p>Individual paid pilot · terms locked</p>":
+    const controls=ended?"<p>Closed to new work. Approved earnings remain available for tracking.</p>":task.pilotOf?"<p>Individual paid pilot · terms locked</p>":
       groupButtons(action("project-edit:"+task.id,task.external?"Edit project details":"Edit task","primary")+discussion+share);
     body=taskAdministration(task,view)+controls+
       '<article class="work-row"><h3>Project details</h3><p>'+esc(task.description)+'</p>'+details+
       '<p>'+taskMoney(task.reward??0,taskCurrency(task))+' per approval · '+submissionLimit(task)+(submissionLimit(task)===1?' submission':' submissions')+' per contributor</p>'+
       (task.submissionsClose?'<p>Closes '+esc(task.submissionsClose)+'</p>':'')+'</article>'+
-      (task.pilotOf?"":groupButtons((task.external?"":action("duplicate:"+task.id,"Duplicate"))+
+      (ended||task.pilotOf?"":groupButtons((task.external?"":action("duplicate:"+task.id,"Duplicate"))+
         action("toggle:"+task.id,task.upcoming?"Open reservations":live?"Unpublish":"Publish")));
   }else if(view==="reviews"){
     body=(task.external?'<p>Check Train Plex approval and vendor attribution before approving a full set.</p>':'')+reviewCards(rows,true,true);
@@ -219,7 +219,7 @@ function taskPage(task,details,discussion,share){
     body=taskAdministration(task,view);
     if(view==="finances")body+='<h3>Contributor payouts</h3>'+earnings(rows,true,true);
   }
-  return '<section class="project-page"><div class="row-top">'+status(live?"Published":"Draft")+action("refresh-finances","Refresh")+
+  return '<section class="project-page"><div class="row-top">'+status(ended?"Ended":live?"Published":"Draft")+action("refresh-finances","Refresh")+
     '</div><h2>'+esc(task.title)+'</h2>'+nav+body+'</section>';
 }
 function adminTasks(user,record) {
@@ -228,8 +228,8 @@ function adminTasks(user,record) {
   const titles = new Map(projects().map((p) => [p.id, p.title]));
   if(record&&!list.some(t=>t.id===record))return link("/workspace/tasks","All tasks");
   const rows = list.filter(t=>!record||t.id===record).map((task) => {
-    const state = task.status === "published" ? "Published" : "Draft";
-    const assignee = task.assignee
+    const state = task.status === "ended" ? "Ended" : task.status === "published" ? "Published" : "Draft";
+    const assignee = state==="Ended" ? "Past participants" : task.assignee
       ? (profile(task.assignee)?.name ?? task.assignee)
       : "All contributors";
     const project = titles.get(task.projectId);
@@ -300,7 +300,7 @@ function adminTasks(user,record) {
     listing(rows, {
       title: "tasks",
       placeholder: "Task or specialty",
-      filters: ["Published", "Draft"],
+      filters: ["Published", "Draft", "Ended"],
       emptyTitle: "No tasks available",
       emptyText: "Create a task draft to prepare your next assignment.",
     })

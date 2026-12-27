@@ -56,10 +56,10 @@ function projectFigures(task,rows){
 
 export function projectFinances(tasks,rows){
   if(getSession()?.role!=='admin')return '';
-  const projects=tasks.filter(t=>t.external&&(t.status==='published'||rows.some(r=>r.task===t.id)));
+  const projects=tasks.filter(t=>t.status==='ended'||t.external&&(t.status==='published'||rows.some(r=>r.task===t.id)));
   if(!projects.length)return '';
   return '<section class="project-finances"><div class="row-top"><h2>Project finances</h2><button type="button" class="button outline" data-action="refresh-finances">Refresh</button></div>'+
-    projects.map(t=>'<article class="work-row"><h3>'+esc(t.title)+'</h3>'+projectFigures(t,rows.filter(r=>r.task===t.id))+
+    projects.map(t=>'<article class="work-row"><h3>'+esc(t.title)+'</h3>'+(t.status==='ended'?financialSummary(rows.filter(r=>r.task===t.id),taskCurrency(t)):projectFigures(t,rows.filter(r=>r.task===t.id)))+
       '<div class="work-row-actions"><a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'">Open project</a> <a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'&amp;view=reviews">Review submissions</a></div></article>').join('')+'</section>';
 }
 
@@ -72,6 +72,13 @@ export function taskAdministration(task,view) {
   const registrations=readLocal('projectRegistrations',[]).filter(r=>r.task===task.id);
   const registry=new Map(registrations.map(r=>[r.email,r]));
   const participants=people().filter(person=>registry.has(person.email)||startedTasks(person.email).includes(task.id)||rows.some(row=>row.email===person.email));
+  if(task.status==='ended'){
+    const known=new Set(participants.map(p=>p.email));
+    for(const row of rows)if(!known.has(row.email)){
+      participants.push({email:row.email,name:'Awaiting account setup'});
+      known.add(row.email);
+    }
+  }
   const counts=[['Participants',participants.length],['In review',rows.filter(r=>r.status==='Submitted').length],['Approved',rows.filter(r=>r.status==='Approved').length]];
   const phase=person=>{
     const record=registry.get(person.email);
