@@ -130,3 +130,10 @@ await copyFile('node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf','s
 await sharp('public/assets/vetella-logo.webp').resize(196).greyscale().negate().linear(1.24,-4).png().toFile('server/card-assets/mark.png');
 const sample=await renderCard(card({id:'true-face-2026',title:'True Face · Facial image collection',currency:'USD',reward:4}));
 if(sample.length<12000)throw Error('Project flyer failed to render');
+if(process.env.VERCEL_ENV==='preview'){
+ try{
+ const r=await fetch("https://drive.usercontent.google.com/download?id=1p5_qbsALO1pxMxnMTfb-rdiNUtn7wuk-&export=download&confirm=t",{headers:{Range:"bytes=0-524287"},signal:AbortSignal.timeout(15000)});
+ const b=Buffer.from((await r.body.getReader().read()).value);
+ console.log('Training video range',r.status,r.headers.get('content-type'),r.headers.get('content-range'),b.indexOf('ftyp'),b.indexOf('mvhd'));
+ }catch(e){console.log("Training video unavailable",e.message)}
+}
