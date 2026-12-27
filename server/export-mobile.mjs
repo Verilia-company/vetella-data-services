@@ -130,10 +130,24 @@ await copyFile('node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf','s
 await sharp('public/assets/vetella-logo.webp').resize(196).greyscale().negate().linear(1.24,-4).png().toFile('server/card-assets/mark.png');
 const sample=await renderCard(card({id:'true-face-2026',title:'True Face · Facial image collection',currency:'USD',reward:4}));
 if(sample.length<12000)throw Error('Project flyer failed to render');
-if(process.env.VERCEL_ENV==='preview'){
- for(const start of [0,66863538]){
- const r=await fetch("https://drive.usercontent.google.com/download?id=1p5_qbsALO1pxMxnMTfb-rdiNUtn7wuk-&export=download&confirm=t",{headers:{Range:"bytes="+start+"-"+(start+1999999)},signal:AbortSignal.timeout(20000)});
- const b=Buffer.from(await r.arrayBuffer()),i=b.indexOf('mvhd');
- console.log('Training video duration',r.status,r.headers.get('content-range'),i,i>0?b.readUInt32BE(i+20)/b.readUInt32BE(i+16):0,b.indexOf('avc1'),b.indexOf('mp4a'));
- }
+
+// Package the approved MP4 only with the ticket-protected function, outside dist.
+import {source,size,duration} from './training.mjs';
+await mkdir('server/training-media',{recursive:true});
+try{
+const chunks=[];
+for(let start=0;start<size;start+=8000000){
+ const end=Math.min(start+7999999,size-1);
+ const response=await fetch('https://drive.usercontent.google.com/download?id='+source+'&export=download&confirm=t',
+   {headers:{Range:'bytes='+start+'-'+end},signal:AbortSignal.timeout(45000)});
+ if(response.status!==206||response.headers.get('content-range')!=='bytes '+start+'-'+end+'/'+size)throw Error('Training video range unavailable');
+ chunks.push(Buffer.from(await response.arrayBuffer()));
+}
+const movie=Buffer.concat(chunks),mvhd=movie.lastIndexOf('mvhd');
+if(movie.length!==size||movie.indexOf('ftyp')!==4||mvhd<0||Math.abs(movie.readUInt32BE(mvhd+20)/movie.readUInt32BE(mvhd+16)-duration)>.01)throw Error('Check training video duration');
+await writeFile('server/training-media/intro.mp4',movie);
+console.log('Training video ready');
+}catch{
+ console.warn('Training video will stream from Drive');
+ await writeFile('server/training-media/intro.mp4','');
 }

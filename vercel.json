@@ -132,6 +132,7 @@
   "regions": ["fra1"],
   "outputDirectory": "dist",
   "functions": {
+    "api/project-video.mjs":{"includeFiles":"server/training-media/intro.mp4"},
     "api/project-page.mjs":{"includeFiles":"server/card-assets/workspace.html"},
     "api/project-flyer.mjs":{"includeFiles":"server/card-assets/*"},
     "api/workspace.mjs": {
