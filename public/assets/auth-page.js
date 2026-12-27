@@ -4,7 +4,7 @@ import {bindDraft,clearFormDraft,readDraft,writeDraft,forgetDraft,forgetSessionD
 import {consentFields} from './workspace-consent.js';
 import {auth,rpc} from './studio-cloud.js';
 import {api,endSession,signIn,workspaceSnapshot} from './workspace-cloud.js';
-import {openBrowserPush,pushMarkup} from './workspace-push.js';
+import {openBrowserPush,pushMarkup,registrationPush} from './workspace-push.js';
 import {emailAuth} from './email-auth.js';
 import {startOneTap,stopOneTap} from './google-one-tap.js';
 import {authPath,destination} from './auth-route.js';
@@ -259,7 +259,9 @@ controls.addEventListener('submit',async event=>{
  }catch(e){form.querySelector('[data-back]').click();failure(e);status.scrollIntoView({block:'center'});button.disabled=false;return;}
  const contributorWelcome=input.role==='contributor' &&
    (joining || target.pathname==='/workspace' && !target.search && !target.hash);
- await promptAfterOnboarding(session);
+ if(input.role==='contributor'){
+   await registrationPush((action,fields)=>api(action,fields,session),session.data.user.email).catch(()=>{});
+ }else await promptAfterOnboarding(session);
  if(referral)location.replace(next);
  else if(contributorWelcome)location.replace('/workspace?welcome=contributor');
  else await resume().catch(error=>{

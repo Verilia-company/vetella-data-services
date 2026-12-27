@@ -51,3 +51,18 @@
 .push-ask.android[open] { animation-name: push-ask-rise; animation-timing-function: cubic-bezier(.05,.7,.1,1); animation-duration: .3s; }
 @keyframes push-ask-rise { from { opacity: 0; transform: scale(.9); } }
 @media (prefers-reduced-motion: reduce) { .push-ask[open] { animation: none; } }
+
+.push-ask.registration-alert {
+  width:min(390px,calc(100vw - 32px));max-height:90dvh;overflow:auto;box-sizing:border-box;
+  background:var(--sheet);padding:26px;border-radius:24px;font:inherit;
+}
+.registration-alert .push-ask-body{text-align:left}
+.registration-alert svg{display:block;padding:10px;border-radius:16px;background:#204abc;color:white;box-sizing:border-box}
+.registration-alert h2{font-size:1.45rem;line-height:1.2;font-weight:750;margin:20px 0 10px}
+.registration-alert p{font-size:1rem;line-height:1.5}
+.registration-alert #registration-note:not(:empty){font-size:.9rem;margin-top:12px}
+.registration-alert .push-ask-actions{display:grid;gap:6px;margin-top:22px}
+.registration-alert button{min-height:46px;font-weight:650;border-radius:14px;color:var(--ink)}
+.registration-alert [data-enable]{color:#102142;background:#cdf36b}
+.registration-alert button[hidden]{display:none}
+.registration-alert button:disabled{opacity:.65}

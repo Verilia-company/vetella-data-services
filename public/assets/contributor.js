@@ -36,7 +36,7 @@ import { profileMatch, capacity } from "./task-plan.js";
 import { completion } from "./profile-options.js";
 
 import { api, change, signOut } from "./workspace-cloud.js";
-import { offerBrowserPush } from "./workspace-push.js";
+import { offerBrowserPush, registrationPush } from "./workspace-push.js";
 import { authPath, currentPage } from "./auth-route.js";
 
 import { submissionLimit, taskCurrency, taskMoney } from "./task-terms.js";
@@ -446,7 +446,12 @@ function render() {
        startProject,
        details:tasks().find(t=>t.id===detail.id).projectDetails,
        result:submissionsFor(detail.id,user.email)[0]?.status,
-       save:async input=>{await change('external-project',{...input,id:detail.id});render()}
+       save:async input=>{
+         await change('external-project',{...input,id:detail.id});
+         render();
+         if(input.operation==='sign' && input.index===1 && tasks().find(t=>t.id===detail.id)?.external?.ready)
+           void registrationPush(api,user.email,true).catch(()=>{});
+       }
     }:undefined,
     person,
     step: new URLSearchParams(location.search).get("step"),

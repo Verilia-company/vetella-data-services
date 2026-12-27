@@ -245,3 +245,88 @@ export async function openBrowserPush(panel, api, onEnabled) {
     }
   };
 }
+
+// Check the subscription for this account, not just the browser permission.
+export async function registrationDevice(api) {
+  if (apple() && !navigator.standalone && !window.matchMedia?.('(display-mode: standalone)').matches)
+    return {mode:'install'};
+  if (!pushSupported()) return {mode:'unsupported'};
+  if (Notification.permission==='denied') return {mode:'blocked'};
+  const worker=await navigator.serviceWorker.getRegistration('/');
+  const current=await worker?.pushManager?.getSubscription();
+  const config=await api('browser-push',{operation:'status',endpoint:current?.endpoint??null});
+  if (!config.configured) return {mode:'unavailable'};
+  const key=keyArray(config.publicKey);
+  if (Notification.permission==='granted' && config.enabled && usesKey(current,key)) return {mode:'active'};
+  return {mode:'offer',key};
+}
+
+export async function registrationPush(api,email,project=false) {
+  if (asking || !email) return;
+  asking=true;
+  let sheet;
+  try {
+    const {mode,key}=await registrationDevice(api);
+    if (!['install','blocked','offer'].includes(mode)) return;
+    await sheetStyles();
+    while(document.querySelector('dialog[open]')){
+      const other=document.querySelector('dialog[open]');
+      await new Promise(done=>other.addEventListener('close',done,{once:true}));
+    }
+    if (project && getSession()?.email!==email) return;
+    sheet=document.createElement('dialog');
+    sheet.className='push-ask registration-alert';
+    sheet.setAttribute('aria-labelledby','registration-title');
+    sheet.setAttribute('aria-describedby','registration-body registration-note');
+    sheet.innerHTML='<div class="push-ask-body" tabindex="-1" autofocus>'+
+      '<svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 6-3 9h18c0-3-3-3-3-9M10 21q2 2 4 0"/><circle cx="18" cy="5" r="3.5" fill="#cdf36b"/></svg>'+
+      '<h2 id="registration-title"></h2><p id="registration-body"></p><p id="registration-note" role="status"></p></div>'+
+      '<div class="push-ask-actions"><button type="button" data-enable>Turn on notifications</button>'+
+      '<button type="button" data-skip>Not now</button></div>';
+    sheet.querySelector('h2').textContent=project?'Stay updated on your project':'Hear about new tasks sooner';
+    sheet.querySelector('#registration-body').textContent=project?
+      'Get notified when your submission is approved, when you need to make changes, or when Vetella records your payout.':
+      'Get alerts about new tasks, feedback on your work and payout updates, even when Vetella is closed.';
+    const note=sheet.querySelector('[role=status]');
+    const button=sheet.querySelector('[data-enable]');
+    const skip=sheet.querySelector('[data-skip]');
+    const explain=text=>{
+      note.textContent=text;
+      button.hidden=true;
+      skip.textContent=project?'Continue to resources':'Continue to Vetella';
+    };
+    const blocked='Notifications are blocked. Allow notifications for Vetella in your device or browser settings, then open Notifications in your workspace.';
+    if(mode==='blocked')explain(blocked);
+    if(mode==='install')explain('In Safari, tap Share, then Add to Home Screen. Open Vetella from your Home Screen and turn on alerts under Notifications.');
+    document.body.append(sheet);
+    const closed=new Promise(done=>sheet.addEventListener('close',done,{once:true}));
+    skip.onclick=()=>sheet.close();
+    button.onclick=async()=>{
+      button.disabled=true;
+      note.textContent='Setting up notifications…';
+      try {
+        const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+        if(permission==='denied'){explain(blocked);return;}
+        if(permission!=='granted'){sheet.close();return;}
+        const worker=await navigator.serviceWorker.register('/workspace-sw.js');
+        const ready=worker.active?worker:await navigator.serviceWorker.ready;
+        let sub=await ready.pushManager.getSubscription();
+        if(sub&&!usesKey(sub,key)){await sub.unsubscribe();sub=null;}
+        sub??=await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+        await save(api,sub,email);
+        write(askKey,null);
+        sheet.close();
+      } catch {
+        note.textContent='Couldn’t turn on notifications. Try again here or later under Notifications.';
+        button.disabled=false;
+      }
+    };
+    sheet.showModal();
+    const now=Date.now();
+    write(askKey,{count:Math.max(1,read(askKey)?.count||0),at:now,until:now+3*864e5});
+    await closed;
+  } finally {
+    sheet?.remove();
+    asking=false;
+  }
+}

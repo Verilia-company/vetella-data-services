@@ -4,7 +4,7 @@ import { refreshWorkspace } from "./workspace-cloud.js";
 import { authPath, currentPage, destination } from "./auth-route.js";
 import { offerWorkspaceInstall } from "./workspace-install.js";
 import { api } from "./workspace-cloud.js";
-import { getSession } from "./contributor-state.js";
+import { getSession, readLocal } from "./contributor-state.js";
 import { consumePushOpen, offerBrowserPush, syncBrowserPush, watchBrowserPush } from "./workspace-push.js";
 
 const projectLink=location.pathname==='/workspace/tasks' && new URLSearchParams(location.search).get('item')==='true-face-2026';
@@ -57,19 +57,23 @@ export async function openWorkspace(render) {
   if (!session && projectLink && !getSession()?.paused) return showBrief(render);
   if (!session) return location.replace(authPath(currentPage()));
   const {openDashboard}=await (dashboard??import("./contributor.js"));
-  const registering=projectLink && new URLSearchParams(location.search).get("start")==="1";
   openDashboard();
-  if(registering && getSession()?.role==="contributor")return;
-  offerWorkspaceInstall(session.data.session?.id);
-  startBrowserPush();
+  const project=projectLink && getSession()?.role==="contributor";
+  if(!project)offerWorkspaceInstall(session.data.session?.id);
+  startBrowserPush(project);
 }
 
 // Notifications: open the notice a push was tapped for, keep this device saved, and ask once the workspace is showing.
-function startBrowserPush() {
+function startBrowserPush(project) {
   const user = getSession();
   if (!user?.email) return;
   consumePushOpen(api);
   watchBrowserPush(api, user.email);
+  if(project && !readLocal('vetella-test-tasks',[]).find(t=>t.id==='true-face-2026')?.external?.ready)return;
   void syncBrowserPush(api, user.email).catch(() => {});
-  setTimeout(() => void offerBrowserPush(api, user.email, user.role === "admin" ? "admin" : "start").catch(() => {}), 2500);
+  if(project)return;
+  setTimeout(() => {
+    if(user.role==="contributor" && location.pathname==="/workspace/tasks" && new URLSearchParams(location.search).get("item")==="true-face-2026")return;
+    void offerBrowserPush(api, user.email, user.role === "admin" ? "admin" : "start").catch(() => {});
+  },2500);
 }
