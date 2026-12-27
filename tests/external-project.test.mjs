@@ -93,6 +93,36 @@ test('short onboarding retains consent, country checks and signatures without in
  const sign=index=>run('external-project',{operation:'sign',index,id,revision:rev,country:'Kenya',adult:true,locationConfirmed:true});
  sign(0);assert.equal(snapshot(state).data['vetella-test-tasks'][0].external.ready,false);
  sign(1);assert.equal(snapshot(state).data['vetella-test-tasks'][0].external.ready,true);
+ const kit=()=>snapshot(state).data['vetella-test-tasks'][0].external.kit;
+ const act=(operation,more={})=>run('external-project',{id,revision:rev,operation,...more});
+ process.env.TRAINPLEX_RESOURCES=JSON.stringify({code:'sample',android:'store',ios:'other',steps:['test'],guidelines:['Keep private']});
+ assert.equal(kit().code,undefined);
+ assert.equal(kit().android,undefined);
+ assert.equal(kit().steps,undefined);
+ assert.throws(()=>act('progress',{status:'App installed'}));
+ assert.throws(()=>act('video-confirmed'));
+ act('guidelines',{agreed:true});
+ assert.throws(()=>act('playback',{seconds:398}));
+ assert.throws(()=>act('app-access',{store:'ios'}));
+ const answers={credit:'vendor',photos:'partner',confirm:true};
+ assert.throws(()=>act('video-confirmed',answers));
+ act('playback',{seconds:0});
+ const row=state.data.projectRegistrations[0];
+ for(let seconds=10;seconds<=380;seconds+=10){
+   row.playedAt=new Date(Date.now()-10000).toISOString();
+   row.trainingStart=new Date(Date.now()-seconds*1000).toISOString();
+   assert.equal(act('playback',{seconds}).seconds,seconds);
+ }
+ assert.equal(kit().seconds,380);
+ assert.throws(()=>act('video-confirmed',{...answers,credit:'link'}));
+ assert.throws(()=>act('video-confirmed',{...answers,confirm:false}));
+ assert.equal(kit().code,undefined);
+ act('video-confirmed',answers);
+ assert.equal(kit().code,'sample');
+ assert.equal(kit().android,'store');
+ assert.throws(()=>act('app-access',{store:'ios'}));
+ act('code-access',{method:'copy'});
+ act('app-access',{store:'ios'});
  const submit=vendorCodeEntered=>run('external-project',{operation:'submit',revision:rev,id,partnerConsent:true,fullSet:true,vendorCodeEntered});
  assert.throws(()=>submit(false),/vendor code/);
  submit(true);

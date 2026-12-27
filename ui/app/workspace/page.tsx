@@ -535,7 +535,7 @@ export default function Workspace() {
           <p>{brief.description}</p>
           <p className="project-reward mt-4 font-bold">$4 USD per approved full set</p>
           <p>One set per person · Until 28 February 2027, subject to availability</p>
-          <div className="mt-4 rounded-xl bg-[#cdf36b] p-3 text-sm leading-relaxed" style={{color:"#102142"}}><strong className="block">Vendor code required for payment</strong>Enter Vetella’s vendor code in Train Plex before submitting. Without it, your work won’t be linked to Vetella and we can’t pay you. Find the code in Resources after signing both documents.</div>
+          <div className="mt-4 rounded-xl bg-[#cdf36b] p-3 text-sm leading-relaxed" style={{color:"#102142"}}><strong className="block">Vendor code required for payment</strong>Enter Vetella’s vendor code in Train Plex before submitting. Without it, your work won’t be linked to Vetella and we can’t pay you. Complete the guidelines, video and quick check in Resources to unlock the code.</div>
         </header>
         <article className="rounded-2xl bg-panel p-5">
           <h2 className="mb-3 font-bold">Project details</h2>

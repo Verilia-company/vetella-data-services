@@ -39,7 +39,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
      if(operation==="submit")select("Progress");
      if(["guidelines","video-confirmed","submit"].includes(operation))requestAnimationFrame(()=>nav.current?.scrollIntoView({block:"start"}));
    }
-   catch(e){warn(e instanceof Error?e.message:"Please retry.")}
+   catch(e){warn(e instanceof Error?e.message:"Please retry.");nav.current?.scrollIntoView({block:"start"})}
    finally{lock(false)}
  }
  return <section className="grid min-w-0 grid-cols-1 gap-4 text-sm leading-relaxed [overflow-wrap:anywhere]">
@@ -85,7 +85,8 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
     {p.ready&&<button className={primary} onClick={()=>select("Resources")}>Open resources</button>}
     {!!p.signatures.length&&<button className="underline" disabled={busy} onClick={()=>window.confirm("Stop participating and lock resources? Contact the partner separately about data already submitted.")&&save("withdraw")}>Stop participating</button>}
    </div>}
-   {tab==="Resources"&&(kit?<div className="grid min-w-0 gap-4">
+   {tab==="Resources"&&p.result&&p.result!=="Revision requested"&&!kit?.passed?<section className="grid gap-3 rounded-2xl bg-panel p-4"><b>Your existing submission is saved.</b><p>No further training is needed while your submission is under review or approved.</p><button className={secondary} onClick={()=>select("Progress")}>See review status</button></section>:tab==="Resources"&&(kit?<div className="grid min-w-0 gap-4">
+    {p.result==="Revision requested"&&<p className="rounded-2xl bg-panel p-4">Your original submission is saved. {feedback} Complete training before requesting another review. Correct your existing set in Train Plex.</p>}
     <section className="grid min-w-0 gap-3 rounded-2xl bg-panel p-4">
      <details open={!kit.reviewed}><summary className="cursor-pointer font-bold"><BookOpenCheck className="mr-2 inline" size={19}/>{kit.reviewed?"Guidelines reviewed":"Read the guidelines"}</summary>
        <ul className="my-4 space-y-3">{kit.guidelines.map((s,i)=><li className="flex gap-3" key={i}><span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#e6edff] font-bold text-[#163279]">{i+1}</span>{s}</li>)}</ul>
@@ -127,7 +128,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
     <h3 className="flex items-center gap-2 font-bold"><FileCheck2 size={20}/>Project checklist</h3>
     <ol>{journey.steps.map((step,i)=>{
       const Icon=step.done?CheckCircle2:i===completed?Circle:LockKeyhole;
-      const dest=i<2?"Documents":i<6?"Resources":"";
+      const dest=i<2?"Documents":i<6&&(!p.result||p.result==="Revision requested"||kit?.passed)?"Resources":"";
       const content=<><Icon size={19} className={step.done?"shrink-0 text-emerald-600":"shrink-0 text-soft"}/><span className="flex-1 text-left">{step.label}</span><span className="text-xs text-soft">{step.done?"Recorded":i===completed?"Next":"Pending"}</span></>;
       return <li className="border-b border-current/10" key={step.label}>{dest&&i<=completed?<button className="flex min-h-12 w-full items-center gap-3" onClick={()=>select(dest)}>{content}<ChevronRight size={16}/></button>:<div className="flex min-h-12 items-center gap-3">{content}</div>}</li>
     })}</ol>

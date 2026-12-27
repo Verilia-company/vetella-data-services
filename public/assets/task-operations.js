@@ -84,14 +84,29 @@ export function taskAdministration(task,view) {
     const record=registry.get(person.email);
     return task.external&&record?journey(task,record,rows.find(r=>r.email===person.email)).current:null;
   };
+  const milestones=[
+    ['Registration started',r=>r.signatures.length>0],['Documents signed',r=>r.signatures.length===2],
+    ['Guidelines accepted',r=>r.guidelinesAt],['Video started',r=>r.playedAt],['Training passed',r=>r.trainingPassedAt],
+    ['Code accessed',r=>r.codeAccessAt],['Store link tapped',r=>r.storeAt],
+    ['Review requested',(r,s)=>s],['Approved',(r,s)=>s?.status==='Approved'],['Paid',(r,s)=>s?.paidAt]
+  ];
+  const hit=(p,i)=>{
+    const r=registry.get(p.email);
+    return r&&!r.withdrawn&&milestones[i][1](r,rows.find(s=>s.email===p.email));
+  };
   if(view==='overview'){
+    const funnel=task.id==='true-face-2026'?'<article class="work-row"><h3>Project milestones</h3><p>Tap a row to see participants. Earlier self-reported activity is excluded from training counts. People with Train Plex already installed can skip the store.</p>'+
+    milestones.map(([label],i)=>{
+      const n=participants.filter(p=>hit(p,i)).length;
+      return '<a style="display:grid;gap:6px;padding:10px 0;color:inherit;text-decoration:none" href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people&amp;milestone='+i+'"><span style="display:flex;justify-content:space-between">'+esc(label)+'<b>'+n+' ›</b></span><progress aria-label="'+esc(label)+'" style="width:100%;accent-color:#365ed5;height:8px" max="'+Math.max(1,participants.length)+'" value="'+n+'"></progress></a>';
+    }).join('')+'</article>':'';
     const stages=new Map();
     if(task.external)for(const person of participants){
       const name=phase(person);
       if(name)stages.set(name,(stages.get(name)||0)+1);
     }
     const links=[...stages].map(([name,count])=>'<a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people&amp;stage='+encodeURIComponent(name)+'">'+esc(name)+' · '+count+'</a>').join('');
-    return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>'+(task.external?'<article class="work-row"><h3>Where contributors are now</h3><p>Playback and the quiz are recorded here. App actions do not prove partner approval.</p><div class="work-row-actions">'+links+'</div></article>':'');
+    return '<div class="project-counts">'+counts.map(([label,n])=>'<div><strong>'+n+'</strong><span>'+label+'</span></div>').join('')+'</div>'+funnel+(task.external?'<article class="work-row"><h3>Where contributors are now</h3><p>Playback and the quiz are recorded here. App actions do not prove partner approval.</p><div class="work-row-actions">'+links+'</div></article>':'');
   }
   if(view==='finances'&&task.status==='ended'&&task.reward==null)return '<p>Awaiting contributor rate confirmation. No balances posted yet.</p>';
   if(view==='finances'){
@@ -100,7 +115,9 @@ export function taskAdministration(task,view) {
       (task.external?projectFigures(task,rows):'<p>'+(basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency))+'</section>';
   }
   const stage=typeof location==='undefined'?null:new URLSearchParams(location.search).get('stage');
-  const roster=participants.filter(person=>!stage||phase(person)===stage).map(person=>{
+  const filter=typeof location==='undefined'?null:new URLSearchParams(location.search).get('milestone');
+  const index=filter!==null&&task.id==='true-face-2026'&&/^[0-9]$/.test(filter)?Number(filter):-1;
+  const roster=participants.filter(person=>(!stage||phase(person)===stage)&&(index<0||hit(person,index))).map(person=>{
     const own=rows.filter(row=>row.email===person.email);
     const amount=taskFinancials(own);
     const update=taskUpdate(task.id,person.email);
@@ -130,6 +147,6 @@ export function taskAdministration(task,view) {
         select('decision','Screening result',[['Approved','Pass and grant access'],['Declined','Decline access']])+
         area('feedback','Feedback for contributor','',1000)+submit('Save decision')+'</form>':'')+'</details>';
   }).join('');
-  return (stage?'<div class="row-top"><h3>'+esc(stage)+'</h3><a href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people">All participants</a></div>':'')+(applications?'<h3>Eligibility applications</h3>'+(task.criteria?'<p class="work-text">'+esc(task.criteria)+'</p>':'')+applications:'')+
+  return (stage||index>=0?'<div class="row-top"><h3>'+esc(stage||milestones[index][0])+'</h3><a href="/workspace/tasks?item='+encodeURIComponent(task.id)+'&amp;view=people">All participants</a></div>':'')+(applications?'<h3>Eligibility applications</h3>'+(task.criteria?'<p class="work-text">'+esc(task.criteria)+'</p>':'')+applications:'')+
     listing(roster,{title:'participants',filters:[...new Set(roster.map(r=>r.state))],emptyTitle:'No participants yet',emptyText:'Contributors appear here when they start or sign a document.'});
 }

@@ -27,6 +27,7 @@ test('one preview per platform, preserves workspace, escapes title, changes imag
 test('True Face emphasises payment attribution without location branding or exposing the code',()=>{
  const preview=card({...publicFields(task),id:'true-face-2026',title:'True Face'},'2026-12-27');
  assert.match(artwork(preview),/VENDOR CODE REQUIRED/);
+ assert.ok(artwork(preview).includes('Click to Make $4 Now'));
  assert.doesNotMatch(artwork(preview)+preview.description,/Uganda|private/i);
  assert.match(preview.description,/Train Plex/);
 });

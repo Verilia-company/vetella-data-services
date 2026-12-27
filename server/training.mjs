@@ -16,7 +16,7 @@ export function trainingView(row,kit,entry){
  const exp=(Math.floor(Date.now()/3600000)+3)*3600000;
  const player=row.guidelinesAt&&process.env.WORKSPACE_SERVICE_KEY&&kit.video===source?
     '/api/project-video?exp='+exp+'&mac='+signature(exp):undefined;
- return {guidelines:kit.guidelines,reviewed:!!row.guidelinesAt,seconds:row.watchedSeconds||0,minimum,player,
+ return {guidelines:(kit.guidelines||[]).map(line=>line.replaceAll(kit.code||'BNS7612','the Vetella vendor code').replace(/https?:\/\/\S+/gi,'[link unlocks after training]')),reviewed:!!row.guidelinesAt,seconds:row.watchedSeconds||0,minimum,player,
     passed:done,codeAccess:!!row.codeAccessAt,appAccess:!!(row.storeAt||row.existingAppAt),store:row.store,
     ...(done?{code:kit.code,steps:kit.steps,android:kit.android,ios:kit.ios}:{})};
 }
@@ -32,7 +32,9 @@ export function checkpoint(row,i,now){
    const position=i.seconds;
    const previous=row.watchedSeconds||0;
    const elapsed=row.playedAt?(Date.parse(now)-Date.parse(row.playedAt))/1000:0;
-   if(!Number.isFinite(position)||position<0||position>duration+1||
+   if(!row.trainingStart)row.trainingStart=now;
+   const total=(Date.parse(now)-Date.parse(row.trainingStart))/1000;
+   if(!Number.isFinite(position)||position>total*1.3+1||position<0||position>duration+1||
      position-previous>Math.min(32,elapsed*1.55+.8))throw Error('Resume from your saved video position.');
    row.watchedSeconds=Math.min(duration,Math.max(position,previous));
    row.playedAt=now;
