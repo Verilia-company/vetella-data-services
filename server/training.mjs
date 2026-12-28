@@ -1,8 +1,12 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
-export const source='1p5_qbsALO1pxMxnMTfb-rdiNUtn7wuk-';
-export const duration=398.479;
+// The replacement media stays in server-only configuration, never the public repository.
+const rawVideo=process.env.TRUE_FACE_VIDEO_CONFIG;
+const video=rawVideo?JSON.parse(rawVideo):{source:'1p5_qbsALO1pxMxnMTfb-rdiNUtn7wuk-',duration:398.479,size:68863538};
+if(!/^[-\w]+$/.test(video.source)||!Number.isFinite(video.duration)||video.duration<=0||!Number.isSafeInteger(video.size)||video.size<=0)throw Error('Invalid True Face training media configuration');
+export const source=video.source;
+export const duration=video.duration;
 export const minimum=Math.ceil(duration*.95);
-export const size=68863538;
+export const size=video.size;
 function signature(exp){
  return createHmac('sha256',process.env.WORKSPACE_SERVICE_KEY).update('true-face:training:'+exp).digest('hex');
 }
@@ -16,7 +20,7 @@ export function trainingView(row,kit,entry){
  const exp=(Math.floor(Date.now()/3600000)+3)*3600000;
  const player=row.guidelinesAt&&process.env.WORKSPACE_SERVICE_KEY&&kit.video===source?
     '/api/project-video?exp='+exp+'&mac='+signature(exp):undefined;
- return {guidelines:(kit.guidelines||[]).map(line=>line.replaceAll(kit.code||'BNS7612','the Vetella vendor code').replace(/https?:\/\/\S+/gi,'[see links after reviewing the guidelines]')),reviewed:!!row.guidelinesAt,seconds:row.watchedSeconds||0,minimum,player,
+ return {guidelines:(kit.guidelines||[]).map(line=>line.replaceAll(kit.code||'BNS7612','the Vetella vendor code').replace(/https?:\/\/\S+/gi,'[see links after reviewing the guidelines]')),reviewed:!!row.guidelinesAt,seconds:Math.min(duration,row.watchedSeconds||0),minimum,player,
     passed:done,codeAccess:!!row.codeAccessAt,appAccess:!!(row.storeAt||row.existingAppAt),store:row.store,
     ...(row.guidelinesAt?{alternate:kit.video===source?'https://drive.google.com/file/d/'+source+'/view':undefined,code:kit.code,steps:kit.steps,android:kit.android,ios:kit.ios}:{})};
 }

@@ -8,6 +8,7 @@ configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
 import {prepareOffers,seenPrices} from './price-test.mjs';
 import {projectView,trueFaceDetails,termsFor} from './external-project.mjs';
+import {source as trueFaceVideoSource} from './training.mjs';
 const lists={
  projectRegistration:['projectRegistrations','id','email'],
  reservation:['reservations','id','email'],
@@ -100,6 +101,7 @@ export function snapshot(state){
    task.projectDetails??=trueFaceDetails;
    const raw=process.env.TRAINPLEX_RESOURCES;
    const kit=raw?{...JSON.parse(raw),...task.projectGuidance}:undefined;
+   if(kit&&task.id==='true-face-2026'&&process.env.TRUE_FACE_VIDEO_CONFIG&&!task.projectGuidance?.video)kit.video=trueFaceVideoSource;
    delete task.projectGuidance;
    if(admin)task.external=termsFor(task).external;
    if(admin && kit)task.projectGuidance={steps:kit.steps,guidelines:kit.guidelines,video:kit.video};

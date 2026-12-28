@@ -49,3 +49,23 @@ test('missing video never blocks the partner handoff or review and never earns v
  assert.equal(journey({},r).next,'Request review');
  assert.ok(journey({},r,{status:'Approved',paidAt:now}).steps.every(s=>s.done));
 });
+
+test('server-only video replacement uses its own duration, size and gated source',async()=>{
+ const previous=process.env.TRUE_FACE_VIDEO_CONFIG;
+ try{
+  process.env.TRUE_FACE_VIDEO_CONFIG=JSON.stringify({source:'replacement-test-id',duration:294.605,size:9689319});
+  process.env.WORKSPACE_SERVICE_KEY='test-only';
+  const configured=await import('../server/training.mjs?replacement');
+  assert.equal(configured.source,'replacement-test-id');
+  assert.equal(configured.size,9689319);
+  assert.equal(configured.minimum,280);
+  const kit={video:configured.source,code:'private-test-code'};
+  assert.equal(configured.trainingView({},kit).player,undefined);
+  assert.equal(configured.trainingView({},kit).alternate,undefined);
+  assert.equal(configured.trainingView({},kit).code,undefined);
+  const ready=configured.trainingView({guidelinesAt:'ok',watchedSeconds:395},kit);
+  assert.equal(ready.seconds,294.605);
+  assert.ok(ready.player.startsWith('/api/project-video?'));
+  assert.match(ready.alternate,/replacement-test-id/);
+ }finally{if(previous===undefined)delete process.env.TRUE_FACE_VIDEO_CONFIG;else process.env.TRUE_FACE_VIDEO_CONFIG=previous;}
+});
