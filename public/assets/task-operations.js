@@ -18,7 +18,7 @@ export function financialSummary(rows,fallback) {
       '<div><dt>Contributor shares</dt><dd>'+amount(totals.shares)+'</dd></div>'+
       '<div><dt>Early bonuses included in shares</dt><dd>'+amount(group.reduce((sum,r)=>sum+minorAmount(r.earlyBonus||0),0)/100)+'</dd></div>'+
       '<div><dt>Referral rewards</dt><dd>'+amount(costs)+'</dd></div>'+
-      '<div><dt>Vetella share after referral rewards</dt><dd>'+amount(totals.retained-pricedCosts)+'</dd></div>'+
+      '<div><dt>Actual Vetella share after referral rewards</dt><dd>'+amount(totals.retained-pricedCosts)+'</dd></div>'+
       '<div><dt>Contributor payouts recorded</dt><dd>'+amount(totals.paid)+'</dd></div>'+
       '<div><dt>Contributor payouts due</dt><dd>'+amount(totals.due)+'</dd></div></dl>'+
       (totals.unpriced?'<p>'+totals.unpriced+' approved submissions lack billing terms and are excluded from Vetella’s share.</p>':'');
@@ -49,19 +49,35 @@ function projectFigures(task,rows){
   const total=f.waiting+f.pending;
   return (rate?'<p>Per approved set · '+money(task.billing.rate)+' client billing · '+money(task.reward)+' contributor · '+money((minorAmount(task.billing.rate)-minorAmount(task.reward))/100)+' Vetella before costs</p>':'')+
     '<dl class="task-finance">'+metric('Registered',f.registered)+metric('Awaiting submission',f.waiting)+metric('In review',f.pending)+metric('Revision requested',f.revisions)+metric('Approved',approved)+'</dl>'+
-    (total && f.billing!==null?'<h4>Potential value · '+total+(total===1?' set':' sets')+'</h4>'+
+    (total && f.billing!==null?'<h4>Remaining pipeline · '+total+(total===1?' set':' sets')+'</h4>'+
       '<dl class="task-finance">'+metric('Client billing',money(f.billing))+metric('Contributor shares',money(f.shares))+metric('Vetella before costs',money((minorAmount(f.billing)-minorAmount(f.shares))/100))+'</dl>'+
       '<p>Estimate if all outstanding registrations and sets in review are approved. Excludes revisions and previously approved sets.</p>':'')+
     (approved?'<h4>Approved work</h4>'+financialSummary(rows,currency):'<p>No sets approved yet. Registration alone does not create a bill or payout.</p>');
 }
 
+const earningsLink=task=>getSession()?.opsOwner?'<span data-share-task="'+esc(task.id)+'" data-share-currency="'+taskCurrency(task)+'"></span><a class="button outline" href="/workspace/operations?earnings=1&amp;project='+encodeURIComponent(task.id)+'">Admin earnings</a>':'';
+export async function showVerifiedShares(app,api){
+ const panels=[...app.querySelectorAll('[data-share-task]')];
+ if(!panels.length)return;
+ try{
+   const figures=await api('project-ops',{op:'figures'});
+   for(const el of panels){
+     const f=figures[el.dataset.shareTask];
+     if(!el.isConnected||!f)continue;
+     const currency=el.dataset.shareCurrency;
+     const amount=n=>n==null?'—':taskMoney(n/(currency==='USD'?100:1),currency);
+     el.style.cssText='display:block;flex-basis:100%;font-weight:600;padding-block:10px;line-height:1.7';
+     el.textContent='Potential Vetella share · '+amount(f.potential)+'  |  Actual share · '+amount(f.retained)+'  |  '+f.approved+' of '+f.active+' active contributors verified';
+   }
+ }catch{for(const el of panels)if(el.isConnected)el.textContent='Open Admin earnings to check the latest figures.';}
+}
 export function projectFinances(tasks,rows){
   if(getSession()?.role!=='admin')return '';
   const projects=tasks.filter(t=>t.status==='ended'||t.external&&(t.status==='published'||rows.some(r=>r.task===t.id)));
   if(!projects.length)return '';
   return '<section class="project-finances"><div class="row-top"><h2>Project finances</h2><button type="button" class="button outline" data-action="refresh-finances">Refresh</button></div>'+
     projects.map(t=>'<article class="work-row"><h3>'+esc(t.title)+'</h3>'+(t.status==='ended'&&t.reward==null?'<p>Awaiting contributor rate confirmation. No balances posted yet.</p>':t.status==='ended'?financialSummary(rows.filter(r=>r.task===t.id),taskCurrency(t)):projectFigures(t,rows.filter(r=>r.task===t.id)))+
-      '<div class="work-row-actions"><a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'">Open project</a> <a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'&amp;view=reviews">Review submissions</a></div></article>').join('')+'</section>';
+      '<div class="work-row-actions"><a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'">Open project</a> <a class="button outline" href="/workspace/tasks?item='+encodeURIComponent(t.id)+'&amp;view=reviews">Review submissions</a> '+earningsLink(t)+'</div></article>').join('')+'</section>';
 }
 
 export function taskAdministration(task,view) {
@@ -113,7 +129,7 @@ export function taskAdministration(task,view) {
   if(view==='finances'){
     const basis=billingOptions.find(([key])=>key===task.billing?.basis)?.[1];
     return '<section class="work-row"><h3>Project finances</h3>'+
-      (task.external?projectFigures(task,rows):'<p>'+(basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency))+'</section>';
+      (task.external?projectFigures(task,rows):'<p>'+(basis?money(task.billing.rate)+' · '+esc(basis):'Billing rate unset')+'</p>'+financialSummary(rows,currency))+earningsLink(task)+'</section>';
   }
   const stage=typeof location==='undefined'?null:new URLSearchParams(location.search).get('stage');
   const filter=typeof location==='undefined'?null:new URLSearchParams(location.search).get('milestone');

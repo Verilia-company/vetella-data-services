@@ -1,6 +1,8 @@
 const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'})+' EAT':'';
+export const money=(minor,currency)=>new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:currency==='USD'?2:0}).format(minor/(currency==='USD'?100:1));
 const icons={
+ earnings:'M3 6h17v14H3zM3 6l13-3v3m4 5h-6v4h6',
  back:'M20 12H4m7-7-7 7 7 7', next:'m9 6 6 6-6 6', add:'M5 12h14M12 5v14',
  chat:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',queue:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
  team:'M15 21v-2a6 6 0 0 0-12 0v2M9 4a4 4 0 1 0 .01 0M16 5a4 4 0 0 1 0 7m2 3q4 1 4 6',
@@ -32,6 +34,7 @@ const styles=`
 header,.row,.bar,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar,.row{justify-content:space-between}header{margin-bottom:18px}.bar{margin:16px 0}.grow{flex:1;min-width:0}.row{padding:16px 0;border-bottom:1px solid var(--line)}.row:last-child{border:none}.row strong{display:block}.panel,.stats{background:var(--panel);border-radius:20px;border:1px solid var(--line);padding:20px;margin:14px 0}.panel>h2{margin-bottom:12px}.hero{background:linear-gradient(108deg,#102a59,#164cc1);border-radius:22px;color:white;padding:23px;display:grid;gap:13px}.hero small{color:#dce8ff;font-weight:600}.hero select{background:#fff;color:#142b52;font-size:16px;font-weight:650;max-width:100%}.hero .bar{margin:0}.hero button{color:#123f97}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.stat b{font-size:26px;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.04em}.tabs{gap:6px;margin:18px 0}.tabs button{flex:auto;padding:8px 12px}.tabs .active{background:#163c85;color:white}.tag{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--soft);color:#1c50b0;font-weight:650;display:inline-block}.warn{background:#fff1db;color:#914500}.good{color:#10624b;background:#dff7ed}.empty{padding:26px 10px;text-align:center;color:var(--quiet)}
 input,select,textarea{width:100%;min-width:0;max-width:100%;font:inherit;border:1px solid #cbd7e7;border-radius:10px;padding:11px 12px;color:inherit;background:var(--panel);font-weight:400}textarea{resize:vertical}label,form,.stack{display:grid;gap:7px;min-width:0}label{font-weight:600;font-size:14px}form,.stack{gap:15px}form button{justify-self:start}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid>.panel{margin-top:0}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}.person{width:100%;text-align:left;justify-content:flex-start;color:inherit;gap:14px;padding:14px 7px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}.person strong{font-size:15px}.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#e9f0fe;color:#144aaf;font-weight:700}.notice{position:sticky;top:8px;z-index:3;background:#102953;color:#fff;padding:13px 16px;border-radius:12px;box-shadow:0 6px 20px #163e751a}.notice:empty{display:none}.thread{max-height:50dvh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.bubble{align-self:flex-start;max-width:88%;background:#f1f4fa;padding:12px 16px;border-radius:15px 15px 15px 2px;white-space:pre-wrap}.mine{align-self:flex-end;background:var(--soft);border-radius:15px 15px 2px 15px}.bubble small{margin:3px 0}.bubble .flat{min-height:30px;padding:0;font-size:12px}.note{white-space:pre-wrap}.barline{height:6px;background:#e4ecfa;border-radius:6px;margin-top:8px;overflow:hidden}.barline i{background:#2764e1;display:block;height:100%}summary{cursor:pointer;font-weight:650}.hint{margin-top:8px}*:focus-visible{outline:3px solid #438aff;outline-offset:2px}
+.income{width:100%;justify-content:flex-start;text-align:left;padding:14px;color:#123878;border-color:#bcd3ff;gap:12px}.income strong{font-size:16px}.income-stats .stat b{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}.split{border-radius:10px;background:#184bc5;height:10px;overflow:hidden}.split i{display:block;width:30%;height:100%;background:#27b8ab}
 @media(max-width:650px){main{padding:12px 12px 60px}.panel,.hero,.stats{padding:15px;border-radius:16px}.stats,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.tabs button{font-size:13px;padding:7px 10px}.person{display:grid;grid-template-columns:1fr auto;gap:6px}.person .avatar{display:none}.person .tag{grid-column:1;justify-self:start}.person svg{grid-column:2;grid-row:1/3}.actions button{flex:auto}.row .grow{flex-basis:100%}input,select,textarea{font-size:16px}.hero .bar{gap:6px}.bar{gap:10px}.stat b{font-size:23px}}
 `;
 export function mountOperations(node,call){
@@ -39,7 +42,7 @@ export function mountOperations(node,call){
  root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
- let index,project,data,person,tab=query.has('team')?'team':'queue',inbox=query.has('inbox'),busy=false,closed=false;
+ let index,project,data,person,tab=query.has('earnings')?'earnings':query.has('team')?'team':'queue',inbox=query.has('inbox'),busy=false,closed=false;
  let search='',filter='',owner='',timer,noticeTimer;
  const isLead=()=>!inbox&&project?.role!=='follow';
  const team=()=>data.team.filter(t=>t.role==='follow'&&t.active);
@@ -65,17 +68,88 @@ export function mountOperations(node,call){
    if(inbox)tab='chat';
    else{
      data=await request('read');
-     if(!isLead()&&!['queue','reports'].includes(tab))tab='queue';
+     if(!isLead()&&!['queue','reports','earnings'].includes(tab))tab='queue';
      if(person&&!data.people.some(p=>p.id===person))person=null;
    }
    if(!closed)await render();
  }
  function stat(label,value,hint=''){return '<div class="stat"><small>'+label+'</small><b>'+html(value)+'</b><small>'+html(hint)+'</small></div>';}
+ function earningsCard(){
+   const e=data.earnings;
+   if(!e)return '';
+   const due=e.ledger.filter(r=>!r.paid&&r.currency===e.currency).reduce((sum,r)=>sum+r.amount,0);
+   return '<button class="income" type="button" data-act="tab" data-key="earnings">'+icon('earnings')+
+     '<span class="grow"><strong>'+(index.super?'Team earnings':'My earnings')+'</strong><small>'+'Verified '+money(e.verified,e.currency)+' · Potential '+(e.potential==null?'—':money(e.potential,e.currency))+'</small></span>'+
+     '<span><strong>'+money(due,e.currency)+'</strong><small>Due</small></span>'+icon('next')+'</button>';
+ }
+ function earningsView(){
+   const e=data.earnings;
+   if(!e)return blank('Refresh to load earnings.');
+   const currency=e.currency,finance=e.finance;
+   const title=index.super?'Team earnings':e.isLead?'Project lead earnings':project.role==='follow'?'My follow-up earnings':'My project earnings';
+   const stats=[...new Set([currency,...e.ledger.map(r=>r.currency)])].map(cur=>{
+     const rows=e.ledger.filter(r=>r.currency===cur);
+     const total=rows.reduce((n,r)=>n+r.amount,0);
+     const paid=rows.reduce((n,r)=>n+(r.paid?r.amount:0),0);
+     return '<div class="stats income-stats">'+stat('Potential',cur===currency&&e.potential!=null?money(e.potential,cur):'—','If all active sign-ups succeed')+
+       stat('Verified',money(cur===currency?e.verified:total,cur),'Based on approved work')+stat('Due',money(total-paid,cur),'Unpaid balance')+stat('Paid',money(paid,cur),'Recorded payouts')+'</div>';
+   }).join('');
+   const batch=metrics(data.people);
+   const explanation='<p class="sub">Verified earnings include paid and unpaid work. '+money(e.estimate,currency)+' awaits client payment. The split can change until payment is confirmed.</p>';
+   const progress=index.super?'':'<section class="panel"><div class="bar"><strong>'+(isLead()?'Project success':'My success rate')+'</strong><strong>'+batch.rate+'</strong></div><div class="barline"><i style="width:'+(batch.n?batch.rate:'0%')+'"></i></div><small class="hint">'+batch.success+' of '+batch.n+' approved</small></section>';
+   const splitRow=(title,pool,lead)=>'<div class="row"><div class="grow"><strong>'+title+'</strong><small>Lead · '+(pool==null?'—':money(lead,currency))+'</small><small>Follow-up team · '+(pool==null?'—':money(pool-lead,currency))+'</small></div><strong>'+(pool==null?'—':money(pool,currency))+'</strong></div>';
+   const bookedLead=(e.history||[]).filter(r=>r.currency===currency).reduce((n,r)=>n+r.leadPool,0);
+   const bookedPool=(e.history||[]).filter(r=>r.currency===currency).reduce((n,r)=>n+r.pool,0);
+   const split=finance?splitRow('Potential',e.potential,bookedLead+Math.round((e.potential-bookedPool)*0.3))+splitRow('Verified',e.verified,bookedLead+Math.round(e.estimate*0.3)):'';
+   const help='<section class="panel"><h2>How we share earnings</h2><div class="split" aria-hidden="true"><i></i></div>'+
+     '<div class="bar"><strong>30% to the lead</strong><strong>70% to follow-up admins</strong></div>'+
+     split+'<details class="hint"><summary>How amounts are calculated</summary><p class="sub hint">The team receives 30% of Vetella’s share in Finances. The lead receives 9% of Vetella’s share. Follow-up admins share 21% in proportion to their success rates.</p>'+
+     '<p class="sub hint">Potential includes one approved set per remaining active sign-up, including revisions. It excludes withdrawals and declined applications. The forecast uses everyone’s projected success rates, so individual shares can move in either direction.</p>'+
+     '<p class="sub hint">Each success rate is approved contributors divided by all contributors assigned to that admin. We divide each rate by the sum of the team’s follow-up rates. Estimates can change until payment is confirmed. Success points are tracked separately.</p>'+
+     (e.unpriced||finance?.unpriced?'<p class="sub hint">Finances excludes approved work without billing terms.</p>':'')+
+     (!index.super&&project.role==='project'&&!e.isLead?'<p class="hint">Only the designated project lead receives the lead share.</p>':'')+'</details></section>';
+   const leads=data.team.filter(t=>t.active&&t.role==='project');
+   const controls=!finance?'':'<section class="panel stack"><h2>Project lead</h2>'+
+     (leads.length?'<form data-op="lead"><label>Lead for future allocations<select name="member" required>'+option('','Select a project admin')+leads.map(t=>option(t.id,t.name||t.email,e.lead)).join('')+'</select></label>'+submit('Save lead','team')+'</form>':
+       '<p>Assign a project admin in Team. A sole project admin becomes the lead automatically.</p>'+btn('Manage team','tab','team','','team'))+
+     '</section><section class="panel"><h2>From Project finances</h2>'+
+     '<div class="row">Vetella share after referral rewards<strong>'+money(finance.retained,currency)+'</strong></div>'+
+     '<div class="row">Already confirmed<strong>'+money(finance.booked,currency)+'</strong></div>'+
+     '<div class="row">Unconfirmed balance<strong>'+money(finance.available,currency)+'</strong></div>'+
+     (finance.available>0?'<form data-op="quote"><p class="sub">Confirm only once the client has paid for the entire unconfirmed balance. This records a receipt and locks the split. It does not send money.</p>'+
+       field('Client payment reference','reference','','minlength="3" maxlength="100" required')+submit('Preview split','earnings')+'</form>':
+       '<small>No new approved balance to confirm.</small>')+'</section>';
+   const receipts=!finance||!e.history?.length?'':'<section class="panel"><h2>Client payment history</h2>'+e.history.map(r=>
+      '<div class="row"><div class="grow"><strong>'+html(r.reference)+'</strong><small>'+date(r.date)+' · Vetella '+money(r.net,r.currency)+' · Team '+money(r.pool,r.currency)+'</small></div>'+
+      (r.held?btn('Review held '+money(r.held,r.currency),'held',r.id):'<span class="tag good">Allocated</span>')+'</div>').join('')+'</section>';
+   const ledger='<section class="panel"><h2>'+(index.super?'Staff payouts':'My earnings history')+'</h2>'+
+     (e.ledger.map((r,i)=>{
+       const label=r.category==='lead'?'Project lead':'Follow-up · '+r.wins+' of '+r.n+' approved · '+(100*r.weight).toFixed(2)+'% of follow-up pool';
+       return '<div class="row"><div class="grow"><strong>'+html(index.super?(r.name||name(r.who)):r.category==='lead'?'Project lead':'Follow-up admin')+'</strong><small>'+date(r.date)+' · '+html(label)+'</small>'+
+         (r.paid?'<small>Paid '+date(r.paid)+'</small>':'')+'</div><strong>'+money(r.amount,r.currency)+'</strong>'+
+         (r.paid?'<span class="tag good">Paid</span>':!r.amount?'<small>Rounded to zero</small>':index.super?btn('Record payout','settle',i):'<span class="tag warn">Due</span>')+'</div>';
+     }).join('')||blank('Confirmed earnings will appear here once a client payment is recorded.'))+'</section>';
+   const comparison=!finance?'':'<section class="panel"><h2>Vetella’s share</h2><div class="grid">'+stat('Potential',finance.potential==null?'—':money(finance.potential,currency),finance.active+' active sign-ups')+stat('Actual',money(finance.retained,currency),finance.approved+' verified contributors')+'</div><div class="barline"><i style="width:'+Math.min(100,100*finance.approved/Math.max(1,finance.active))+'%"></i></div><small class="hint">After contributor and referral rewards. Only approved work adds to the actual share.</small></section>';
+   return comparison+'<h2>'+title+'</h2>'+stats+explanation+progress+help+controls+receipts+ledger;
+ }
+ async function preview(fields){
+   const q=await request('quote',fields);
+   const held=q.leadPool+q.followPool-q.lines.reduce((sum,r)=>sum+r.amount,0);
+   if(fields.receipt&&!q.lines.length){notify('No eligible recipients yet. Check the lead and follow-up success rates.');return;}
+   const lines=q.lines.map(r=>name(r.uid)+' ('+(r.category==='lead'?'lead':r.wins+'/'+r.n+' approved')+')  '+money(r.amount,q.currency));
+   const promptText=[project.title,fields.receipt?'Allocate held funds':'Confirm full client payment · '+q.reference,
+     'Vetella share  '+money(q.net,q.currency),'Team pool  '+money(q.pool,q.currency),...lines,
+     ...(held?['On hold pending eligible staff  '+money(held,q.currency)]:[]),
+     'Save these earnings? No money will be sent.'].join('\n');
+   if(!confirm(promptText))return;
+   await request(fields.receipt?'release':'book',{...fields,version:q.version});
+   await load();notify('Allocation saved. No transfer was made.');
+ }
  function summary(){
    const m=metrics(data.people);
    const points=data.totals.reduce((n,r)=>n+Number(r.points),0);
    const waiting=data.people.filter(p=>open(p)&&(issue(p)||reply(p)||!reportFor(p)||Date.parse(reportFor(p)?.follow_at)<=Date.now())).length;
-   return '<div class="stats">'+stat(isLead()?'Sign-ups':'My allocations',m.n,waiting+' need attention')+
+   return earningsCard()+'<div class="stats">'+stat(isLead()?'Sign-ups':'My allocations',m.n,waiting+' need attention')+
      stat('Success rate',m.rate,m.success+' approved')+stat('Failure rate',m.failure,m.rejected+' failed checks')+stat('Confirmed points',points,
      isLead()?data.people.filter(p=>open(p)&&!p.agent).length+' unassigned':data.totals[0]?.ugx!=null?Number(data.totals[0].ugx).toLocaleString()+' UGX':'Reviewed reports')+'</div>';
  }
@@ -113,7 +187,7 @@ export function mountOperations(node,call){
  }
  function reports(member){
    const records=data.reports.filter(r=>!member||r.member===member);
-   return '<section class="panel"><h2>Follow-up reports</h2><p class="sub">One credit per contributor and project. A report must precede verified approval. A separate reviewer confirms points at the current rate. No automatic payout.</p>'+
+   return '<section class="panel"><h2>Follow-up reports</h2><p class="sub">One credit per contributor and project. A report must precede verified approval. A separate reviewer confirms success points. No automatic payout.</p>'+
     (records.map(r=>{
       const p=data.people.find(x=>x.id===r.member),credited=data.reports.some(x=>x.member===r.member&&x.decision==='Confirmed');
       const eligible=p?.approved&&!p.withdrawn&&p.agent===r.agent&&Date.parse(r.stamp)>=Date.parse(p.assigned)&&Date.parse(r.stamp)<=Date.parse(p.approvedAt);
@@ -134,8 +208,8 @@ export function mountOperations(node,call){
        (t.role==='follow'?'<p class="hint">'+m.n+' assigned · '+m.rate+' success · '+m.failure+' failed · '+(credit?.points||0)+' pts'+(credit?.ugx!=null?' · '+Number(credit.ugx).toLocaleString()+' UGX':'')+'</p>':'')+'</div>'+
        (t.role==='follow'?btn('View batch','batch',t.id):'')+(index.super?btn('Remove','revoke',t.id,'danger'):'')+'</article>';
     }).join('')||blank('No team assigned yet.'))+'</section>'+
-    (index.super?'<section class="panel"><h2>Compensation</h2><form data-op="points"><div class="grid">'+field('Points per verified success','points',cfg.points,'type="number" min="1" max="10000" required')+
-    field('UGX per point · optional','ugx',cfg.ugx,'type="number" min="0" max="10000000"')+'</div><small>Changes apply to future confirmations. A blank rate records points only.</small>'+submit('Save rates','edit')+'</form></section>':'')+
+    (index.super?'<section class="panel"><h2>Success points</h2><form data-op="points">'+field('Points per verified success','points',cfg.points,'type="number" min="1" max="10000" required')+
+    '<small>Points track performance. The Earnings tab uses the team’s success rates.</small>'+submit('Save points','edit')+'</form></section>':'')+
     '<details class="panel"><summary>Recent changes</summary>'+(data.log||[]).map(l=>'<div class="row"><span>'+html(name(l.actor))+' · '+html(l.event)+(l.subject?' · '+html(name(l.subject)):'')+(l.detail?.agent?' → '+html(name(l.detail.agent)):'')+'</span><small>'+date(l.stamp)+'</small></div>').join('')+'</details>';
  }
  function editor(create){
@@ -162,14 +236,14 @@ export function mountOperations(node,call){
  }
  async function render(){
    const choices=inbox?index.threads:index.projects;
-   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],['report','Reports','reports'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
+   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],['report','Reports','reports'],['earnings','Earnings'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
    body.innerHTML='<div class="hero"><div class="bar"><div><small>'+(inbox?'Vetella':roleName[project.role])+'</small><h1>'+(inbox?'Private messages':'Project operations')+'</h1></div>'+
     (!inbox&&(index.super||index.projects.some(t=>t.role==='project'))?btn('New project','tab','create','','add'):'')+'</div>'+
     '<select id="project" aria-label="Current project">'+choices.map(t=>option(t.id,t.title+(inbox?'':' · '+t.status),project.id)).join('')+'</select></div>'+
     (inbox?'<section class="panel"><h2>Project team</h2>'+thread()+'</section>':
       '<nav class="tabs">'+tabs.map(([symbol,label,k=symbol])=>btn(label,'tab',k,k===tab?'active':'',symbol)).join('')+'</nav>'+
        (person?detail(data.people.find(p=>p.id===person)):
-       tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():
+       tab==='earnings'?earningsView():tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():
        tab==='chat'?'<section class="panel"><h2>Shared project chat</h2>'+thread()+'</section>':editor(tab==='create')));
    if($('#list'))list();
    await messages();
@@ -179,13 +253,21 @@ export function mountOperations(node,call){
    const el=e.target;
    if(el.id==='filter'){filter=el.value;list();}
    if(el.id==='owner'){owner=el.value;list();}
-   if(el.id==='project')run(async()=>{person=null;owner=search=filter='';tab='queue';await load(el.value);});
+   if(el.id==='project')run(async()=>{person=null;owner=search=filter='';if(tab!=='earnings')tab='queue';await load(el.value);});
  });
  root.addEventListener('click',e=>{
    const button=e.target.closest('[data-act]');if(!button)return;
    const {act,key}=button.dataset;
    run(async()=>{
      if(act==='refresh'){await load();return;}
+     if(act==='held'){await preview({receipt:key});return;}
+     if(act==='settle'){
+       const row=data.earnings.ledger[Number(key)];
+       const reference=prompt('Record a completed payout of '+money(row.amount,row.currency)+' to '+(row.name||name(row.who))+'. Enter the transfer reference. This will not send money.');
+       if(!reference?.trim())return;
+       await request('settle',{receipt:row.id,category:row.category,member:row.who,reference});
+       await load();notify('Payout recorded.');return;
+     }
      if(act==='person')person=key;
      else if(act==='tab'){person=null;tab=key;}
      else if(act==='batch'){person=null;tab='queue';owner=key;filter=search='';}
@@ -216,6 +298,7 @@ export function mountOperations(node,call){
      }
      const button=form.querySelector('button');button.disabled=true;
      try{
+       if(op==='quote'){await preview(fields);return;}
        const result=await request(op,fields);
        if(op==='post'){form.reset();await messages();$('#thread').scrollTop=$('#thread').scrollHeight;return;}
        if(op==='create'){tab='edit';owner=filter=search='';}
@@ -229,10 +312,10 @@ export function mountOperations(node,call){
    if(closed||document.hidden||!project||busy)return;
    run(async()=>{
      if($('#thread'))await messages();
-     if(inbox||!['queue','reports','team'].includes(tab))return;
+     if(inbox||!['queue','reports','team','earnings'].includes(tab))return;
      const fresh=await request('read');
      if(JSON.stringify(fresh)===JSON.stringify(data))return;
-     if(person||root.activeElement||tab==='team'){
+     if(person||root.activeElement?.matches('input,select,textarea')||tab==='team'||root.querySelector('form[data-op="quote"] input')?.value){
        const current=fresh.people.find(p=>p.id===person);
        if(person&&!current){person=null;data=fresh;await render();return;}
        notify(current?'Latest stage · '+current.stage+' — refresh to see changes.':'Project updated. Refresh to see changes.');

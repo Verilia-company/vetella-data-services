@@ -27,3 +27,13 @@ test('rates use unique cases, with blocked and pending separated from failed che
  assert.deepEqual(metrics([{stage:'Blocked'},{stage:'Submitted'},{stage:'Revision requested'},{stage:'Approved',approved:true}]),
    {n:4,success:1,rejected:1,rate:'25%',failure:'25%'});
 });
+test('receipt, lead and payout commands accept neither user-supplied money nor weights',()=>{
+ const version='f'.repeat(32);
+ assert.deepEqual(operationInput({op:'book',project,reference:'Ref-5',net:'1',currency:'USD',amount:'200',version,weight:99}),
+    {op:'book',project,reference:'Ref-5',version});
+ assert.deepEqual(operationInput({op:'figures',project,member:'abc'}),{op:'figures'});
+ assert.throws(()=>operationInput({op:'book',project,reference:'abc'}));
+ assert.throws(()=>operationInput({op:'release',project,receipt:'abc',version}));
+ assert.throws(()=>operationInput({op:'settle',project,member:crypto.randomUUID(),receipt:crypto.randomUUID(),category:'lead'}));
+ assert.throws(()=>operationInput({op:'lead',project,member:'all'}));
+});

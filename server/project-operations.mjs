@@ -12,18 +12,29 @@ export function operationInput(input){
  function id(key){
    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(field(key,36)))invalid();
  }
- if(op==='index')return clean;
+ if(op==='index'||op==='figures')return clean;
  if(op!=='create'&&!/^[\w-]+$/.test(field('project',160)))invalid();
  switch(op){
    case 'intent':case 'read':case 'balance':break;
+   case 'lead':id('member');break;
+   case 'quote':case 'book':case 'release':
+     if(op==='release'||(op==='quote'&&input.receipt))id('receipt');
+     else if(field('reference',100).length<3)invalid('Enter the client payment reference.');
+     if(op!=='quote'&&!/^[a-f0-9]{32}$/.test(field('version',32)))invalid('Preview this allocation again.');
+     break;
+   case 'settle':
+     id('receipt');id('member');
+     if(!['lead','follow'].includes(field('category',10))||field('reference',100).length<3)invalid('Enter the completed payout reference.');
+     break;
    case 'grant':
      if(!['project','follow'].includes(field('role',10))||!/^\S+@\S+\.\S+$/.test(field('email',254)))invalid();
      break;
    case 'assign':id('agent');id('member');break;
    case 'revoke':id('member');break;
    case 'points':
-     if(!/^[1-9]\d{0,4}$/.test(field('points',5))||+clean.points>10000||
-       !/^\d{0,8}$/.test(field('ugx',8,false))||+clean.ugx>10000000)invalid('Use whole points and a valid UGX rate.');
+     if(!/^[1-9]\d{0,4}$/.test(field('points',5))||+clean.points>10000)invalid('Use whole points.');
+     // Success points are not a second cash entitlement.
+     clean.ugx='';
      break;
    case 'review':
      if(!/^[1-9]\d{0,17}$/.test(field('report',18))||!['Confirmed','Declined'].includes(field('decision',12)))invalid();

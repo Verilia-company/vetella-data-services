@@ -51,7 +51,9 @@ export default async function handler(req,res){
      return res.status(200).json(result);
    }catch(e){
      if(e.dbCode==='42501')return res.status(403).json({error:'This account does not have access to that project or assignment.'});
-     if(e.dbCode==='23505')return res.status(409).json({error:'This success has already been credited.'});
+     if(e.dbCode==='23505')return res.status(409).json({error:payload.op==='book'?'This receipt reference was already recorded.':'This success has already been credited.'});
+     if(e.dbCode==='P0001'&&['quote','book','release','settle','lead'].includes(payload.op))
+       return res.status(409).json({error:'The balance, lead or allocation changed. Refresh Earnings and review it again.'});
      if(e.dbCode==='P0001')return res.status(409).json({error:payload.op==='grant'?'Choose a verified, active member without platform admin access or an outstanding invitation.':'This action is unavailable. Refresh and check the latest assignment or outcome.'});
      throw e;
    }

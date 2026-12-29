@@ -41,7 +41,7 @@ import { offerBrowserPush, registrationPush } from "./workspace-push.js";
 import { authPath, currentPage } from "./auth-route.js";
 
 import { submissionWindow, submissionLimit, taskCurrency, taskMoney } from "./task-terms.js";
-import { projectFinances, taskAdministration } from "./task-operations.js";
+import { projectFinances, taskAdministration, showVerifiedShares } from "./task-operations.js";
 import { readiness, taskApplication } from "./task-readiness.js";
 import { projects } from "./projects.js";
 import { clientOverview, projectView, briefDraftKey } from "./projects-view.js";
@@ -543,6 +543,7 @@ function render() {
     content: panel(user, tab, admin,record),
     message: missing ? "This task is unavailable for your account." : message,
   });
+  if(user.opsOwner&&admin)void showVerifiedShares(app,api);
   prepareQuestionEditors(app);
   if (tab === "notifications") {openInbox(app); if(focused)void openThread(record);} 
   if (tab === "learning" && learner) observePrices(app, "learning");
@@ -892,6 +893,7 @@ app.addEventListener("click", (event) => {
   if (
     url.origin !== location.origin ||
     (getSession()?.role==="admin" && ["/workspace/payouts","/workspace/projects"].includes(url.pathname)) ||
+    url.pathname === "/workspace/operations" ||
     url.pathname === "/workspace/courses/editor" ||
     url.searchParams.has("previewRole") ||
     url.searchParams.has("ref") ||
