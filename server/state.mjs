@@ -53,6 +53,11 @@ export function stateFor(load,experiment=false) {
  const staff=identity?.admin && data.staffProfiles.find(record=>record.email===identity.email);
  const memberRole=['client','contributor'].includes(p?.role)?p.role:'new';
  const user=identity?{name:(!contributing&&staff?.name) || p?.name || identity.name,email:identity.email,role:identity.admin&&!contributing?'admin':memberRole,paused:load.paused}:null;
+ if(user&&!load.paused){
+   if(identity.owner)user.opsOwner=true;
+   if(identity.operations)user.opsTeam=true;
+   if(identity.projectInbox)user.opsInbox=true;
+ }
  if(user&&identity.admin&&!load.paused){
    user.canSwitch=true;
    user.memberRole=memberRole;

@@ -360,7 +360,8 @@ function render() {
   }
   const admin = user.role === "admin",
     learner = user.role === "contributor";
-  const tabs = admin ? adminTabs : learner ? learnerTabs : clientTabs;
+  const tabs = admin ? {...adminTabs} : learner ? learnerTabs : clientTabs;
+  if(admin&&!user.opsOwner)delete tabs.permissions;
   const startProject=new URLSearchParams(location.search).get("start")==="1";
   const { tab, path, record } = workspaceRoute(location, tabs);
   if(tab==="tasks" && record && preliminary(tasks().find(t=>t.id===record)) && !admin){
@@ -417,6 +418,9 @@ function render() {
   app.renderWorkspace({
     guide:learner?{open:joined||(hello?'community':''),ask:(track,text)=>api('guide-private',{track,text})}:undefined,
     ...dashboard,
+    opsOwner:user.opsOwner,
+    opsTeam:user.opsTeam,
+    opsInbox:user.opsInbox,
     resumeProjects:learner&&tab==="overview"?tasks().filter(t=>t.external?.journey&&canStart(t,user.email)&&!submissionWindow(t)&&t.external.journey.current!=="Paid")
       .map(t=>({id:t.id,title:t.title,...t.external.journey})):[],
     staff: user.canSwitch || admin ? {
@@ -448,6 +452,7 @@ function render() {
     external:detail&&tasks().find(t=>t.id===detail.id)?.external?{
        ...tasks().find(t=>t.id===detail.id).external,
        startProject,
+       registerIntent:()=>api('project-ops',{op:'intent',project:detail.id}).catch(()=>{}),
        chat:readLocal("taskDiscussionsEnabled",false)&&startedTasks(user.email).includes(detail.id)&&tasks().find(t=>t.id===detail.id)?.external?.ready?"/workspace/community?item="+encodeURIComponent(detail.id):undefined,
        details:tasks().find(t=>t.id===detail.id).projectDetails,
        result:submissionsFor(detail.id,user.email)[0]?.status,

@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {operationInput} from '../server/project-operations.mjs';
+import {metrics} from '../public/assets/project-operations.js';
+const project='true-face-2026';
+test('only validated fields cross the operations boundary',()=>{
+ assert.deepEqual(operationInput({op:'read',project,actor:'forged',role:'super',service_key:'a'}),{op:'read',project});
+ assert.throws(()=>operationInput({op:'grant',project,role:'super',email:'a@example.com'}));
+ assert.throws(()=>operationInput({op:'report',project,note:'x',member:'bad'}));
+ assert.throws(()=>operationInput({op:'assign',project,member:crypto.randomUUID(),agent:'all'}));
+ assert.throws(()=>operationInput({op:'points',project,points:'0',ugx:'-8'}));
+ assert.throws(()=>operationInput({op:'review',project,report:'5',decision:'Paid'}));
+ assert.throws(()=>operationInput({op:'post',project,note:' '}));
+ assert.deepEqual(operationInput({op:'thread',project,channel:'personal',member:crypto.randomUUID()}),{op:'thread',project,channel:'personal'});
+});
+test('new projects cannot override billing, status or ownership',()=>{
+ const d={op:'create',title:'Image QA',description:'Review',instructions:'Check labels',skill:'QA',reward:'5',currency:'USD',billing:20,status:'published',owner:'self'};
+ const clean=operationInput(d);
+ assert.equal(clean.billing,undefined);
+ assert.equal(clean.status,undefined);
+ assert.equal(clean.owner,undefined);
+ assert.throws(()=>operationInput({...d,url:'javascript:alert(0)'}));
+ assert.throws(()=>operationInput({...d,deadline:'2027-02-30'}));
+});
+test('rates use unique cases, with blocked and pending separated from failed checks',()=>{
+ assert.equal(metrics([]).rate,'—');
+ assert.deepEqual(metrics([{stage:'Blocked'},{stage:'Submitted'},{stage:'Revision requested'},{stage:'Approved',approved:true}]),
+   {n:4,success:1,rejected:1,rate:'25%',failure:'25%'});
+});

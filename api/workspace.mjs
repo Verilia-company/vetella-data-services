@@ -1,3 +1,4 @@
+import {operationInput} from '../server/project-operations.mjs';
 import {direct} from '../server/direct.mjs';
 import {publicBrief} from '../server/external-project.mjs';
 import {reminders,sendReminders} from '../server/project-reminders.mjs';
@@ -41,6 +42,20 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>(body.action==='discussion-post'?2850000:150000)||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='project-ops'){
+   const payload=operationInput(body.input);
+   try{
+     const result=await database('workspace_operations',token,{payload});
+     if(result.posted)queuePush(waitUntil,database,token,['discussion:'+result.posted]);
+     if(['edit','create'].includes(payload.op))waitUntil(database('workspace_load',token,{}).then(load=>sync(getCache(),load.rows)).catch(()=>{}));
+     return res.status(200).json(result);
+   }catch(e){
+     if(e.dbCode==='42501')return res.status(403).json({error:'This account does not have access to that project or assignment.'});
+     if(e.dbCode==='23505')return res.status(409).json({error:'This success has already been credited.'});
+     if(e.dbCode==='P0001')return res.status(409).json({error:payload.op==='grant'?'Choose a verified, active member without platform admin access or an outstanding invitation.':'This action is unavailable. Refresh and check the latest assignment or outcome.'});
+     throw e;
+   }
+ }
  if(body.action==='setup-step'){
    const step=body.input.step;
    if(!['basics','consent'].includes(step))return res.status(400).json({error:'Invalid stage.'});
@@ -67,6 +82,7 @@ export default async function handler(req,res){
    const {user}=stateFor(await database('workspace_load',token,{}));
    if(user?.role!=='admin'||user.paused)return res.status(403).json({error:'Active administrator access required.'});
    if(body.action==='delivery-log')return res.status(200).json(await database('workspace_mail_history',token,{cursor_at:body.input.before||null}));
+   if(!user.opsOwner)return res.status(403).json({error:'Only the CEO can grant access.'});
    const promote=body.action==='promote-user';
    const {email,id,confirmation}=body.input;
    if(promote&&(!id||typeof id!=='string'||!email||typeof email!=='string'||email===user.email||email!==confirmation))

@@ -1,0 +1,245 @@
+const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'})+' EAT':'';
+const icons={
+ back:'M20 12H4m7-7-7 7 7 7', next:'m9 6 6 6-6 6', add:'M5 12h14M12 5v14',
+ chat:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',queue:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
+ team:'M15 21v-2a6 6 0 0 0-12 0v2M9 4a4 4 0 1 0 .01 0M16 5a4 4 0 0 1 0 7m2 3q4 1 4 6',
+ report:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
+ refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',send:'M3 3l18 9-18 9 4-9zM7 12h14'
+};
+const icon=k=>icons[k]?'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>':'';
+const btn=(label,action,key='',style='',symbol='')=>'<button type="button" class="'+style+'" data-act="'+action+'" data-key="'+html(key)+'">'+icon(symbol)+html(label)+'</button>';
+const field=(label,key,val='',more='')=>'<label>'+label+'<input name="'+key+'" value="'+html(val)+'" '+more+'></label>';
+const area=(label,key,val='',max=1200)=>'<label>'+label+'<textarea required name="'+key+'" maxlength="'+max+'" rows="3">'+html(val)+'</textarea></label>';
+const option=(key,label,selected)=>'<option value="'+html(key)+'" '+(key===selected?'selected':'')+'>'+html(label)+'</option>';
+const submit=(label,symbol)=>'<button class="primary">'+icon(symbol)+label+'</button>';
+const blank=t=>'<p class="empty">'+html(t)+'</p>';
+const roleName={follow:'Follow-up admin',project:'Project admin',super:'CEO · Super admin'};
+const issue=p=>['Revision requested','Blocked','Screening · Declined'].includes(p.stage);
+const failed=p=>['Revision requested','Screening · Declined'].includes(p.stage);
+const open=p=>!p.approved&&!p.withdrawn;
+const reply=p=>p.lastReply&&(!p.lastSent||Date.parse(p.lastReply)>Date.parse(p.lastSent));
+const ratio=(a,b)=>b?Math.round(100*a/b)+'%':'—';
+export function metrics(people){
+ const n=people.length;
+ const success=people.filter(p=>p.approved&&!p.withdrawn).length;
+ const rejected=people.filter(p=>failed(p)&&!p.withdrawn).length;
+ return {n,success,rejected,rate:ratio(success,n),failure:ratio(rejected,n)};
+}
+const styles=`
+:host{display:block;background:#f4f7fc;color:#122846;min-height:100dvh;font:15px/1.45 system-ui,sans-serif;--blue:#174fd2;--soft:#eaf1ff;--line:#dfe7f2;--quiet:#526780;--panel:white;color-scheme:light}
+*{box-sizing:border-box}main{margin:auto;max-width:1100px;padding:22px 24px 70px;overflow-wrap:anywhere}h1,h2,h3,p,ul{margin:0}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.035em;line-height:1.2}h2{font-size:19px;letter-spacing:-.02em}h3{font-size:16px}small,.sub{color:var(--quiet);font-size:13px}small{display:block}a,button{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:inherit;font-weight:650;font-size:14px;cursor:pointer;color:var(--blue);text-decoration:none;border-radius:11px;border:1px solid var(--line);padding:9px 14px;min-height:43px;background:var(--panel)}button:hover,a:hover,.active{background:var(--soft);border-color:#abc6ff}button:disabled{opacity:.6;cursor:wait}button.primary{background:var(--blue);border-color:transparent;color:white}button.primary:hover{background:#113b9d}.flat{background:none;border:none;padding-inline:4px}.danger{color:#9c372b}svg{flex:none}
+header,.row,.bar,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar,.row{justify-content:space-between}header{margin-bottom:18px}.bar{margin:16px 0}.grow{flex:1;min-width:0}.row{padding:16px 0;border-bottom:1px solid var(--line)}.row:last-child{border:none}.row strong{display:block}.panel,.stats{background:var(--panel);border-radius:20px;border:1px solid var(--line);padding:20px;margin:14px 0}.panel>h2{margin-bottom:12px}.hero{background:linear-gradient(108deg,#102a59,#164cc1);border-radius:22px;color:white;padding:23px;display:grid;gap:13px}.hero small{color:#dce8ff;font-weight:600}.hero select{background:#fff;color:#142b52;font-size:16px;font-weight:650;max-width:100%}.hero .bar{margin:0}.hero button{color:#123f97}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.stat b{font-size:26px;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.04em}.tabs{gap:6px;margin:18px 0}.tabs button{flex:auto;padding:8px 12px}.tabs .active{background:#163c85;color:white}.tag{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--soft);color:#1c50b0;font-weight:650;display:inline-block}.warn{background:#fff1db;color:#914500}.good{color:#10624b;background:#dff7ed}.empty{padding:26px 10px;text-align:center;color:var(--quiet)}
+input,select,textarea{width:100%;min-width:0;max-width:100%;font:inherit;border:1px solid #cbd7e7;border-radius:10px;padding:11px 12px;color:inherit;background:var(--panel);font-weight:400}textarea{resize:vertical}label,form,.stack{display:grid;gap:7px;min-width:0}label{font-weight:600;font-size:14px}form,.stack{gap:15px}form button{justify-self:start}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid>.panel{margin-top:0}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}.person{width:100%;text-align:left;justify-content:flex-start;color:inherit;gap:14px;padding:14px 7px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}.person strong{font-size:15px}.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#e9f0fe;color:#144aaf;font-weight:700}.notice{position:sticky;top:8px;z-index:3;background:#102953;color:#fff;padding:13px 16px;border-radius:12px;box-shadow:0 6px 20px #163e751a}.notice:empty{display:none}.thread{max-height:50dvh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.bubble{align-self:flex-start;max-width:88%;background:#f1f4fa;padding:12px 16px;border-radius:15px 15px 15px 2px;white-space:pre-wrap}.mine{align-self:flex-end;background:var(--soft);border-radius:15px 15px 2px 15px}.bubble small{margin:3px 0}.bubble .flat{min-height:30px;padding:0;font-size:12px}.note{white-space:pre-wrap}.barline{height:6px;background:#e4ecfa;border-radius:6px;margin-top:8px;overflow:hidden}.barline i{background:#2764e1;display:block;height:100%}summary{cursor:pointer;font-weight:650}.hint{margin-top:8px}*:focus-visible{outline:3px solid #438aff;outline-offset:2px}
+@media(max-width:650px){main{padding:12px 12px 60px}.panel,.hero,.stats{padding:15px;border-radius:16px}.stats,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.tabs button{font-size:13px;padding:7px 10px}.person{display:grid;grid-template-columns:1fr auto;gap:6px}.person .avatar{display:none}.person .tag{grid-column:1;justify-self:start}.person svg{grid-column:2;grid-row:1/3}.actions button{flex:auto}.row .grow{flex-basis:100%}input,select,textarea{font-size:16px}.hero .bar{gap:6px}.bar{gap:10px}.stat b{font-size:23px}}
+`;
+export function mountOperations(node,call){
+ const root=node.shadowRoot||node.attachShadow({mode:'open'});
+ root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
+ const $=q=>root.querySelector(q),body=$('#body');
+ const query=new URLSearchParams(location.search);
+ let index,project,data,person,tab=query.has('team')?'team':'queue',inbox=query.has('inbox'),busy=false,closed=false;
+ let search='',filter='',owner='',timer,noticeTimer;
+ const isLead=()=>!inbox&&project?.role!=='follow';
+ const team=()=>data.team.filter(t=>t.role==='follow'&&t.active);
+ const name=id=>data.team.find(t=>t.id===id)?.name||data.people.find(p=>p.id===id)?.name||(id===index.me?'You':id?'Former staff or member':'Automatic');
+ const reportFor=p=>data.reports.find(r=>r.member===p.id&&r.agent===p.agent);
+ const request=(op,extras={})=>call({op,project:project?.id,...extras});
+ function notify(message){clearTimeout(noticeTimer);$('.notice').textContent=message;if(message)noticeTimer=setTimeout(()=>$('.notice').textContent='',7000);}
+ async function run(fn){
+   if(busy||closed)return;
+   busy=true;
+   try{await fn();}
+   catch(e){
+     if(e.status===403||e.status===401||!index)body.innerHTML=blank('No workspace data available.')+btn('Reload','refresh');
+     notify(e.message||'Please retry.');
+   }finally{busy=false;}
+ }
+ async function load(id=project?.id){
+   index=await call({op:'index'});
+   if(!index.projects.length&&index.threads.length)inbox=true;
+   const options=inbox?index.threads:index.projects;
+   project=options.find(t=>t.id===id)||options[0];
+   if(!project){body.innerHTML=blank(inbox?'No private conversations yet.':'No project access assigned to your account.');return;}
+   if(inbox)tab='chat';
+   else{
+     data=await request('read');
+     if(!isLead()&&!['queue','reports'].includes(tab))tab='queue';
+     if(person&&!data.people.some(p=>p.id===person))person=null;
+   }
+   if(!closed)await render();
+ }
+ function stat(label,value,hint=''){return '<div class="stat"><small>'+label+'</small><b>'+html(value)+'</b><small>'+html(hint)+'</small></div>';}
+ function summary(){
+   const m=metrics(data.people);
+   const points=data.totals.reduce((n,r)=>n+Number(r.points),0);
+   const waiting=data.people.filter(p=>open(p)&&(issue(p)||reply(p)||!reportFor(p)||Date.parse(reportFor(p)?.follow_at)<=Date.now())).length;
+   return '<div class="stats">'+stat(isLead()?'Sign-ups':'My allocations',m.n,waiting+' need attention')+
+     stat('Success rate',m.rate,m.success+' approved')+stat('Failure rate',m.failure,m.rejected+' failed checks')+stat('Confirmed points',points,
+     isLead()?data.people.filter(p=>open(p)&&!p.agent).length+' unassigned':data.totals[0]?.ugx!=null?Number(data.totals[0].ugx).toLocaleString()+' UGX':'Reviewed reports')+'</div>';
+ }
+ function queue(){
+   return '<section class="panel"><div class="bar"><h2>'+(isLead()?'Project sign-ups':'My follow-ups')+'</h2><small id="count"></small></div><div class="filters">'+
+    '<input type="search" aria-label="Find contributor" placeholder="Search name or email" value="'+html(search)+'">'+
+    '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+'</select>'+
+    (isLead()?'<select aria-label="Filter by admin" id="owner">'+option('','All admins',owner)+option('none','Unassigned',owner)+team().map(t=>option(t.id,t.name,owner)).join('')+'</select>':'')+
+    '</div><div id="list"></div></section><details class="panel"><summary>Where people are getting stuck</summary>'+
+    '<p class="sub hint">Success counts people with approved work. Failure counts those currently declined at screening or asked to revise. Both rates use all visible sign-ups. Blocked, withdrawn and pending cases are shown separately.</p>'+
+    [...new Set(data.people.map(p=>p.stage))].map(s=>{
+      const n=data.people.filter(p=>p.stage===s).length;
+      return '<div class="row"><div class="grow">'+html(s)+'<div class="barline"><i style="width:'+ratio(n,data.people.length)+'"></i></div></div><strong>'+n+'</strong></div>';
+    }).join('')+'</details>';
+ }
+ function list(){
+   const rows=data.people.map(p=>{
+     const r=reportFor(p),due=Date.parse(r?.follow_at)<=Date.now()&&open(p);
+     const flag=open(p)&&(reply(p)||issue(p)||due||!r||['Needs help','Escalated'].includes(r.outcome));
+     return {p,r,due,flag,score:reply(p)?5:due?4:flag&&issue(p)?3:flag?2:open(p)?1:0};
+   }).filter(({p,flag,due})=>
+    (!owner||(p.agent||'none')===owner)&&(!search||(p.name+' '+p.email).toLowerCase().includes(search.toLowerCase()))&&
+    (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag)
+   ).sort((a,b)=>b.score-a.score||Date.parse(b.p.activity||0)-Date.parse(a.p.activity||0));
+   $('#count').textContent=rows.length+' of '+data.people.length;
+   $('#list').innerHTML=rows.map(({p,r,due})=>'<button type="button" class="person" data-act="person" data-key="'+html(p.id)+'"><span class="avatar">'+html((p.name||p.email).slice(0,1).toUpperCase())+'</span><span class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
+    html([isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',date(p.activity)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
+ }
+ function detail(p){
+   return '<div class="bar">'+btn('All sign-ups','tab','queue','flat','back')+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small></div><div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
+    (isLead()&&open(p)?'<form data-op="assign"><label>Follow-up admin<select name="agent" required>'+option('','Choose an admin')+team().filter(t=>t.id!==p.id).map(t=>option(t.id,t.name,p.agent)).join('')+'</select></label>'+submit('Save assignment','team')+'</form>':'')+'</div>'+
+    (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+thread()+'</section>'+
+    (!isLead()&&open(p)?'<section class="panel"><h2>Log a follow-up</h2><form data-op="report"><label>Outcome<select name="outcome">'+['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
+    area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save report','report')+'</form></section>':'')+'</div>':'')+reports(p.id);
+ }
+ function reports(member){
+   const records=data.reports.filter(r=>!member||r.member===member);
+   return '<section class="panel"><h2>Follow-up reports</h2><p class="sub">One credit per contributor and project. A report must precede verified approval. A separate reviewer confirms points at the current rate. No automatic payout.</p>'+
+    (records.map(r=>{
+      const p=data.people.find(x=>x.id===r.member),credited=data.reports.some(x=>x.member===r.member&&x.decision==='Confirmed');
+      const eligible=p?.approved&&!p.withdrawn&&p.agent===r.agent&&Date.parse(r.stamp)>=Date.parse(p.assigned)&&Date.parse(r.stamp)<=Date.parse(p.approvedAt);
+      return '<article class="row"><div class="grow"><strong>'+html(p?.name||p?.email||'Unavailable member')+' · '+html(r.outcome)+'</strong><small>'+html(name(r.agent))+' · '+date(r.stamp)+'</small><p class="note">'+html(r.note)+'</p>'+
+       (r.follow_at?'<small>Next follow-up · '+date(r.follow_at)+'</small>':'')+'</div>'+
+       (r.decision?'<span class="tag">'+html(r.decision)+(r.points?' · '+r.points+' pts'+(r.ugx!=null?' · '+Number(r.ugx).toLocaleString()+' UGX':''):'')+'</span>':
+       credited?'<small>Already credited</small>':isLead()&&r.agent!==index.me&&r.member!==index.me?'<div class="actions">'+(eligible?btn('Confirm '+data.settings.points+' pts','confirm',r.id,'primary'): '<small>Awaiting verified outcome</small>')+btn('Decline','decline',r.id,'danger')+'</div>':'<small>Pending review</small>')+'</article>';
+    }).join('')||blank('No follow-up reports yet.'))+'</section>';
+ }
+ function teamPanel(){
+   const cfg=data.settings;
+   return (index.super?'<section class="panel"><h2>Grant project access</h2><form data-op="grant"><div class="grid">'+field('Verified account email','email','','type="email" required')+
+    '<label>Project role<select name="role">'+option('follow','Follow-up admin')+option('project','Project admin')+'</select></label></div><small>Applies only to this project. Adding follow-up staff distributes unreported cases across the team.</small>'+submit('Save role','team')+'</form></section>':'')+
+    '<section class="panel"><div class="bar"><h2>Team performance</h2>'+btn('Balance open cases','balance','','','refresh')+'</div>'+
+    (data.team.map(t=>{
+      const m=metrics(data.people.filter(p=>p.agent===t.id)),credit=data.totals.find(c=>c.agent===t.id);
+      return '<article class="row"><div class="grow"><strong>'+html(t.name)+'</strong><small>'+html(t.email)+' · '+roleName[t.role]+(t.active?'':' · Unavailable')+'</small>'+
+       (t.role==='follow'?'<p class="hint">'+m.n+' assigned · '+m.rate+' success · '+m.failure+' failed · '+(credit?.points||0)+' pts'+(credit?.ugx!=null?' · '+Number(credit.ugx).toLocaleString()+' UGX':'')+'</p>':'')+'</div>'+
+       (t.role==='follow'?btn('View batch','batch',t.id):'')+(index.super?btn('Remove','revoke',t.id,'danger'):'')+'</article>';
+    }).join('')||blank('No team assigned yet.'))+'</section>'+
+    (index.super?'<section class="panel"><h2>Compensation</h2><form data-op="points"><div class="grid">'+field('Points per verified success','points',cfg.points,'type="number" min="1" max="10000" required')+
+    field('UGX per point · optional','ugx',cfg.ugx,'type="number" min="0" max="10000000"')+'</div><small>Changes apply to future confirmations. A blank rate records points only.</small>'+submit('Save rates','edit')+'</form></section>':'')+
+    '<details class="panel"><summary>Recent changes</summary>'+(data.log||[]).map(l=>'<div class="row"><span>'+html(name(l.actor))+' · '+html(l.event)+(l.subject?' · '+html(name(l.subject)):'')+(l.detail?.agent?' → '+html(name(l.detail.agent)):'')+'</span><small>'+date(l.stamp)+'</small></div>').join('')+'</details>';
+ }
+ function editor(create){
+   const s=create?{}:data.settings;
+   if(s.status==='ended')return blank('This project has ended.');
+   return '<section class="panel"><h2>'+(create?'New project':'Project settings')+'</h2><form data-op="'+(create?'create':'edit')+'">'+
+    field('Project name','title',s.title,'required maxlength="100"')+area('Short description','description',s.description,300)+area(s.external?'Project details':'Instructions','instructions',s.instructions,4000)+
+    (s.external?'<small>Signed terms, deadlines and partner resources are protected.</small>':'<div class="grid">'+field('Skill','skill',s.skill,'required maxlength="80"')+field('Deadline','deadline',s.deadline,'type="date"')+'</div>'+field('Resource URL','url',s.url,'placeholder="https://"')+
+      (create?'<div class="grid">'+field('Contributor reward','reward','','type="number" step="0.01" min="0" required')+'<label>Currency<select name="currency"><option>USD</option><option>UGX</option></select></label></div>':
+      '<label>Visibility<select name="status">'+option('draft','Draft',s.status)+option('published','Published',s.status)+'</select></label>'))+
+     submit(create?'Create draft':'Save project','edit')+'</form></section>';
+ }
+ function thread(){return '<div id="thread" class="thread" aria-live="polite"></div><form data-op="post">'+area('Message','note','',2000)+'<small>Keep personal documents and project files out of chat.</small>'+submit('Send','send')+'</form>';}
+ const threadScope=()=>inbox?{channel:'personal'}:person?{member:person}:{};
+ async function messages(){
+   const el=$('#thread');
+   if(!el)return;
+   const {messages}=await request('thread',threadScope());
+   if(!el.isConnected)return;
+   const bottom=el.scrollHeight-el.scrollTop<=el.clientHeight+40;
+   el.innerHTML=messages.map(m=>'<div class="bubble '+(m.mine?'mine':'')+'"><small>'+html(m.display_name)+' · '+date(m.created_at)+'</small>'+html(m.message)+
+     (isLead()&&!person&&!m.admin_author&&!m.message.startsWith('[Removed')?'<br>'+btn('Remove message','moderate',m.id,'flat danger'):'')+'</div>').join('')||blank('No messages yet.');
+   if(bottom)el.scrollTop=el.scrollHeight;
+ }
+ async function render(){
+   const choices=inbox?index.threads:index.projects;
+   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],['report','Reports','reports'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
+   body.innerHTML='<div class="hero"><div class="bar"><div><small>'+(inbox?'Vetella':roleName[project.role])+'</small><h1>'+(inbox?'Private messages':'Project operations')+'</h1></div>'+
+    (!inbox&&(index.super||index.projects.some(t=>t.role==='project'))?btn('New project','tab','create','','add'):'')+'</div>'+
+    '<select id="project" aria-label="Current project">'+choices.map(t=>option(t.id,t.title+(inbox?'':' · '+t.status),project.id)).join('')+'</select></div>'+
+    (inbox?'<section class="panel"><h2>Project team</h2>'+thread()+'</section>':
+      '<nav class="tabs">'+tabs.map(([symbol,label,k=symbol])=>btn(label,'tab',k,k===tab?'active':'',symbol)).join('')+'</nav>'+
+       (person?detail(data.people.find(p=>p.id===person)):
+       tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():
+       tab==='chat'?'<section class="panel"><h2>Shared project chat</h2>'+thread()+'</section>':editor(tab==='create')));
+   if($('#list'))list();
+   await messages();
+ }
+ root.addEventListener('input',e=>{if(e.target.type==='search'){search=e.target.value;list();}});
+ root.addEventListener('change',e=>{
+   const el=e.target;
+   if(el.id==='filter'){filter=el.value;list();}
+   if(el.id==='owner'){owner=el.value;list();}
+   if(el.id==='project')run(async()=>{person=null;owner=search=filter='';tab='queue';await load(el.value);});
+ });
+ root.addEventListener('click',e=>{
+   const button=e.target.closest('[data-act]');if(!button)return;
+   const {act,key}=button.dataset;
+   run(async()=>{
+     if(act==='refresh'){await load();return;}
+     if(act==='person')person=key;
+     else if(act==='tab'){person=null;tab=key;}
+     else if(act==='batch'){person=null;tab='queue';owner=key;filter=search='';}
+     else{
+       const actions={balance:['Redistribute open cases without reports?',{}],revoke:['Remove access and reassign this batch?',{member:key}],moderate:['Remove this shared message?',{message:key}],confirm:['Credit this verified outcome once?',{report:key,decision:'Confirmed'}],decline:['Decline this report?',{report:key,decision:'Declined'}]};
+       const [question,payload]=actions[act];
+       if(!confirm(question))return;
+       await request(payload.decision?'review':act,payload);
+       await load();notify('Changes saved.');return;
+     }
+     await render();window.scrollTo(0,0);
+   });
+ });
+ root.addEventListener('submit',e=>{
+   e.preventDefault();
+   const form=e.target,op=form.dataset.op,fields=Object.fromEntries(new FormData(form));
+   if(busy)return;
+   run(async()=>{
+     if(op==='grant'&&!confirm('Grant '+roleName[fields.role]+' access to '+fields.email+' for '+project.title+'?'))return;
+     if(op==='post')Object.assign(fields,threadScope());
+     if(op==='assign'||op==='report')fields.member=person;
+     if(fields.next)fields.next=new Date(fields.next).toISOString();
+     if(op==='edit'){
+       const s=data.settings;
+       fields.updated=s.updated;
+       if(s.external)Object.assign(fields,{skill:s.skill,url:'',deadline:s.deadline,status:s.status});
+       if(fields.status==='published'&&s.status!=='published'&&!confirm('Publish this project for contributors?'))return;
+     }
+     const button=form.querySelector('button');button.disabled=true;
+     try{
+       const result=await request(op,fields);
+       if(op==='post'){form.reset();await messages();$('#thread').scrollTop=$('#thread').scrollHeight;return;}
+       if(op==='create'){tab='edit';owner=filter=search='';}
+       await load(result.project||project.id);
+       notify(op==='create'?'Draft created. Review it before publishing.':'Saved.');
+     }finally{button.disabled=false;}
+   });
+ });
+ run(()=>load(query.get('project')));
+ timer=setInterval(()=>{
+   if(closed||document.hidden||!project||busy)return;
+   run(async()=>{
+     if($('#thread'))await messages();
+     if(inbox||!['queue','reports','team'].includes(tab))return;
+     const fresh=await request('read');
+     if(JSON.stringify(fresh)===JSON.stringify(data))return;
+     if(person||root.activeElement||tab==='team'){
+       const current=fresh.people.find(p=>p.id===person);
+       if(person&&!current){person=null;data=fresh;await render();return;}
+       notify(current?'Latest stage · '+current.stage+' — refresh to see changes.':'Project updated. Refresh to see changes.');
+       return;
+     }
+     data=fresh;await render();
+   });
+ },30000);
+ return ()=>{closed=true;clearInterval(timer);clearTimeout(noticeTimer);};
+}

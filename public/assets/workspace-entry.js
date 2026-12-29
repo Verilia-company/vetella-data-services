@@ -50,12 +50,18 @@ const ready = prepare().catch(() => undefined);
 export async function openWorkspace(render) {
   const app = document.getElementById("contributor-app");
   app.renderWorkspace = render;
-  const dashboard = projectLink?null:import("./contributor.js");
+  const operations=location.pathname==="/workspace/operations";
+  const dashboard = projectLink||operations?null:import("./contributor.js");
   const session=await ready;
   if (session === "redirecting") return;
   if (session === undefined) throw Error("Session unavailable");
   if (!session && projectLink && !getSession()?.paused) return showBrief(render);
   if (!session) return location.replace(authPath(currentPage()));
+  if(operations){
+    const {mountOperations}=await import('./project-operations.js');
+    render({operationsMount:node=>node?mountOperations(node,input=>api('project-ops',input)):undefined});
+    return;
+  }
   const {openDashboard}=await (dashboard??import("./contributor.js"));
   openDashboard();
   const project=projectLink && getSession()?.role==="contributor";

@@ -368,6 +368,10 @@ type Job = {
 };
 import { Chats, type ChatApi } from "../../components/chats";
 type Data = {
+  operationsMount?:(node:HTMLDivElement|null)=>void|(()=>void);
+  opsOwner?:boolean;
+  opsTeam?:boolean;
+  opsInbox?:boolean;
   guestProject?:{brief:null|{title:string;description:string;details:string;unavailable:string};join:string};
   resumeProjects?:(Journey&{title:string;id:string})[];
   external?:External;
@@ -524,6 +528,7 @@ export default function Workspace() {
       )
       .catch(() => setError(true));
   }, []);
+  if(data?.operationsMount)return <div id="contributor-app"><div ref={data.operationsMount}/></div>;
   if(data?.guestProject){
     const {brief,join}=data.guestProject;
     return <main id="contributor-app" className="workspace-content mx-auto grid w-full max-w-2xl gap-5 px-4 py-6 leading-relaxed [overflow-wrap:anywhere]">
@@ -762,6 +767,10 @@ function Dashboard({ data }: { data: Data }) {
         </div>
       </header>
       <main key={data.version}>
+        {(section==="overview"||section==="more"||section==="permissions")&&<>
+          {(data.opsOwner||data.opsTeam)&&<a href="/workspace/operations" className="mb-4 flex min-h-14 items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><BriefcaseBusiness/>Project operations <span className="text-sm font-normal">{data.opsOwner?"CEO · Super admin":"My team"}</span><ChevronRight className="ml-auto"/></a>}
+          {data.opsInbox&&<a href="/workspace/operations?inbox=1" className="mb-4 flex min-h-12 items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><MessageCircle/>Private project messages<ChevronRight className="ml-auto"/></a>}
+        </>}
         {data.guide&&(section==="tracks"||section==="overview")&&<GuideChat guide={data.guide} email={data.email} name={data.name}/>}
 
         <p
@@ -832,7 +841,7 @@ function Dashboard({ data }: { data: Data }) {
         {section==="pricing"&&role==="admin"&&data.prices&&<PriceReport load={data.prices}/>}
         {section==="help" && <WorkspaceHelp role={role}/>}
         {section==="support" && <Support key={data.email} email={data.email} bind={data.support}/>}
-        {role==="admin"&&section==="users"&&<a className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold" href="/workspace/permissions"><UserPlus/>Promote a user to admin<ChevronRight className="ml-auto"/></a>}
+        {data.opsOwner&&section==="users"&&<a className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold" href="/workspace/operations?team=1"><UserPlus/>Manage project roles<ChevronRight className="ml-auto"/></a>}
         {role==="admin"&&["analytics","notifications","learners"].includes(section)&&<a className="mb-4 flex items-center gap-3 rounded-2xl bg-panel p-4 font-bold" href="/workspace/deliveries">Email delivery<ChevronRight className="ml-auto"/></a>}
         {role==="admin"&&data.operationsApi&&<Learners key={section} mode={section} api={data.operationsApi}/>}
         {role==="admin"&&section==="learners"&&data.learningReport&&<Learners request={data.learningReport}/>}

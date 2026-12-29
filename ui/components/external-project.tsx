@@ -7,7 +7,7 @@ export type Journey={steps:{label:string;done:boolean;reported?:boolean}[];curre
 export type External={
  helpTopics?:{id:string;label:string;tip:string}[];helpTopic?:string;
  country?:string;chat?:string;journey?:Journey;reminders?:boolean;videoConfirmed?:boolean;
- startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
+ registerIntent?:()=>void;startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
  documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
  result?:string;status?:string;kit?:{reviewed:boolean;seconds:number;minimum:number;passed:boolean;player?:string;alternate?:string;codeAccess:boolean;appAccess:boolean;code:string;ios:string;android:string;steps:string[];guidelines:string[]};
  pulse:(seconds:number,revision:string)=>Promise<{seconds:number}>;
@@ -22,6 +22,13 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
  const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
  const [read,accept]=useState(false);
  const [topicId,pickTopic]=useState("");
+ const intentSent=useRef(false);
+ useEffect(()=>{
+   if(tab==="Register"&&p.eligible&&!p.withdrawn&&!p.signatures.length&&!intentSent.current){
+     intentSent.current=true;
+     p.registerIntent?.();
+   }
+ },[tab,p]);
  const activeHelp=p.helpTopics?.find(t=>t.id===p.helpTopic);
  const chosen=activeHelp||p.helpTopics?.find(t=>t.id===topicId);
  const journey=p.journey;
