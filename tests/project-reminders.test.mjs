@@ -41,3 +41,21 @@ test('fallback sends one email only if no device accepted push',async()=>{
  await sendReminders(changes,{targets,push:async d=>d.id==='success'?'sent':'failed',email:async rows=>sent=rows.map(x=>x[1])});
  assert.deepEqual(sent.sort(),['failed','none']);
 });
+
+test('True Face reminders follow the current step and pause during support',()=>{
+ const {row,check,data}=fixture(25);
+ const detail=()=>check()[0][3].detail;
+ assert.match(detail(),/guidelines/);
+ row.guidelinesAt=ago(25);
+ assert.match(detail(),/Google/);
+ row.existingAppAt=ago(25);
+ assert.match(detail(),/Copy code/);
+ row.codeAccessAt=ago(25);
+ assert.match(detail(),/Draft/);
+ data.notifications.push({email:row.email,recordKind:'direct',date:ago(2)});
+ assert.equal(check().length,0);
+ data.notifications[0].date=ago(21);
+ assert.equal(check().length,1);
+ row.status='Blocked';
+ assert.equal(check().length,0);
+});

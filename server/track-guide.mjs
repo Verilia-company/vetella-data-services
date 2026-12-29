@@ -1,3 +1,4 @@
+import {projectAnswer} from './true-face-help.mjs';
 import {roomTrack} from '../public/assets/tracks.js';
 
 const topic=task=>task==='@community'?{title:'Vetella Community',courses:[['foundations','AI Data Services Foundations']],equipment:[['phone','Start with a phone and check your chosen track for more details.']],sample:{intro:'Open Tracks and choose Language, Video, Annotation or AI Evaluation. You can join as a beginner and practise before submitting a sample.'}}:roomTrack(task);
@@ -8,6 +9,7 @@ export function guideRequest({task,visibility,text,file}){
   const q=text.trim();
   if(mention.test(q))return !!topic(task)||task==='true-face-2026'||q.includes('?');
   if(q.startsWith('@')||q.length<4||/https?:\/\/|www\./i.test(q))return false;
+  if(/not coming|not arriv|didn.t (?:come|receive)|failed|stuck|without (?:a |the )?code/i.test(q)&&projectAnswer(task,q))return true;
   return /[?？]/.test(q)||/^(?:(?:hi|hey|hello|please|guys|guide)[,!\s]+)*(?:how|what|where|why|when|which|who|can i|can we|can someone|could someone|does anyone|is there|do i|should i|i need help|i am stuck|i'm stuck)\b/i.test(q);
 }
 
@@ -77,6 +79,8 @@ export async function guideAnswer(input){
   const t=topic(input.task),text=input.text;
 
   const q=text.trim().replace(/^@\w+\s*/,'');
+  const project=projectAnswer(input.task,q);
+  if(project)return project;
   let answer=t?local(t,q):taskHelp(input.task,q);
   if(!mention.test(text.trim())){
     if(!t&&/photo|selfie|image|consent|privacy|verification|withdraw|reject|account|payment/i.test(q))return answer;

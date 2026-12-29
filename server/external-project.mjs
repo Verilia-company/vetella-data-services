@@ -1,3 +1,4 @@
+import {helpTopics} from './true-face-help.mjs';
 import {trainingView,checkpoint} from './training.mjs';
 import {createHash} from 'node:crypto';
 import {canStart,profile,startedTasks,submitWork,entries,taskUpdates} from '../public/assets/workspace-data.js';
@@ -46,6 +47,7 @@ export function projectView(t,person,records,kit,entry){
  const documents=config.documents.slice(0,signatures.length+1);
  return {...config,country:person?.country,documents,revision:revision(t),eligible,ready,withdrawn:!!current?.withdrawn,
     reminders:current?.reminders!==false,videoConfirmed:!!current?.videoConfirmedAt,
+    ...(ready&&t.id==='true-face-2026'&&!submissionWindow(t)?{helpTopics,helpTopic:current.helpTopic}:{}),
     journey:current&&!current.withdrawn&&eligible?journey(t,current,entry):undefined,
     signatures,status:current?.status,kit:ready&&!submissionWindow(t)?(t.id==='true-face-2026'?trainingView(current,kit,entry):kit):undefined};
 }
@@ -59,6 +61,7 @@ export function externalAction(user,t,input){
  if(input.revision!==rev)throw Error('The documents changed. Reload and review them again.');
  const now=new Date().toISOString();
  if(input.operation==='withdraw'&&row){
+   delete row.helpTopic;
    row.withdrawn??=now;row.status='Withdrawn';
    writeLocal('taskUpdates',[{id:key,task:t.id,email:user.email,status:row.status,note:'Contact operations for any outstanding review.',date:now},...taskUpdates().filter(x=>x.id!==key)]);
    return;
@@ -90,6 +93,27 @@ export function externalAction(user,t,input){
  const previous=entries().find(x=>x.task===t.id&&x.email===user.email);
  if(previous&&previous.status!=='Revision requested')throw Error('This submission is already under review or closed.');
  if(t.id==='true-face-2026'){
+   // Reporting a problem cannot complete any training, consent or submission step.
+   if(input.operation==='project-help'){
+     const topic=helpTopics.find(item=>item.id===input.topic);
+     if(input.topic===null){
+       if(!row.helpTopic)return;
+       row.status=row.beforeBlock||'Registered';
+       delete row.beforeBlock;
+       delete row.helpTopic;
+     }else{
+       if(!topic)throw Error('Choose a project help topic.');
+       if(row.helpTopic===topic.id)return;
+       if(row.helpTopic)throw Error('Your previous help request is still open.');
+       row.beforeBlock=row.status;
+       row.status='Blocked';
+       row.helpTopic=topic.id;
+     }
+     row.lastActivityAt=now;
+     row.history=[...(row.history||[]),{date:now,status:row.status,topic:input.topic}].slice(-50);
+     writeLocal('taskUpdates',[{id:key,task:t.id,email:user.email,status:row.status,note:topic?.label||'',date:now},...taskUpdates().filter(x=>x.id!==key)]);
+     return;
+   }
    const result=checkpoint(row,input,now);
    row.lastActivityAt=now;
    if(input.operation!=='submit')return result;
@@ -109,6 +133,10 @@ export function externalAction(user,t,input){
     row.partnerConsentConfirmedAt=now;
     row.fullSetConfirmedAt=now;
     row.status='Submitted';
+    if(row.helpTopic){
+      delete row.helpTopic;
+      delete row.beforeBlock;
+    }
  }else throw Error('Confirm partner consent and full submission before requesting review.');
  (row.history??=[]).push({date:now,status:row.status});
  row.history=row.history.slice(-50);

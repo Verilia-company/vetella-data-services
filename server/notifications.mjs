@@ -58,7 +58,8 @@ export function recordNotifications(state,updates,before,action) {
     case 'taskUpdate':
       if(row.status==='Blocked' && old?.status!=='Blocked'){
         const task=data['vetella-test-tasks'].find(t=>t.id===row.task);
-        add('','tasks','Contributor reported a blocker',task?.title??'Open the task to review the blocker.',row.task,true,'taskUpdate',id);
+        const detail=task?.id==='true-face-2026'&&row.note?task.title+' · '+row.note:task?.title??'Open the task to review the blocker.';
+        add('','tasks','Contributor reported a blocker',detail,row.task,true,'taskUpdate',id,row.date);
       }
       break;
     case 'submission': {
@@ -182,7 +183,7 @@ function requiresAttention(item,data,user) {
     const task=data['vetella-test-tasks'].find(row=>row.id===id);
     return hasWorkSlot(task,user.email) && !submissionWindow(task);
   }
-  case 'taskUpdate':return data.taskUpdates.some(row=>row.id===id && row.status==='Blocked');
+  case 'taskUpdate':return data.taskUpdates.some(row=>row.id===id && row.status==='Blocked' && (!item.recordVersion||row.date===item.recordVersion));
   case 'submission':return data['vetella-task-submissions'].some(row=>row.id===id && row.status==='Submitted');
   case 'submission-revision':return data['vetella-task-submissions'].some(row=>row.id===id && row.status==='Revision requested');
   case 'order':case 'payment-reminder':case 'payment-call':

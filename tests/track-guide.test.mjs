@@ -56,3 +56,18 @@ test('automatic AI sends predefined topics only, excluding free text',async()=>{
  await respond({task:'true-face-2026',text:'Hi, where can Miriam download the app?',visibility:'shared'},'8',(_,r)=>{reply=r.answer;return true});
  assert.ok(!JSON.stringify(body).includes('Miriam'));assert.match(reply,/Groq AI/);
 });
+
+test('verification and vendor questions receive distinct local answers',async()=>{
+ const ask=async(task,text)=>{
+   let answer;
+   await respond({task,text,visibility:'shared'},'9',(_,r)=>{answer=r.answer;return true});
+   return answer;
+ };
+ assert.match(await ask('@community','hello, the TrainPlex code is not coming'),/Google with the same email/);
+ assert.match(await ask('true-face-2026','My verification code failed'),/Google/);
+ assert.match(await ask('@community','Is my vendor code the referral field?'),/pause and ask/);
+ assert.match(await ask('true-face-2026','I submitted without a code'),/Don’t submit again/);
+ assert.match(await ask('true-face-2026','Why is my set in draft?'),/existing set/);
+ assert.match(await ask('true-face-2026','It says Accepted. What next?'),/request review once/);
+ assert.equal(await ask('@track:video','verification code failed'),undefined);
+});

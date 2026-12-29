@@ -139,3 +139,47 @@ test('short onboarding retains consent, country checks and signatures without in
  approve('yes');
  assert.ok(state.data['vetella-task-submissions'][0].vendorVerifiedAt);
 });
+
+import {changes} from '../server/state.mjs';
+import {recordNotifications,notificationInbox} from '../server/notifications.mjs';
+test('True Face help is private, actionable, reversible and cannot bypass the review gates',()=>{
+ const id='true-face-2026',email='case@example.org';
+ const task={id,title:'True Face',status:'published',reward:4,currency:'USD',rules:{},external:{provider:'Train Plex',countries:['Uganda'],version:'1',documents:[{title:'Consent'},{title:'Work'}],stages:[]}};
+ const state=stateFor({rows:[['task',id,'',task],['profile',email,email,{email,name:'Sample Member',role:'contributor',country:'Uganda'}]],identity:{email},editions:{}});
+ const run=(operation,input={})=>withState(state,()=>{
+   const before=flatten(structuredClone(state.data));
+   perform(state,'external-project',{id,revision:revision(task),operation,...input});
+   recordNotifications(state,changes(before,flatten(state.data)),before,'external-project');
+ });
+ const help=topic=>run('project-help',{topic});
+ const inbox=()=>{
+   const admin=stateFor({rows:[...flatten(state.data).values()],identity:{email:'staff@example.org',admin:true},editions:{}});
+   return withState(admin,()=>notificationInbox(admin).items.filter(i=>i.title.includes('blocker')));
+ };
+ const sign=index=>run('sign',{index,adult:true,locationConfirmed:true});
+ sign(0);assert.throws(()=>help('signup'),/both documents/);sign(1);
+ assert.throws(()=>help('unexpected text'),/Choose/);
+ help('signup');help('signup');
+ const row=state.data.projectRegistrations[0];
+ const external=()=>snapshot(state).data['vetella-test-tasks'][0].external;
+ assert.equal(external().journey.current,'Blocked');
+ assert.equal(external().helpTopic,'signup');
+ assert.equal(external().kit?.code,undefined);
+ assert.equal(inbox().length,1);
+ assert.equal(inbox()[0].member,email);
+ assert.match(inbox()[0].detail,/Verification code/);
+ assert.equal(inbox()[0].actionable,true);
+ assert.throws(()=>run('submit',{fullSet:true,partnerConsent:true,vendorCodeEntered:true}),/guidelines/);
+ help(null);
+ assert.equal(row.status,'Registered');
+ assert.equal(inbox()[0].actionable,false);
+ run('guidelines',{agreed:true});run('app-access',{store:'existing'});run('code-access',{method:'copy'});
+ help('draft');
+ assert.equal(external().journey.current,'Blocked');
+ run('submit',{fullSet:true,partnerConsent:true,vendorCodeEntered:true});
+ assert.equal(external().helpTopic,undefined);
+ assert.equal(external().journey.current,'Submitted');
+ assert.equal(state.data.taskUpdates.length,0);
+ assert.ok(inbox().every(i=>!i.actionable));
+ assert.throws(()=>help('review'),/under review/);
+});

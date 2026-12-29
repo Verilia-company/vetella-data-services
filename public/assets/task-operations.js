@@ -1,3 +1,4 @@
+import {memberButton} from './member-panel.js';
 import {journey} from './project-journey.js';
 import {suspended} from './commerce.js';
 import {entries,people,startedTasks,taskStatus,taskUpdate} from './workspace-data.js';
@@ -132,7 +133,7 @@ export function taskAdministration(task,view) {
        ['Store link tapped',r.storeAt],['Already installed · reported',r.existingAppAt],
        ['Review requested',r.fullSetConfirmedAt],['Vendor verified by reviewer',own[0]?.vendorVerifiedAt],['Payment recorded',own[0]?.paidAt]
       ].map(([name,at])=>'<li>'+esc(name)+' · '+(at?esc(new Date(at).toLocaleString('en-GB',{timeZone:'Africa/Kampala'}))+' EAT':'Pending')+'</li>').join('')+'</ul></details>':'';
-    return {state:label,search:person.name+' '+person.email,html:'<div class="row-top"><h3>'+esc(person.name)+'</h3>'+status(label)+'</div><p>'+esc(person.email)+'</p>'+
+    return {state:label,search:person.name+' '+person.email+' '+(update?.note||''),html:'<div class="row-top"><h3>'+(task.id==='true-face-2026'&&memberButton(person.email)||esc(person.name))+'</h3>'+status(label)+'</div><p>'+esc(person.email)+'</p>'+
       (update?.note?'<p class="work-text">'+esc(update.note)+'</p>':'')+proof+checkpoints+
       '<p>'+own.length+' / '+submissionLimit(task)+' submitted · '+own.filter(row=>row.status==='Approved').length+' approved</p>'+
       '<p>Earned '+money(amount.shares)+' · Paid '+money(amount.paid)+' · Due '+money(amount.due)+'</p>'};

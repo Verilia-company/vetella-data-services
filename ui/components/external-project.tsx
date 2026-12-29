@@ -5,6 +5,7 @@ import {Camera,ClipboardCheck,BookOpenCheck,Smartphone,KeyRound,FileCheck2,Chevr
 type DocumentText={title:string;paragraphs:string[]};
 export type Journey={steps:{label:string;done:boolean;reported?:boolean}[];current:string;next:string;progress:boolean};
 export type External={
+ helpTopics?:{id:string;label:string;tip:string}[];helpTopic?:string;
  country?:string;chat?:string;journey?:Journey;reminders?:boolean;videoConfirmed?:boolean;
  startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
  documents:DocumentText[];signatures:{at:string;signer:string}[];stages:string[];
@@ -20,6 +21,9 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
  const [busy,lock]=useState(false),[error,warn]=useState(""),[copied,copy]=useState(false);
  const [confirmed,confirmSet]=useState(false),[privacy,consent]=useState(false);
  const [read,accept]=useState(false);
+ const [topicId,pickTopic]=useState("");
+ const activeHelp=p.helpTopics?.find(t=>t.id===p.helpTopic);
+ const chosen=activeHelp||p.helpTopics?.find(t=>t.id===topicId);
  const journey=p.journey;
  const completed=journey?.steps.filter(step=>step.done).length??0;
  const nav=useRef<HTMLElement>(null);
@@ -60,6 +64,26 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
      <button type="button" key={item} disabled={i>1&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{i>1&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
    {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
    {error&&<p role="alert" className="rounded-xl border border-red-400 bg-red-500/10 p-3">{error}</p>}
+   {p.ready&&p.helpTopics?.length&&(!p.result||p.result==="Revision requested")&&(tab==="Progress"||tab==="Resources")?
+    <section className="grid gap-3 rounded-2xl border border-blue-400/40 bg-panel p-4">
+     {activeHelp?<div role="status">
+       <h3 className="font-bold">Help requested · {activeHelp.label}</h3>
+       <p>Our team has your request. Check Notifications for a reply. Project reminders are paused while this is open.</p>
+     </div>:<label className="grid gap-2 font-semibold">Where are you stuck?
+      <select className="min-h-11 w-full min-w-0 rounded-xl border bg-panel px-2 text-sm font-normal" value={topicId} onChange={e=>pickTopic(e.target.value)} disabled={busy}>
+       <option value="">Choose a step for help</option>
+       {p.helpTopics.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
+      </select>
+     </label>}
+     {chosen&&<div className="grid gap-2" aria-live="polite">
+       <p>{chosen.tip}</p>
+       {chosen.id==="review"&&tab!=="Progress"&&<button type="button" className={primary} onClick={()=>select("Progress")}>Open Progress</button>}
+       {activeHelp?<button type="button" className={secondary} disabled={busy} onClick={()=>save("project-help",{topic:null})}>I’ve resolved this</button>:<>
+         <p className="text-xs text-soft">Still stuck? Send just this topic to our admins with your Vetella profile. Nothing is posted in the group.</p>
+         <button type="button" className={secondary} disabled={busy} onClick={()=>save("project-help",{topic:chosen.id})}>Ask Vetella privately</button>
+       </>}
+     </div>}
+    </section>:null}
    {tab==="Details"&&<article className="grid gap-4 rounded-2xl bg-panel p-5">
      <h3 className="font-bold">Project details</h3>
      <p className="whitespace-pre-line">{p.details}</p>
@@ -102,6 +126,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
      <section id="train-plex-download" className="grid scroll-mt-4 gap-3 rounded-2xl bg-panel p-4">
        <h3 className="flex items-center gap-2 text-base font-bold"><Smartphone size={20}/>1. Download Train Plex</h3>
        <p>Choose your phone below. Install Train Plex, sign in or create your account, then return here for the vendor code.</p>
+       <p className="rounded-xl bg-blue-500/10 p-3"><b>No verification code?</b> If sign-up is incomplete, choose Google in the TrainPlex app with the same email. If you already have an account, sign in to keep your draft.</p>
        <div className="grid gap-2 sm:grid-cols-2">{[[kit.android,"Android · Google Play","android"],[kit.ios,"iPhone · App Store","ios"]].map(([href,label,store])=><a key={store} href={href} target="_blank" rel="noreferrer" onClick={()=>void save("app-access",{store})} className={secondary}>{label}<ArrowUpRight size={16}/></a>)}</div>
        {!kit.appAccess?<button disabled={busy} className="min-h-11 underline" onClick={()=>save("app-access",{store:"existing"})}>I already have Train Plex</button>:<span className="flex items-center gap-2 text-soft"><CheckCircle2 size={16}/>App step recorded</span>}
      </section>
@@ -117,7 +142,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
        </div>
        {!kit.codeAccess&&<button disabled={busy} className="min-h-11 underline" onClick={()=>save("code-access",{method:"reveal"})}>I’ll enter the code manually</button>}
        <p><b>Required for payment.</b> Copying the code alone is not enough. Vetella can only pay for an approved set linked to this code.</p>
-       <a href="/workspace/support" className="underline">Submitted without the code? Contact support</a>
+       <p>Only seeing a referral field, or already submitted without the code? Keep your existing set. <button type="button" className="underline" onClick={()=>{pickTopic("vendor");nav.current?.scrollIntoView({block:"start"})}}>Get private help</button></p>
      </section>
      <section className="grid gap-3 rounded-2xl bg-panel p-4">
        <h3 className="flex items-center gap-2 text-base font-bold"><Camera size={20}/>3. Complete your photo set</h3>
@@ -129,7 +154,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
      </section>
      <section className="grid gap-3 rounded-2xl bg-panel p-4">
        <h3 className="flex items-center gap-2 text-base font-bold"><ClipboardCheck size={20}/>4. Submit and request review</h3>
-       <p>After Train Plex confirms submission, return to Vetella and request review. We’ll check the full set and vendor attribution before crediting $4.</p>
+       <p>If you see Draft, reopen the same set and check for unfinished steps. After Train Plex confirms submission, return to Vetella and request review once. We’ll check the full set and vendor attribution before crediting $4.</p>
        {!kit.appAccess?<a className={secondary} href="#train-plex-download">Complete step 1 · Get the app</a>:!kit.codeAccess?<a className={secondary} href="#train-plex-code">Complete step 2 · Get the code</a>:<button disabled={busy} className={primary} onClick={()=>{select("Progress");requestAnimationFrame(()=>nav.current?.scrollIntoView({block:"start"}))}}>Go to payment review <ChevronRight size={18}/></button>}
        <a className="text-center underline" href="/workspace/earnings">Track approved earnings</a>
      </section>
@@ -153,8 +178,9 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
       return <li className="border-b border-current/10" key={step.label}>{dest&&i<=completed?<button className="flex min-h-12 w-full items-center gap-3" onClick={()=>select(dest)}>{content}<ChevronRight size={16}/></button>:<div className="flex min-h-12 items-center gap-3">{content}</div>}</li>
     })}</ol>
     {feedback&&<p>{feedback}</p>}
-    {p.result&&<b>{journey.current}</b>}
-    {(!p.result||p.result==="Revision requested")&&(kit?.appAccess&&kit.reviewed?<div className="grid gap-4">
+    {p.result&&<b>{p.result}</b>}
+    {p.result==="Submitted"&&<p>We have your review request. No further upload is needed. We’ll check client approval and the link to Vetella before crediting your <a className="underline" href="/workspace/earnings">Earnings</a>.</p>}
+    {(!p.result||p.result==="Revision requested")&&(kit?.appAccess&&kit.reviewed&&kit.codeAccess?<div className="grid gap-4">
      <h3 className="font-bold">Request payment review</h3>
      <label className="flex gap-2"><input className="size-5 shrink-0" type="checkbox" checked={privacy} onChange={e=>consent(e.target.checked)}/>I completed verification and agreed to the TELUS terms before uploading.</label>
      <label className="flex gap-2"><input className="size-5 shrink-0" type="checkbox" checked={confirmed} onChange={e=>confirmSet(e.target.checked)}/>I entered Vetella’s vendor code and submitted my full set in Train Plex.</label>
