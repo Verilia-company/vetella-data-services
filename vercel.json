@@ -3,6 +3,10 @@
     {
       "path": "/api/payment-followup",
       "schedule": "17 5 * * *"
+    },
+    {
+      "path": "/api/payment-followup",
+      "schedule": "31 4 * * *"
     }
   ],
   "trailingSlash": false,

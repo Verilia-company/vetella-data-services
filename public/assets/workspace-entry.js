@@ -57,6 +57,8 @@ export async function openWorkspace(render) {
   if (session === undefined) throw Error("Session unavailable");
   if (!session && projectLink && !getSession()?.paused) return showBrief(render);
   if (!session) return location.replace(authPath(currentPage()));
+  // Contributors without a phone number must add one before using any workspace page.
+  if (getSession()?.needsPhone) void import("./phone-prompt.js").then(m=>m.askForPhone());
   if(operations){
     const {mountOperations}=await import('./project-operations.js');
     render({operationsMount:node=>node?mountOperations(node,input=>api('project-ops',input),{account:session.data.user.email}):undefined});

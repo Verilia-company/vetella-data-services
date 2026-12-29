@@ -3,6 +3,7 @@ import {notificationInbox} from './notifications.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {configureContext} from '../public/assets/contributor-state.js';
 import {metaFor} from '../public/assets/curriculum.js';
+import {validPhone} from '../public/assets/profile-options.js';
 const contexts=new AsyncLocalStorage();
 configureContext(()=>contexts.getStore());
 export const withState=(state,fn)=>contexts.run(state,fn);
@@ -54,6 +55,8 @@ export function stateFor(load,experiment=false) {
  const memberRole=['client','contributor'].includes(p?.role)?p.role:'new';
  const user=identity?{name:(!contributing&&staff?.name) || p?.name || identity.name,email:identity.email,role:identity.admin&&!contributing?'admin':memberRole,paused:load.paused}:null;
  if(user&&!load.paused){
+   // Contributors without a valid phone are asked for one before using the workspace.
+   if(user.role==='contributor'&&!validPhone(p?.phone))user.needsPhone=true;
    if(identity.owner)user.opsOwner=true;
    if(identity.operations)user.opsTeam=true;
    if(identity.projectInbox)user.opsInbox=true;

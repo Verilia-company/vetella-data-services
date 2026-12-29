@@ -5,6 +5,7 @@ import {settleAttempt,configured} from './iotec.mjs';
 import {database} from './workspace-db.mjs';
 import {sendCommittedNotificationEmails} from './notification-email.mjs';
 import {deliverAll, pushReporter,pushConfig} from './web-push.mjs';
+import {runPhoneRequests} from './phone-requests.mjs';
 
 // The database lets one run start every ten minutes across all servers.
 export const runInterval=600;
@@ -50,4 +51,5 @@ export function scheduleFollowUp(waitUntil,now=Date.now()){
   if(now-lastAttempt<300e3)return;
   lastAttempt=now;
   waitUntil(runFollowUp().catch(error=>console.warn('Payment follow-up did not complete',error.status??'',error.dbCode??error.message)));
+  waitUntil(runPhoneRequests().catch(error=>console.warn('Phone requests did not complete',error.status??'',error.dbCode??error.message)));
 }

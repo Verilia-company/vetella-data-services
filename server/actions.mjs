@@ -344,6 +344,20 @@ export function perform(state,a,i){
    onboardMember(u,i,i.role==='contributor'&&i.project==='true-face-2026');
    return;
  }
+ if(a==='phone-save'){
+   // A contributor's WhatsApp or phone number, used for payouts and project follow-up.
+   role('contributor');
+   const own=profile(u.email);
+   if(!own)throw Error('Finish creating your workspace.');
+   const phone=String(i.phone??'').slice(0,26).replace(/[\s()-]/g,'');
+   if(!validPhone(phone))throw Error('Enter your number with its country code, for example +256 700 123456.');
+   if(typeof i.whatsapp!=='boolean'||typeof i.payments!=='boolean')throw Error('Choose how we can use this number.');
+   own.phone=phone;
+   if(i.whatsapp)own.contact='WhatsApp';
+   else if(!own.contact)own.contact='Phone call';
+   if(i.payments){own.mobileMoneyNumber=phone;if(!own.payout)own.payout='Mobile money';}
+   return;
+ }
  if(a==='analytics-preference'){
    role('contributor');
    if(typeof i.enabled!=='boolean')throw Error('Choose a preference.');
