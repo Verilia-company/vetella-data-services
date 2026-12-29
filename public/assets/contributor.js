@@ -1,3 +1,4 @@
+import {teamPanel} from './team-panel.js';
 import {installMessages} from './member-panel.js';
 import {trackNavigation} from "./workspace-navigation.js";
 import {opportunityView} from './opportunity-view.js';
@@ -415,6 +416,7 @@ function render() {
   const hello=learner&&tab==='overview'&&readDraft(helloKey);
   if(hello)forgetDraft(helloKey);
   app.renderWorkspace({
+    desk:tab==="overview"?node=>teamPanel(node,api):undefined,
     guide:learner?{open:joined||(hello?'community':''),ask:(track,text)=>api('guide-private',{track,text})}:undefined,
     ...dashboard,
     resumeProjects:learner&&tab==="overview"?tasks().filter(t=>t.external?.journey&&canStart(t,user.email)&&!submissionWindow(t)&&t.external.journey.current!=="Paid")
