@@ -43,8 +43,12 @@ export function mountOperations(node,call){
  root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
- let index,project,data,person,tab=query.has('earnings')?'earnings':query.has('team')?'team':'queue',inbox=query.has('inbox'),busy=false,closed=false;
- let search='',filter='',owner='',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer,addressPending=null,typedPick=null;
+ const views=['queue','reports','earnings','team','chat','edit','create'];
+ // The open project, tab, person and list filters live in the address, so a refresh reopens the same view.
+ let index,project,data,person=query.get('person'),
+  tab=views.includes(query.get('tab'))?query.get('tab'):query.has('earnings')?'earnings':query.has('team')?'team':'queue',
+  inbox=query.has('inbox'),busy=false,closed=false;
+ let search=query.get('q')||'',filter=query.get('filter')||'',owner=query.get('batch')||'',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer,addressPending=null,typedPick=null;
  const isLead=()=>!inbox&&project?.role!=='follow';
  const team=()=>data.team.filter(t=>t.role==='follow'&&t.active);
  const name=id=>data.team.find(t=>t.id===id)?.name||data.people.find(p=>p.id===id)?.name||(id===index.me?'You':id?'Former staff or member':'Automatic');
@@ -75,6 +79,20 @@ export function mountOperations(node,call){
      if(person&&!data.people.some(p=>p.id===person))person=null;
    }
    if(!closed)await render();
+ }
+ function remember(){
+   if(!project)return;
+   const next=new URLSearchParams();
+   if(inbox)next.set('inbox','1');
+   if(query.has('invite'))next.set('invite',query.get('invite'));
+   next.set('project',project.id);
+   if(!inbox&&tab!=='queue')next.set('tab',tab);
+   if(person)next.set('person',person);
+   if(owner)next.set('batch',owner);
+   if(filter)next.set('filter',filter);
+   if(search)next.set('q',search);
+   const url=location.pathname+'?'+next;
+   if(url!==location.pathname+location.search)history.replaceState(history.state,'',url);
  }
  const roleHelp={project:'Manage sign-ups, the follow-up team, project chat and settings for this project.',follow:'Help the contributors assigned to you finish their work and report on their progress.'};
  // Invitations waiting for this person's answer. Access starts only after Accept.
@@ -309,13 +327,14 @@ export function mountOperations(node,call){
        tab==='earnings'?earningsView():tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():
        tab==='chat'?'<section class="panel"><h2>Shared project chat</h2>'+thread()+'</section>':editor(tab==='create')));
    if($('#list'))list();
+   remember();
    await messages();
  }
- root.addEventListener('input',e=>{if(e.target.type==='search'){search=e.target.value;list();}if(e.target.id==='who')findPeople();});
+ root.addEventListener('input',e=>{if(e.target.type==='search'){search=e.target.value;list();remember();}if(e.target.id==='who')findPeople();});
  root.addEventListener('change',e=>{
    const el=e.target;
-   if(el.id==='filter'){filter=el.value;list();}
-   if(el.id==='owner'){owner=el.value;list();}
+   if(el.id==='filter'){filter=el.value;list();remember();}
+   if(el.id==='owner'){owner=el.value;list();remember();}
    if(el.id==='project')run(async()=>{person=null;owner=search=filter='';if(tab!=='earnings')tab='queue';await load(el.value);});
  });
  root.addEventListener('click',e=>{
