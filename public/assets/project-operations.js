@@ -97,8 +97,7 @@ export function mountOperations(node,call){
      (addressPending?'<span class="tag warn">Invited · '+roleName[addressPending]+'</span>':'')+'</button>':'';
    el.innerHTML=found.length||byEmail?found.map((m,i)=>'<button type="button" class="person" data-act="pick" data-key="'+i+'"><span class="avatar">'+html((m.name||'?')[0].toUpperCase())+'</span><span class="grow"><strong>'+html(m.name)+'</strong><small>'+html(m.email)+'</small></span>'+
        (m.current?'<span class="tag good">'+roleName[m.current]+'</span>':m.pending?'<span class="tag warn">Invited · '+roleName[m.pending]+'</span>':'')+'</button>').join('')+byEmail:
-     '<p>'+(typed.includes('@')?'No account uses '+html(typed)+'. Finish typing the full email address to invite them.':'No member matches “'+html(typed)+'”. Check the spelling, or type their full email address to invite them.')+
-     ' Platform admins can’t take project roles.</p>';
+     '<p>'+(typed.includes('@')?'No account uses '+html(typed)+'. Finish typing the full email address to invite them.':'No member matches “'+html(typed)+'”. Check the spelling, or type their full email address to invite them.')+'</p>';
  }
  function findPeople(){
    clearTimeout(lookupTimer);

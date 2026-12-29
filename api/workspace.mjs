@@ -19,7 +19,7 @@ const inviteErrors={
   'invite:email':'Enter a valid email address.',
   'invite:profile':'Finish setting up your Vetella profile as a contributor or client, then accept the invitation.',
   'invite:closed':'This invitation is no longer open. Refresh to see the latest status.',
-  'invite:ineligible':'This person can’t take a project role. They need a verified contributor or client account without platform admin access.',
+  'invite:ineligible':'This person can’t take a project role. Their account must be verified and active, and you can’t invite yourself.',
   'invite:member':'This person already has that role on this project.',
   'invite:project':'This project has ended, so it can’t take new team members.',
   'invite:wait':'This invitation was emailed in the last 10 minutes. Please wait before resending it.'
