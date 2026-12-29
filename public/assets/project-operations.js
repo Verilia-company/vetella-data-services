@@ -3,7 +3,7 @@ const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',
 export const money=(minor,currency)=>new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:currency==='USD'?2:0}).format(minor/(currency==='USD'?100:1));
 const icons={
  earnings:'M3 6h17v14H3zM3 6l13-3v3m4 5h-6v4h6',
- back:'M20 12H4m7-7-7 7 7 7', next:'m9 6 6 6-6 6', add:'M5 12h14M12 5v14',
+ back:'M20 12H4m7-7-7 7 7 7',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',mail:'M3 5h18v14H3zM3 6l9 7 9-7', next:'m9 6 6 6-6 6', add:'M5 12h14M12 5v14',
  chat:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',queue:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
  team:'M15 21v-2a6 6 0 0 0-12 0v2M9 4a4 4 0 1 0 .01 0M16 5a4 4 0 0 1 0 7m2 3q4 1 4 6',
  report:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
@@ -260,7 +260,7 @@ export function mountOperations(node,call,{account=''}={}){
  }
  function queue(){
    return '<section class="panel"><div class="bar"><h2>'+(isLead()?'Project sign-ups':'My follow-ups')+'</h2><small id="count"></small></div><div class="filters">'+
-    '<input type="search" aria-label="Find contributor" placeholder="Search name or email" value="'+html(search)+'">'+
+    '<input type="search" aria-label="Find contributor" placeholder="Search name, email or phone" value="'+html(search)+'">'+
     '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+'</select>'+
     (isLead()?'<select aria-label="Filter by admin" id="owner">'+option('','All admins',owner)+option('none','Unassigned',owner)+team().map(t=>option(t.id,t.name,owner)).join('')+'</select>':'')+
     '</div><div id="list"></div></section><details class="panel"><summary>Where people are getting stuck</summary>'+
@@ -276,15 +276,24 @@ export function mountOperations(node,call,{account=''}={}){
      const flag=open(p)&&(reply(p)||issue(p)||due||!r||['Needs help','Escalated'].includes(r.outcome));
      return {p,r,due,flag,score:reply(p)?5:due?4:flag&&issue(p)?3:flag?2:open(p)?1:0};
    }).filter(({p,flag,due})=>
-    (!owner||(p.agent||'none')===owner)&&(!search||(p.name+' '+p.email).toLowerCase().includes(search.toLowerCase()))&&
+    (!owner||(p.agent||'none')===owner)&&(!search||(p.name+' '+p.email+' '+(p.phone||'')).toLowerCase().includes(search.toLowerCase()))&&
     (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag)
    ).sort((a,b)=>b.score-a.score||Date.parse(b.p.activity||0)-Date.parse(a.p.activity||0));
    $('#count').textContent=rows.length+' of '+data.people.length;
    $('#list').innerHTML=rows.map(({p,r,due})=>'<button type="button" class="person" data-act="person" data-key="'+html(p.id)+'"><span class="avatar">'+html((p.name||p.email).slice(0,1).toUpperCase())+'</span><span class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
-    html([isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',date(p.activity)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
+    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',date(p.activity)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
+ }
+ // Ways to reach a contributor for follow-up, from their profile.
+ function contacts(p){
+   const digits=(p.phone||'').replace(/\D/g,'');
+   const prefers=p.contact?'<span class="tag">Prefers '+html(p.contact==='Phone call'?'phone calls':p.contact)+'</span>':'';
+   return '<div class="actions">'+
+    (digits?'<a href="tel:+'+digits+'">'+icon('phone')+'Call '+html(p.phone)+'</a><a href="https://wa.me/'+digits+'" target="_blank" rel="noopener">'+icon('chat')+'WhatsApp</a>':'')+
+    (p.email?'<a href="mailto:'+html(p.email)+'">'+icon('mail')+'Email</a>':'')+prefers+
+    (digits?'':'<small>No phone number on their profile.</small>')+'</div>';
  }
  function detail(p){
-   return '<div class="bar">'+btn('All sign-ups','tab','queue','flat','back')+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small></div><div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
+   return '<div class="bar">'+btn('All sign-ups','tab','queue','flat','back')+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
     (isLead()&&open(p)?'<form data-op="assign"><label>Follow-up admin<select name="agent" required>'+option('','Choose an admin')+team().filter(t=>t.id!==p.id).map(t=>option(t.id,t.name,p.agent)).join('')+'</select></label>'+submit('Save assignment','team')+'</form>':'')+'</div>'+
     (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+thread()+'</section>'+
     (!isLead()&&open(p)?'<section class="panel"><h2>Log a follow-up</h2><form data-op="report"><label>Outcome<select name="outcome">'+['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
