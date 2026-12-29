@@ -16,6 +16,7 @@ export function phoneRequestMessage({name,stage}){
       'Hello '+(name||'there')+',',
       'We don’t have a phone number for your Vetella account yet. Vetella pays contributors by mobile money on this number, and your project team uses WhatsApp to help you finish your work.',
       'Add your WhatsApp number, with its country code (for example +256 700 123456)\n'+link,
+      'If you receive mobile money on a different number, you can add that number too.',
       'It takes less than a minute: you’ll be asked for it as soon as you open your workspace.',
       'Vetella AI Data Services'
     ].join('\n\n')

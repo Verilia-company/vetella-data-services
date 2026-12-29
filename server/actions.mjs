@@ -352,10 +352,17 @@ export function perform(state,a,i){
    const phone=String(i.phone??'').slice(0,26).replace(/[\s()-]/g,'');
    if(!validPhone(phone))throw Error('Enter your number with its country code, for example +256 700 123456.');
    if(typeof i.whatsapp!=='boolean'||typeof i.payments!=='boolean')throw Error('Choose how we can use this number.');
+   // Payments go to the same number, or to a different mobile money number given here.
+   let money=phone;
+   if(!i.payments){
+     money=String(i.mobileMoney??'').slice(0,26).replace(/[\s()-]/g,'');
+     if(!validPhone(money))throw Error('Enter your mobile money number with its country code, for example +256 770 123456.');
+   }
    own.phone=phone;
    if(i.whatsapp)own.contact='WhatsApp';
    else if(!own.contact)own.contact='Phone call';
-   if(i.payments){own.mobileMoneyNumber=phone;if(!own.payout)own.payout='Mobile money';}
+   own.mobileMoneyNumber=money;
+   if(!own.payout)own.payout='Mobile money';
    return;
  }
  if(a==='analytics-preference'){

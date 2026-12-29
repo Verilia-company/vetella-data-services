@@ -27,11 +27,14 @@ test('saving the number sets phone, WhatsApp preference and mobile money payouts
   assert.equal(stateFor({rows:[['profile',email,email,p]],identity:{email},editions:{}}).user.needsPhone,undefined);
 });
 
-test('a number that is not on WhatsApp or not for payouts leaves those settings alone',()=>{
-  const state=member({contact:'Email',mobileMoneyNumber:'+256711111111',payout:'Bank transfer'});
-  withState(state,()=>perform(state,'phone-save',{phone:'+256700123456',whatsapp:false,payments:false}));
+test('a different mobile money number is saved alongside the WhatsApp number',()=>{
+  const state=member({contact:'Email',payout:'Bank transfer'});
+  const run=i=>withState(state,()=>perform(state,'phone-save',{phone:'+256700123456',whatsapp:false,payments:false,...i}));
+  assert.throws(()=>run({}),/mobile money number/);
+  assert.throws(()=>run({mobileMoney:'0771234567'}),/mobile money number/);
+  run({mobileMoney:'+256 771 234 567'});
   const p=state.data['vetella-test-profiles'][0];
-  assert.deepEqual([p.phone,p.contact,p.mobileMoneyNumber,p.payout],['+256700123456','Email','+256711111111','Bank transfer']);
+  assert.deepEqual([p.phone,p.contact,p.mobileMoneyNumber,p.payout],['+256700123456','Email','+256771234567','Bank transfer']);
 });
 
 test('reminder emails explain payouts and WhatsApp and link to the workspace',()=>{
