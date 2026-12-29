@@ -372,6 +372,7 @@ type Data = {
   opsOwner?:boolean;
   opsTeam?:boolean;
   opsInbox?:boolean;
+  opsInvites?:boolean;
   guestProject?:{brief:null|{title:string;description:string;details:string;unavailable:string};join:string};
   resumeProjects?:(Journey&{title:string;id:string})[];
   external?:External;
@@ -769,6 +770,7 @@ function Dashboard({ data }: { data: Data }) {
       <main key={data.version}>
         {(section==="overview"||section==="more"||section==="permissions")&&<>
           {(data.opsOwner||data.opsTeam)&&<a href="/workspace/operations" className="mb-4 flex min-h-14 items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><BriefcaseBusiness/>Project operations <span className="text-sm font-normal">{data.opsOwner?"CEO · Super admin":"My team"}</span><ChevronRight className="ml-auto"/></a>}
+          {data.opsInvites&&<a href="/workspace/operations?invite=1" className="mb-4 flex items-center gap-3 rounded-2xl bg-linear-to-r from-[#14328a] to-[#235ce2] p-4 text-white"><UserPlus className="shrink-0 text-[#cdf36b]"/><span className="flex-1 font-bold">You’re invited to a project team<small className="block font-normal">Review the role and accept or decline it.</small></span><ChevronRight/></a>}
           {data.opsInbox&&<a href="/workspace/operations?inbox=1" className="mb-4 flex min-h-12 items-center gap-3 rounded-2xl bg-panel p-4 font-bold"><MessageCircle/>Private project messages<ChevronRight className="ml-auto"/></a>}
         </>}
         {data.guide&&(section==="tracks"||section==="overview")&&<GuideChat guide={data.guide} email={data.email} name={data.name}/>}

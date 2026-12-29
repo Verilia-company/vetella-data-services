@@ -14,7 +14,14 @@ import {navigationPath} from '../public/assets/navigation-path.js';
 import {pushConfig,pushEndpoint,subscriptionKeys,deliverPush,queuePush} from '../server/web-push.mjs';
 import {guideRequest,respond,groqEnabled,guideAnswer} from '../server/track-guide.mjs';
 import {chatFile} from '../server/chat-files.mjs';
-import {sendAdminInvitationEmail,sendCommittedNotificationEmails} from '../server/notification-email.mjs';
+import {sendAdminInvitationEmail,sendCommittedNotificationEmails,sendProjectInvitationEmail} from '../server/notification-email.mjs';
+const inviteErrors={
+  'invite:closed':'This invitation is no longer open. Refresh to see the latest status.',
+  'invite:ineligible':'This person can’t take a project role. They need a verified contributor or client account without platform admin access.',
+  'invite:member':'This person already has that role on this project.',
+  'invite:project':'This project has ended, so it can’t take new team members.',
+  'invite:wait':'This invitation was emailed in the last 10 minutes. Please wait before resending it.'
+};
 import {markNotifications,notificationInbox,recordNotifications} from '../server/notifications.mjs';
 import {createHmac} from 'node:crypto';
 import {stateFor as loadState,withState,flatten,changes} from '../server/state.mjs';
@@ -47,9 +54,18 @@ export default async function handler(req,res){
    try{
      const result=await database('workspace_operations',token,{payload});
      if(result.posted)queuePush(waitUntil,database,token,['discussion:'+result.posted]);
+     if(result.invite){
+       // The invitation has committed, so send its email now and report whether it went out.
+       const delivery=await sendProjectInvitationEmail(result.invite);
+       if(delivery.error)console.error('Project invitation email failed',delivery.error);
+       return res.status(200).json({project:result.project,emailed:!delivery.error,
+         notice:delivery.error?'Invitation saved, but the email could not be sent. Use Resend in Pending invitations.':
+           'Invitation emailed to '+result.invite.name+'. They’ll get access once they accept.'});
+     }
      if(['edit','create'].includes(payload.op))waitUntil(database('workspace_load',token,{}).then(load=>sync(getCache(),load.rows)).catch(()=>{}));
      return res.status(200).json(result);
    }catch(e){
+     if(e.dbKey&&inviteErrors[e.dbKey])return res.status(409).json({error:inviteErrors[e.dbKey]});
      if(e.dbCode==='42501')return res.status(403).json({error:'This account does not have access to that project or assignment.'});
      if(e.dbCode==='23505')return res.status(409).json({error:payload.op==='book'?'This receipt reference was already recorded.':'This success has already been credited.'});
      if(e.dbCode==='P0001'&&['quote','book','release','settle','lead'].includes(payload.op))

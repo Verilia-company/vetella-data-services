@@ -13,6 +13,8 @@ export function operationInput(input){
    if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(field(key,36)))invalid();
  }
  if(op==='index'||op==='figures')return clean;
+ // The invitee answers by invitation ID; the database checks it belongs to them.
+ if(op==='accept'||op==='decline'){id('invite');return clean;}
  if(op!=='create'&&!/^[\w-]+$/.test(field('project',160)))invalid();
  switch(op){
    case 'intent':case 'read':case 'balance':break;
@@ -26,9 +28,15 @@ export function operationInput(input){
      id('receipt');id('member');
      if(!['lead','follow'].includes(field('category',10))||field('reference',100).length<3)invalid('Enter the completed payout reference.');
      break;
-   case 'grant':
-     if(!['project','follow'].includes(field('role',10))||!/^\S+@\S+\.\S+$/.test(field('email',254)))invalid();
+   // Roles are offered by invitation to a member chosen from the search results.
+   case 'candidates':
+     if(field('query',254,false).length<2)invalid('Type at least two letters of a name or email.');
      break;
+   case 'invite':
+     id('member');
+     if(!['project','follow'].includes(field('role',10)))invalid();
+     break;
+   case 'resend':case 'cancel-invite':id('invite');break;
    case 'assign':id('agent');id('member');break;
    case 'revoke':id('member');break;
    case 'points':

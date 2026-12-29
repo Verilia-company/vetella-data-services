@@ -34,6 +34,7 @@ const styles=`
 header,.row,.bar,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar,.row{justify-content:space-between}header{margin-bottom:18px}.bar{margin:16px 0}.grow{flex:1;min-width:0}.row{padding:16px 0;border-bottom:1px solid var(--line)}.row:last-child{border:none}.row strong{display:block}.panel,.stats{background:var(--panel);border-radius:20px;border:1px solid var(--line);padding:20px;margin:14px 0}.panel>h2{margin-bottom:12px}.hero{background:linear-gradient(108deg,#102a59,#164cc1);border-radius:22px;color:white;padding:23px;display:grid;gap:13px}.hero small{color:#dce8ff;font-weight:600}.hero select{background:#fff;color:#142b52;font-size:16px;font-weight:650;max-width:100%}.hero .bar{margin:0}.hero button{color:#123f97}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.stat b{font-size:26px;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.04em}.tabs{gap:6px;margin:18px 0}.tabs button{flex:auto;padding:8px 12px}.tabs .active{background:#163c85;color:white}.tag{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--soft);color:#1c50b0;font-weight:650;display:inline-block}.warn{background:#fff1db;color:#914500}.good{color:#10624b;background:#dff7ed}.empty{padding:26px 10px;text-align:center;color:var(--quiet)}
 input,select,textarea{width:100%;min-width:0;max-width:100%;font:inherit;border:1px solid #cbd7e7;border-radius:10px;padding:11px 12px;color:inherit;background:var(--panel);font-weight:400}textarea{resize:vertical}label,form,.stack{display:grid;gap:7px;min-width:0}label{font-weight:600;font-size:14px}form,.stack{gap:15px}form button{justify-self:start}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid>.panel{margin-top:0}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}.person{width:100%;text-align:left;justify-content:flex-start;color:inherit;gap:14px;padding:14px 7px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}.person strong{font-size:15px}.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#e9f0fe;color:#144aaf;font-weight:700}.notice{position:sticky;top:8px;z-index:3;background:#102953;color:#fff;padding:13px 16px;border-radius:12px;box-shadow:0 6px 20px #163e751a}.notice:empty{display:none}.thread{max-height:50dvh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.bubble{align-self:flex-start;max-width:88%;background:#f1f4fa;padding:12px 16px;border-radius:15px 15px 15px 2px;white-space:pre-wrap}.mine{align-self:flex-end;background:var(--soft);border-radius:15px 15px 2px 15px}.bubble small{margin:3px 0}.bubble .flat{min-height:30px;padding:0;font-size:12px}.note{white-space:pre-wrap}.barline{height:6px;background:#e4ecfa;border-radius:6px;margin-top:8px;overflow:hidden}.barline i{background:#2764e1;display:block;height:100%}summary{cursor:pointer;font-weight:650}.hint{margin-top:8px}*:focus-visible{outline:3px solid #438aff;outline-offset:2px}
+.matches{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}.matches:empty{display:none}.matches .person{border-bottom:1px solid var(--line)}.matches .person:last-child{border:none}.matches p{padding:14px;color:var(--quiet)}.picked{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:10px 12px}.invite-row .actions{gap:8px}
 .income{width:100%;justify-content:flex-start;text-align:left;padding:14px;color:#123878;border-color:#bcd3ff;gap:12px}.income strong{font-size:16px}.income-stats .stat b{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}.split{border-radius:10px;background:#184bc5;height:10px;overflow:hidden}.split i{display:block;width:30%;height:100%;background:#27b8ab}
 @media(max-width:650px){main{padding:12px 12px 60px}.panel,.hero,.stats{padding:15px;border-radius:16px}.stats,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.tabs button{font-size:13px;padding:7px 10px}.person{display:grid;grid-template-columns:1fr auto;gap:6px}.person .avatar{display:none}.person .tag{grid-column:1;justify-self:start}.person svg{grid-column:2;grid-row:1/3}.actions button{flex:auto}.row .grow{flex-basis:100%}input,select,textarea{font-size:16px}.hero .bar{gap:6px}.bar{gap:10px}.stat b{font-size:23px}}
 `;
@@ -43,7 +44,7 @@ export function mountOperations(node,call){
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
  let index,project,data,person,tab=query.has('earnings')?'earnings':query.has('team')?'team':'queue',inbox=query.has('inbox'),busy=false,closed=false;
- let search='',filter='',owner='',timer,noticeTimer;
+ let search='',filter='',owner='',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer;
  const isLead=()=>!inbox&&project?.role!=='follow';
  const team=()=>data.team.filter(t=>t.role==='follow'&&t.active);
  const name=id=>data.team.find(t=>t.id===id)?.name||data.people.find(p=>p.id===id)?.name||(id===index.me?'You':id?'Former staff or member':'Automatic');
@@ -61,10 +62,12 @@ export function mountOperations(node,call){
  }
  async function load(id=project?.id){
    index=await call({op:'index'});
+   const waiting=index.invitations||[];
+   if(waiting.length&&(query.has('invite')||!index.projects.length&&!index.threads.length)){project=null;body.innerHTML=invitations(true);return;}
    if(!index.projects.length&&index.threads.length)inbox=true;
    const options=inbox?index.threads:index.projects;
    project=options.find(t=>t.id===id)||options[0];
-   if(!project){body.innerHTML=blank(inbox?'No private conversations yet.':'No project access assigned to your account.');return;}
+   if(!project){body.innerHTML=blank(query.has('invite')?'This invitation is no longer open. It may have been cancelled or already answered.':inbox?'No private conversations yet.':'No project access assigned to your account.');return;}
    if(inbox)tab='chat';
    else{
      data=await request('read');
@@ -72,6 +75,55 @@ export function mountOperations(node,call){
      if(person&&!data.people.some(p=>p.id===person))person=null;
    }
    if(!closed)await render();
+ }
+ const roleHelp={project:'Manage sign-ups, the follow-up team, project chat and settings for this project.',follow:'Help the contributors assigned to you finish their work and report on their progress.'};
+ // Invitations waiting for this person's answer. Access starts only after Accept.
+ function invitations(alone){
+   const waiting=index.invitations||[];
+   if(!waiting.length)return '';
+   return (alone?'<div class="hero"><small>Vetella</small><h1>Project invitations</h1></div>':'')+'<section class="panel"><h2>'+(alone?'Review your invitation':'Project invitations')+'</h2>'+
+     waiting.map(i=>'<article class="row invite-row"><div class="grow"><strong>'+html(i.title)+'</strong><small>'+roleName[i.role]+' · invited by '+html(i.from)+' · '+date(i.sent)+'</small><p class="hint">'+roleHelp[i.role]+'</p></div>'+
+       '<div class="actions">'+btn('Decline','decline-invite',i.id,'')+btn('Accept','accept-invite',i.id,'primary')+'</div></article>').join('')+'</section>';
+ }
+ // Search results for the CEO's name or email lookup.
+ function showMatches(){
+   const el=$('#matches');if(!el)return;
+   const typed=$('#who')?.value.trim()||'';
+   if(typed.length<2){el.innerHTML='';return;}
+   if(lookup!==typed.toLowerCase()){el.innerHTML='<p>Searching…</p>';return;}
+   el.innerHTML=found.length?found.map((m,i)=>'<button type="button" class="person" data-act="pick" data-key="'+i+'"><span class="avatar">'+html((m.name||'?')[0].toUpperCase())+'</span><span class="grow"><strong>'+html(m.name)+'</strong><small>'+html(m.email)+'</small></span>'+
+       (m.current?'<span class="tag good">'+roleName[m.current]+'</span>':m.pending?'<span class="tag warn">Invited · '+roleName[m.pending]+'</span>':'')+'</button>').join(''):
+     '<p>'+(typed.includes('@')?'No account uses '+html(typed)+'. Ask them to sign up at vetelladata.com with this email, then invite them.':'No member matches “'+html(typed)+'”. Check the spelling or search by email.')+
+     ' Platform admins can’t take project roles.</p>';
+ }
+ function findPeople(){
+   clearTimeout(lookupTimer);
+   const typed=$('#who')?.value.trim()||'';
+   showMatches();
+   if(typed.length<2)return;
+   lookupTimer=setTimeout(async()=>{
+     try{
+       const result=await request('candidates',{query:typed});
+       if(($('#who')?.value.trim()||'').toLowerCase()!==result.query)return;
+       found=result.matches;lookup=result.query;showMatches();
+     }catch(e){const el=$('#matches');if(el)el.innerHTML='<p>'+html(e.message||'Search is unavailable. Please retry.')+'</p>';}
+   },250);
+ }
+ function inviteForm(){
+   return '<section class="panel"><h2>Invite to this project</h2><form data-op="invite">'+
+    (chosen?'<div class="picked"><span class="avatar">'+html(chosen.name[0].toUpperCase())+'</span><span class="grow"><strong>'+html(chosen.name)+'</strong><small>'+html(chosen.email)+'</small></span>'+btn('Change','unpick','','flat')+'</div>':
+      '<label>Name or email<input id="who" autocomplete="off" maxlength="254" placeholder="Start typing a name or email" aria-describedby="matches-help"></label><div id="matches" class="matches" role="listbox" aria-label="Matching members"></div><small id="matches-help">Choose from verified members. They’ll get an email and access starts once they accept.</small>')+
+    '<label>Project role<select name="role">'+option('follow','Follow-up admin')+option('project','Project admin')+'</select></label>'+
+    '<button class="primary"'+(chosen?'':' disabled')+'>'+icon('send')+'Send invitation</button></form></section>';
+ }
+ function pendingInvites(){
+   const rows=data.invites||[];
+   const label={Pending:['Pending','warn'],Accepted:['Accepted','good'],Declined:['Declined','']};
+   return '<section class="panel"><div class="bar"><h2>Pending invitations</h2><span class="tag">'+rows.filter(r=>r.status==='Pending').length+' waiting</span></div>'+
+    (rows.map(r=>'<article class="row invite-row"><div class="grow"><strong>'+html(r.name)+'</strong><small>'+html(r.email||'')+' · '+roleName[r.role]+'</small><small>'+
+      (r.status==='Pending'?'Emailed '+date(r.sent):r.status+' '+date(r.responded))+'</small></div><span class="tag '+label[r.status][1]+'">'+label[r.status][0]+'</span>'+
+      (r.status==='Pending'?'<div class="actions">'+btn('Resend','resend',r.id,'','send')+btn('Cancel','cancel-invite',r.id,'danger')+'</div>':'')+'</article>').join('')||blank('No pending invitations. Invite someone above.'))+
+    '<small class="hint">Accepted and declined invitations stay listed for 14 days.</small></section>';
  }
  function stat(label,value,hint=''){return '<div class="stat"><small>'+label+'</small><b>'+html(value)+'</b><small>'+html(hint)+'</small></div>';}
  function earningsCard(){
@@ -199,8 +251,7 @@ export function mountOperations(node,call){
  }
  function teamPanel(){
    const cfg=data.settings;
-   return (index.super?'<section class="panel"><h2>Grant project access</h2><form data-op="grant"><div class="grid">'+field('Verified account email','email','','type="email" required')+
-    '<label>Project role<select name="role">'+option('follow','Follow-up admin')+option('project','Project admin')+'</select></label></div><small>Applies only to this project. Adding follow-up staff distributes unreported cases across the team.</small>'+submit('Save role','team')+'</form></section>':'')+
+   return (index.super?inviteForm()+pendingInvites():'')+
     '<section class="panel"><div class="bar"><h2>Team performance</h2>'+btn('Balance open cases','balance','','','refresh')+'</div>'+
     (data.team.map(t=>{
       const m=metrics(data.people.filter(p=>p.agent===t.id)),credit=data.totals.find(c=>c.agent===t.id);
@@ -240,6 +291,7 @@ export function mountOperations(node,call){
    body.innerHTML='<div class="hero"><div class="bar"><div><small>'+(inbox?'Vetella':roleName[project.role])+'</small><h1>'+(inbox?'Private messages':'Project operations')+'</h1></div>'+
     (!inbox&&(index.super||index.projects.some(t=>t.role==='project'))?btn('New project','tab','create','','add'):'')+'</div>'+
     '<select id="project" aria-label="Current project">'+choices.map(t=>option(t.id,t.title+(inbox?'':' · '+t.status),project.id)).join('')+'</select></div>'+
+    invitations(false)+
     (inbox?'<section class="panel"><h2>Project team</h2>'+thread()+'</section>':
       '<nav class="tabs">'+tabs.map(([symbol,label,k=symbol])=>btn(label,'tab',k,k===tab?'active':'',symbol)).join('')+'</nav>'+
        (person?detail(data.people.find(p=>p.id===person)):
@@ -248,7 +300,7 @@ export function mountOperations(node,call){
    if($('#list'))list();
    await messages();
  }
- root.addEventListener('input',e=>{if(e.target.type==='search'){search=e.target.value;list();}});
+ root.addEventListener('input',e=>{if(e.target.type==='search'){search=e.target.value;list();}if(e.target.id==='who')findPeople();});
  root.addEventListener('change',e=>{
    const el=e.target;
    if(el.id==='filter'){filter=el.value;list();}
@@ -260,6 +312,18 @@ export function mountOperations(node,call){
    const {act,key}=button.dataset;
    run(async()=>{
      if(act==='refresh'){await load();return;}
+     if(act==='pick'){chosen=found[Number(key)];found=[];lookup=undefined;await render();$('select[name=role]')?.focus();return;}
+     if(act==='unpick'){chosen=null;await render();$('#who')?.focus();return;}
+     if(act==='accept-invite'||act==='decline-invite'){
+       const invite=index.invitations.find(i=>i.id===key);
+       if(act==='decline-invite'&&!confirm('Decline the '+roleName[invite.role].toLowerCase()+' role for '+invite.title+'?'))return;
+       const result=await call({op:act==='accept-invite'?'accept':'decline',invite:key});
+       query.delete('invite');history.replaceState(history.state,'',location.pathname+(query.toString()?'?'+query:''));
+       if(result.status==='Accepted'){tab='queue';await load(result.project);notify('Welcome to '+invite.title+'. You’re now a '+roleName[invite.role].toLowerCase()+'.');}
+       else{await load();notify('Invitation declined.');}
+       return;
+     }
+     if(act==='resend'){const result=await request('resend',{invite:key});await load();notify(result.notice);return;}
      if(act==='held'){await preview({receipt:key});return;}
      if(act==='settle'){
        const row=data.earnings.ledger[Number(key)];
@@ -272,7 +336,7 @@ export function mountOperations(node,call){
      else if(act==='tab'){person=null;tab=key;}
      else if(act==='batch'){person=null;tab='queue';owner=key;filter=search='';}
      else{
-       const actions={balance:['Redistribute open cases without reports?',{}],revoke:['Remove access and reassign this batch?',{member:key}],moderate:['Remove this shared message?',{message:key}],confirm:['Credit this verified outcome once?',{report:key,decision:'Confirmed'}],decline:['Decline this report?',{report:key,decision:'Declined'}]};
+       const actions={'cancel-invite':['Cancel this invitation? The link in their email will stop working.',{invite:key}],balance:['Redistribute open cases without reports?',{}],revoke:['Remove access and reassign this batch?',{member:key}],moderate:['Remove this shared message?',{message:key}],confirm:['Credit this verified outcome once?',{report:key,decision:'Confirmed'}],decline:['Decline this report?',{report:key,decision:'Declined'}]};
        const [question,payload]=actions[act];
        if(!confirm(question))return;
        await request(payload.decision?'review':act,payload);
@@ -286,7 +350,11 @@ export function mountOperations(node,call){
    const form=e.target,op=form.dataset.op,fields=Object.fromEntries(new FormData(form));
    if(busy)return;
    run(async()=>{
-     if(op==='grant'&&!confirm('Grant '+roleName[fields.role]+' access to '+fields.email+' for '+project.title+'?'))return;
+     if(op==='invite'){
+       if(!chosen)return;
+       if(!confirm('Invite '+chosen.name+' as '+roleName[fields.role].toLowerCase()+' for '+project.title+'? They’ll get an email and access starts once they accept.'))return;
+       fields.member=chosen.id;
+     }
      if(op==='post')Object.assign(fields,threadScope());
      if(op==='assign'||op==='report')fields.member=person;
      if(fields.next)fields.next=new Date(fields.next).toISOString();
@@ -303,7 +371,8 @@ export function mountOperations(node,call){
        if(op==='post'){form.reset();await messages();$('#thread').scrollTop=$('#thread').scrollHeight;return;}
        if(op==='create'){tab='edit';owner=filter=search='';}
        await load(result.project||project.id);
-       notify(op==='create'?'Draft created. Review it before publishing.':'Saved.');
+       if(op==='invite')chosen=null;
+       notify(result.notice||(op==='create'?'Draft created. Review it before publishing.':'Saved.'));
      }finally{button.disabled=false;}
    });
  });

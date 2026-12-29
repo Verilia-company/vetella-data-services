@@ -57,6 +57,7 @@ export function stateFor(load,experiment=false) {
    if(identity.owner)user.opsOwner=true;
    if(identity.operations)user.opsTeam=true;
    if(identity.projectInbox)user.opsInbox=true;
+   if(identity.projectInvites)user.opsInvites=true;
  }
  if(user&&identity.admin&&!load.paused){
    user.canSwitch=true;

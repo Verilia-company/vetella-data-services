@@ -28,6 +28,8 @@ export async function database(name,token,params){
  const adminOnly=name==='workspace_delete_account' && body.code==='42501';
  const error=Error(adminOnly?'Administrator access required.':discussionAccess?'You do not have access to this discussion.':discussionInput?body.message:conflict?'Workspace changed. Please retry.':rate?body.message:response.status===401?'Your session expired. Sign in again.':'Workspace service unavailable.');
  if(typeof body.code==='string' && /^[A-Z0-9]{5,9}$/.test(body.code))error.dbCode=body.code;
+ // Project invitations raise short keys such as invite:closed that the API maps to a message.
+ if(body.code==='P0001' && /^invite:[a-z]+$/.test(body.message||''))error.dbKey=body.message;
  error.status=adminOnly||discussionAccess?403:discussionInput?400:conflict?409:rate?429:response.status===401?401:503;throw error;}
  return body;
 }

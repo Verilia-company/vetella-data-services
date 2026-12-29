@@ -421,6 +421,7 @@ function render() {
     opsOwner:user.opsOwner,
     opsTeam:user.opsTeam,
     opsInbox:user.opsInbox,
+    opsInvites:user.opsInvites,
     resumeProjects:learner&&tab==="overview"?tasks().filter(t=>t.external?.journey&&canStart(t,user.email)&&!submissionWindow(t)&&t.external.journey.current!=="Paid")
       .map(t=>({id:t.id,title:t.title,...t.external.journey})):[],
     staff: user.canSwitch || admin ? {

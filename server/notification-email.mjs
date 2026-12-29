@@ -119,3 +119,39 @@ async function inviteEmail(email,{apiKey=process.env.RESEND_API_KEY,send=fetch}=
   }catch{return {error:'resend_unreachable'};}
 }
 
+
+const roleTitle={project:'project admin',follow:'follow-up admin'};
+// Invitation to a project role. Access starts only when the person accepts in the workspace.
+export function projectInvitationMessage(invite){
+  const link='https://vetelladata.com/auth?next='+encodeURIComponent('/workspace/operations?invite='+invite.id);
+  const role=roleTitle[invite.role];
+  return {
+    subject:'You’re invited to join '+invite.title+' as a '+role,
+    text:[
+      'Hello '+invite.name+',',
+      (invite.from||'Vetella')+' invited you to join '+invite.title+' as a '+role+'.',
+      invite.role==='project'?'Project admins manage sign-ups, the follow-up team, project chat and settings for this project.':
+        'Follow-up admins help the contributors assigned to them finish their work and report on their progress.',
+      'Review and accept the invitation\n'+link,
+      'Sign in with this email address. If you weren’t expecting this, you can decline it in the workspace or ignore this email.',
+      'Vetella AI Data Services'
+    ].join('\n\n')
+  };
+}
+export async function sendProjectInvitationEmail(invite,{apiKey=process.env.RESEND_API_KEY,send=fetch,log=logEmail}={}){
+  const message=projectInvitationMessage(invite);
+  let result;
+  if(!apiKey)result={error:'email_not_configured'};
+  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.email||'')||invite.email.length>254)result={error:'invalid_recipient'};
+  else try{
+    const response=await send('https://api.resend.com/emails',{method:'POST',headers:{
+      Authorization:'Bearer '+apiKey,'Content-Type':'application/json',
+      // One email per send: a resend uses the new send time.
+      'Idempotency-Key':'vetella-project-invite/'+invite.id+'/'+(invite.sent||'')
+    },body:JSON.stringify({from:'Vetella Data <notifications@notify.vetelladata.com>',to:[invite.email],...message}),signal:AbortSignal.timeout(5000)});
+    const body=await response.json();
+    result=response.ok&&body.id?{emailId:body.id}:{error:'resend_'+response.status};
+  }catch{result={error:'resend_unreachable'};}
+  await log(invite.email,message.subject,result);
+  return result;
+}
