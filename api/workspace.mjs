@@ -212,8 +212,13 @@ export default async function handler(req,res){
    return res.status(200).json({queued:changes.length});
  }
  if(body.action==='snapshot'){
-   const load=await database('workspace_load',token,{});
+   const stage=body.input.identityOnly===true?'signin':body.input.openWorkspace===true?'open':null;
+   const load=await database('workspace_load',token,{}).catch(error=>{
+     if(stage)console.warn('auth.workspace_request_failed',stage,error.status??503);
+     throw error;
+   });
    const state=stateFor(load);
+   if(stage&&!state.user)console.warn('auth.workspace_identity_missing',stage);
    if(body.input.openWorkspace===true)recordActivity(database,token,state,"workspace opened");
    if(state.user && !body.input.identityOnly && body.input.openWorkspace===true)waitUntil(sync(getCache(),load.rows).catch(()=>{}));
    // Sign-in only needs the verified identity and onboarding status.
@@ -325,4 +330,3 @@ export default async function handler(req,res){
  }
  }catch(e){return res.status(e.status??400).json({error:e.status||!(e instanceof TypeError)?e.message:'Invalid input or temporarily unavailable service.'});}
 }
-

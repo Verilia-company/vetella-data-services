@@ -16,19 +16,15 @@ export function startOneTap(auth,begin,onSuccess,onError){
      callback:async({credential})=>{
        if(!active||!credential)return;
        try{
-         // The hosted provider can finish through an OAuth redirect. Preserve the
-         // chosen destination and use the selected Google subject only as a hint.
+         // The email is only a correlation hint. Neon verifies the credential.
          const segment=credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
          const claims=JSON.parse(atob(segment));
          if(!claims.email)throw Error('Select your Google account to continue.');
          const callbackURL=begin(claims.email);
          if(!callbackURL)return;
-         const r=await auth.signIn.social({provider:'google',callbackURL,loginHint:claims.sub,idToken:{token:credential,nonce}});
-         if(r.error)throw Error(r.error.message);
-         if(!r.data?.url){
-           if(!r.data?.user)throw Error('Please use the Google button.');
-           await onSuccess(callbackURL);
-         }
+         const r=await auth.signIn.social({provider:'google',disableRedirect:true,idToken:{token:credential,nonce}});
+         if(r.error)throw Error('One Tap could not confirm the account.');
+         await onSuccess(callbackURL,r.data?.user?.id);
        }catch(error){onError(error);}
      }});
    Promise.resolve(id.prompt()).catch(()=>{active=false;});

@@ -32,19 +32,31 @@ export async function signedInSnapshot(client,session,request) {
       throw Error('The account changed. Sign in again to continue.');
     return view;
   };
-  // Exchange a stale SDK session once, and only replay the read-only snapshot.
-  try {
-    const view=await checked(session);
-    if(view.user || !session.data?.user || session.data.user.emailVerified===false)return view;
-  } catch(error) {
-    if(error.status!==401 || !session.data?.user)throw error;
+  // Only retry reads. Never reuse the original JWT after a missing identity.
+  const owner=session.data?.user;
+  const delays=[0,350,900,1800,3000];
+  let current=session;
+  for(const delay of delays){
+    if(delay){
+      await new Promise(resolve=>setTimeout(resolve,delay));
+      const fresh=await client.getSession({...freshRequest,query:{disableCookieCache:true}});
+      const user=fresh.data?.user;
+      if(fresh.error || !user?.id || user.id!==owner.id ||
+         (owner.email && user.email?.toLowerCase()!==owner.email.toLowerCase()))
+        throw Error('Could not reconnect your sign-in session. Try again or sign in again.');
+      current=fresh;
+      // A fresh session can still carry the same cached data token.
+      // Force the token endpoint on later attempts. dataApiToken checks its subject.
+      if(delay>=900 && typeof client.token==='function'){
+        current={...fresh,data:{...fresh.data,session:{...fresh.data.session,token:null}}};
+      }
+    }
+    try{
+      const view=await checked(current);
+      if(view.user || !owner?.id || current.data.user.emailVerified===false)return view;
+    }catch(error){
+      if(!owner?.id || owner.emailVerified===false || ![401,502,503,504].includes(error.status))throw error;
+    }
   }
-
-  const fresh=await client.getSession(freshRequest);
-  if(fresh.error || !fresh.data?.user || fresh.data.user.id!==session.data.user.id)
-    throw Error('Could not reconnect your sign-in session. Try again or sign in again.');
-  const view=await checked(fresh);
-  if(!view.user && fresh.data.user.emailVerified!==false)
-    throw Error('We couldn’t open your workspace after sign-in. Try again or sign in again.');
-  return view;
+  throw Error('We couldn’t open your workspace after sign-in. Try again to reload your account.');
 }

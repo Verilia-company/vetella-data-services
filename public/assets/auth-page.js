@@ -48,6 +48,7 @@ function begin(email){
  if(googleBusy)return;
  googleBusy=true;generation++;stopOneTap();
  controls.inert=true;
+ status.textContent='Confirming your Google account…';
  return beginGoogle(next,email);
 }
 function interrupted(error){
@@ -134,22 +135,31 @@ function login(){
    const previous=readDraft(['auth-fields']);
    email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:projectStart||joining||referral?'signup':'signin');
  }
- if(email.mode()==='signin')startOneTap(auth,begin,url=>location.replace(url),interrupted);
+ if(email.mode()==='signin')startOneTap(auth,begin,async (url,expectedId)=>{
+   const attempt=googleAttempt(new URL(url).searchParams);
+   const confirmed=await finishGoogle(auth,attempt,expectedId);
+   googleBusy=false;
+   await resume(confirmed).catch(()=>{
+     show('Open your workspace','You’re signed in. Please retry loading your workspace.','<button type="button" class="button primary" data-retry>Try again</button>'+alternate);
+   });
+ },interrupted);
 }
 function failure(error){status.textContent=error.message||'Could not connect. Please try again.';}
-async function resume(){
+async function resume(confirmed){
  const current=++generation;
  let session;
  if(callback){
+   show('Opening your workspace…','Confirming your Google account…','');
    try{session=await finishGoogle(auth,googleAttempt(params));}
    catch(error){interrupted(error);return;}
    callback=false;
    history.replaceState(history.state,'',authPath(next));
- }else session=await freshSession(auth);
+ }else session=confirmed??await freshSession(auth);
  if(current!==generation)return;
  if(session.error&&session.error.status!==401)throw Error(session.error.message||'Sign-in service unavailable.');
  if(!session.data?.user){login();if(params.has('error'))status.textContent='Sign-in was interrupted. You can try again.';return;}
  owner=session.data.user.id||session.data.user.email;
+ show('Opening your workspace…','You’re signed in. We’re loading your account.','');
  forgetDraft(['auth-fields']);
  let user;
  try {({user}=await workspaceSnapshot(session,{identityOnly:true}));}
@@ -165,7 +175,12 @@ async function resume(){
  if(user.paused){show('Account paused','Contact Vetella to review access to '+user.email+'.','<a href="/contact">Contact Vetella</a>'+alternate);return;}
  if(['/workspace/courses','/workspace/courses/editor'].includes(target.pathname)){
    if(user.canSwitch && user.role!=='admin'){location.replace('/workspace/more');return;}
-   const access=await rpc('studio_access');
+   let access;
+   try{access=await rpc('studio_access');}
+   catch{
+     show('Open your workspace','Please retry loading your course access.','<button type="button" class="button primary" data-retry>Try again</button>'+alternate);
+     return;
+   }
    if(access==='admin'){location.replace(next);return;}
    if(access==='invited'){show('Accept your invitation','You have been invited to manage courses as '+user.email+'.','<button class="button primary" data-accept>Accept invitation</button>'+alternate);return;}
    show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to manage courses.','<a href="/workspace">Open my workspace</a>'+alternate);return;

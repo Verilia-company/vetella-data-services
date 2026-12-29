@@ -30,16 +30,31 @@ export default async function handler(req,res){
     if(req.headers[key])headers[key]=req.headers[key];
   const cookies=(req.headers.cookie||'').split(/;\s*/).filter(c=>neonCookie.test(c));
   if(cookies.length)headers.cookie=cookies.join('; ');
-  let body;
+  let body,oneTap=false;
   if(post){
     if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return fail(415,'JSON required.');
     headers['content-type']='application/json';
     body=typeof req.body==='string'?req.body:JSON.stringify(req.body??{});
     if(body.length>32768)return fail(413,'Request too large.');
+    if(path==='sign-in/social'){
+      try{oneTap=!!JSON.parse(body)?.idToken?.token;}
+      catch{return fail(400,'Invalid sign-in request.');}
+    }
   }
   try{
     const result=await fetch(upstream,{method:req.method,headers,body,redirect:'error',signal:AbortSignal.timeout(15000)});
-    const payload=await result.text();
+    let payload=await result.text();
+    // The SDK follows redirect responses before returning control to our UI.
+    // One Tap must only establish a session or offer an explicit fallback.
+    if(oneTap && result.ok){
+      const data=JSON.parse(payload);
+      if(data?.url || data?.redirect){
+        console.warn('auth.one_tap.redirect_suppressed');
+        payload=JSON.stringify({redirect:false,user:data.user??null});
+      }
+    }
+    if(!result.ok && !(path==='get-session'&&result.status===401&&!cookies.length))
+      console.warn('auth.provider_failure',oneTap?'one-tap':path,result.status);
     const set=result.headers.getSetCookie().filter(c=>neonCookie.test(c)).map(c=>{
       const [pair,...attrs]=c.split(/;\s*/);
       return [pair,...attrs.filter(a=>/^(expires|max-age)=/i.test(a)),
@@ -51,6 +66,7 @@ export default async function handler(req,res){
     res.statusCode=result.status;
     res.end(payload);
   }catch{
+    console.warn('auth.transport_failure',oneTap?'one-tap':path);
     return fail(502,'Sign-in service unavailable. Please try again.');
   }
 }

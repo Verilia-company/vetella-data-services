@@ -32,19 +32,24 @@ export function checkGoogle(session,pending){
      (pending.email&&user.email.toLowerCase()!==pending.email.toLowerCase()))throw mismatch();
   return user.id;
 }
-export async function finishGoogle(client,pending){
-  // The first request redeems Neon's verifier. Confirm the browser kept
-  // the same identity before opening any account-specific page.
-  const initial=await freshSession(client);
-  const id=checkGoogle(initial,pending);
-  let current;
-  // Retry only the confirmation read, after the one-time verifier was redeemed.
+async function confirmedRead(client){
   for(const delay of [0,350,1000]){
     if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
-    try{current=await freshSession(client);}
+    let session;
+    try{session=await freshSession(client);}
     catch(error){if(delay===1000)throw error;continue;}
-    if(current?.data?.user||current?.error?.status===429)break;
+    if(session?.data?.user || session?.error?.status===429 || session?.error?.status===403)return session;
   }
+  throw mismatch();
+}
+export async function finishGoogle(client,pending,expectedId){
+  // The first request redeems Neon's verifier. Confirm the browser kept
+  // the same identity before opening any account-specific page.
+  // Direct One Tap has no verifier. Never replay an OAuth exchange.
+  const initial=pending.email?await confirmedRead(client):await freshSession(client);
+  const id=checkGoogle(initial,pending);
+  if(expectedId && id!==expectedId)throw mismatch();
+  const current=await confirmedRead(client);
   if(checkGoogle(current,pending)!==id||initial.data.session.id!==current.data.session.id)throw mismatch();
   sessionStorage.setItem(handoffKey,JSON.stringify({id,expires:Date.now()+90000}));
   sessionStorage.removeItem(pendingKey);
@@ -55,7 +60,7 @@ export async function workspaceSession(client){
   try{pin=JSON.parse(sessionStorage.getItem(handoffKey)||"null");}
   catch{throw Error('Allow site storage and reopen Vetella in your browser.');}
   if(!pin || pin.expires<Date.now())return client.getSession();
-  const session=await freshSession(client);
+  const session=await confirmedRead(client);
   if(session.error||session.data?.user?.id!==pin.id)throw mismatch();
   sessionStorage.removeItem(handoffKey);
   return session;
