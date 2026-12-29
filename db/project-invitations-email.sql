@@ -21,7 +21,7 @@ begin
  if op in ('accept','decline') then
    perform 1 from workspace_private.control for update;
    select * into inv from workspace_private.ops_invites where id=(req->>'invite')::uuid for update;
-   if inv.id is null or not (inv.uid=me or (inv.uid is null and inv.email=mine)) then raise insufficient_privilege; end if;
+   if inv.id is null or not coalesce(inv.uid=me or (inv.uid is null and inv.email=mine),false) then raise insufficient_privilege; end if;
    if inv.status<>'Pending' then raise exception 'invite:closed'; end if;
    if op='accept' then
      if not exists(select from workspace_private.ops_eligible where uid=me) then

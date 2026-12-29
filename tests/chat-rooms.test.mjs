@@ -16,17 +16,18 @@ const tasks = [
   { id: "e", title: "Five", status: "published" },
 ];
 const ids = (rooms) => rooms.map((room) => room.tasks.map((t) => t.id));
-test("admin can open chats without previews and project tasks share one room", () => {
+test("admin can open chats without previews and each task has its own room", () => {
   const rooms = workspaceRooms({ role: "admin" }, tasks, [], true);
   assert.deepEqual(ids(rooms), [
     ["@community"],
-    ["a", "b"],
+    ["a"],
+    ["b"],
     ["c"],
     ["d"],
     ["e"],
   ]);
-  assert.ok(rooms.every((room) => !room.preview));
-  assert.deepEqual(rooms[3].tasks[0], { id: "d", title: "Four" });
+  assert.ok(rooms.every((room) => !room.preview && !room.project));
+  assert.deepEqual(rooms[4].tasks[0], { id: "d", title: "Four" });
 });
 test("chat fallback only shows eligible started work and honours the task switch", () => {
   const joined = ["a", "c", "d"];

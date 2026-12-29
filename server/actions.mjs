@@ -360,7 +360,7 @@ export function perform(state,a,i){
    }
    own.phone=phone;
    if(i.whatsapp)own.contact='WhatsApp';
-   else if(!own.contact)own.contact='Phone call';
+   else if(!own.contact||own.contact==='WhatsApp')own.contact='Phone call';
    own.mobileMoneyNumber=money;
    if(!own.payout)own.payout='Mobile money';
    return;

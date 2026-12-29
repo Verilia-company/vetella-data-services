@@ -61,3 +61,11 @@ test('due contributors are emailed in one batch and every outcome is logged',asy
   const down=await runPhoneRequests({db:async()=>due,apiKey:'test',send:async()=>{throw Error('down');},log:async()=>{}});
   assert.deepEqual(down,{sent:0,failed:2});
 });
+
+test('the prompt starts from saved numbers and an unticked WhatsApp box clears that preference',()=>{
+  const state=member({phone:'0700123456',mobileMoneyNumber:'+256771234567',contact:'WhatsApp'});
+  assert.deepEqual(state.user.phoneDraft,{phone:'0700123456',mobileMoney:'+256771234567'});
+  withState(state,()=>perform(state,'phone-save',{phone:'+256700123456',whatsapp:false,payments:false,mobileMoney:'+256771234567'}));
+  const p=state.data['vetella-test-profiles'][0];
+  assert.deepEqual([p.phone,p.contact,p.mobileMoneyNumber],['+256700123456','Phone call','+256771234567']);
+});

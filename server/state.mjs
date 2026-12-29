@@ -56,7 +56,10 @@ export function stateFor(load,experiment=false) {
  const user=identity?{name:(!contributing&&staff?.name) || p?.name || identity.name,email:identity.email,role:identity.admin&&!contributing?'admin':memberRole,paused:load.paused}:null;
  if(user&&!load.paused){
    // Contributors without a valid phone are asked for one before using the workspace.
-   if(user.role==='contributor'&&!validPhone(p?.phone))user.needsPhone=true;
+   if(user.role==='contributor'&&!validPhone(p?.phone)){
+     user.needsPhone=true;
+     user.phoneDraft={phone:String(p?.phone??''),mobileMoney:String(p?.mobileMoneyNumber??'')};
+   }
    if(identity.owner)user.opsOwner=true;
    if(identity.operations)user.opsTeam=true;
    if(identity.projectInbox)user.opsInbox=true;

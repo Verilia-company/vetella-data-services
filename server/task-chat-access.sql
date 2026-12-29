@@ -39,12 +39,16 @@ AS $function$
        on person.kind='profile' and person.id=actor
      where r.kind='projectRegistration' and r.owner_email=actor and r.id=actor || '/' || t.id
        and r.body->>'task'=t.id and r.body->>'withdrawn' is null
-       and (t.body->'external'->'countries') ? (person.body->>'country')
        and jsonb_array_length(r.body->'signatures')=2
-       and r.body->'signatures'->0->'document'=t.body->'external'->'documents'->0
-       and r.body->'signatures'->1->'document'=t.body->'external'->'documents'->1
-       and r.body->'signatures'->0->>'version'=t.body->'external'->>'version'
-       and r.body->'signatures'->1->>'version'=t.body->'external'->>'version'
+       -- Signed under the original terms or the international edition, as termsFor() allows.
+       and exists (select 1 from (values (t.body->'external'),(t.body->'external'->'international')) e(ed)
+         where jsonb_typeof(e.ed)='object'
+         and case when e.ed->>'scope'='international' then coalesce(person.body->>'country','')<>''
+           else coalesce((e.ed->'countries') ? (person.body->>'country'),false) end
+         and r.body->'signatures'->0->'document'=e.ed->'documents'->0
+         and r.body->'signatures'->1->'document'=e.ed->'documents'->1
+         and r.body->'signatures'->0->>'version'=e.ed->>'version'
+         and r.body->'signatures'->1->>'version'=e.ed->>'version')
    ))
  ))
 $function$

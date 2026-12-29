@@ -45,7 +45,12 @@ export function askForPhone(){
   dialog.querySelector('.out').addEventListener('click',()=>signOut().catch(e=>{alert.textContent=e.message;}));
   // A different mobile money number gets its own field.
   const momo=form.querySelector('.momo');
-  form.payments.addEventListener('change',()=>{momo.hidden=form.payments.checked;form.momo.required=!form.payments.checked;if(!momo.hidden)form.momo.focus();});
+  const toggle=()=>{momo.hidden=form.payments.checked;form.momo.required=!form.payments.checked;};
+  form.payments.addEventListener('change',()=>{toggle();if(!momo.hidden)form.momo.focus();});
+  // Start from the numbers already on the profile; a different saved payout number stays unless changed.
+  const draft=user?.phoneDraft||{},bare=v=>String(v||'').replace(/[\s()-]/g,'');
+  form.phone.value=draft.phone||'';
+  if(bare(draft.mobileMoney)&&bare(draft.mobileMoney)!==bare(draft.phone)){form.payments.checked=false;form.momo.value=draft.mobileMoney;toggle();}
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     const phone=form.phone.value.trim();
