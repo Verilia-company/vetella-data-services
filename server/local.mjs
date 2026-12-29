@@ -10,6 +10,12 @@ const mime={'.jpg':'image/jpeg','.html':'text/html','.js':'text/javascript','.mj
 http.createServer(async(req,res)=>{
  try{
  const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
+ if(pathname.startsWith('/api/auth/')){
+   let body='';req.setEncoding('utf8');
+   for await(const chunk of req){body+=chunk;if(body.length>32768){res.writeHead(413).end();return;}}
+   req.body=body;
+   return await (await import('../api/auth.mjs')).default(req,res);
+ }
  if(pathname==='/api/workspace'||pathname==='/api/certificate'){
    if(process.env.SERVE_DIST){res.writeHead(403).end('Design preview only');return;}
    let data='';for await(const b of req){data+=b;if(data.length>2850000){res.writeHead(413).end();return;}}

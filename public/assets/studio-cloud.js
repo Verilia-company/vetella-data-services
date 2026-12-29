@@ -6,7 +6,7 @@ const development=developmentBranch || ['localhost','127.0.0.1','[::1]'].include
 const endpoint = development ? 'ep-little-rain-bh47xjwo' : 'ep-damp-morning-bh9j0g3u';
 const service = type => 'https://'+endpoint+'.'+type+'.c-10.eu-central-1.aws.neon.tech/neondb';
 ensureResponseJson();
-export const auth = createAuthClient(service('neonauth')+'/auth');
+export const auth = createAuthClient(location.origin+'/api/auth',{fetchOptions:{headers:{'X-Vetella-Auth':'1'}}});
 export async function rpc(name, args={}, anonymous=false) {
   const credentials = anonymous ? await auth.getAnonymousToken() : await auth.getSession();
   const token=anonymous?credentials.data?.token:await dataApiToken(auth,credentials);

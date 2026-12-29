@@ -8,8 +8,12 @@ export const freshSession=client=>client.getSession({
   fetchOptions:{headers:{"X-Force-Fetch":"true"},cache:"no-store"}
 });
 
+export function randomId(){
+  if(crypto.randomUUID)return crypto.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+}
 export function beginGoogle(next,email=""){
-  const attempt=crypto.randomUUID();
+  const attempt=randomId();
   sessionStorage.removeItem(handoffKey);
   sessionStorage.setItem(pendingKey,JSON.stringify({attempt,started:Date.now(),email}));
   return location.origin+"/auth/callback?"+new URLSearchParams({next,attempt});
@@ -33,14 +37,23 @@ export async function finishGoogle(client,pending){
   // the same identity before opening any account-specific page.
   const initial=await freshSession(client);
   const id=checkGoogle(initial,pending);
-  const current=await freshSession(client);
-  if(checkGoogle(current,pending)!==id)throw mismatch();
+  let current;
+  // Retry only the confirmation read, after the one-time verifier was redeemed.
+  for(const delay of [0,350,1000]){
+    if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+    try{current=await freshSession(client);}
+    catch(error){if(delay===1000)throw error;continue;}
+    if(current?.data?.user||current?.error?.status===429)break;
+  }
+  if(checkGoogle(current,pending)!==id||initial.data.session.id!==current.data.session.id)throw mismatch();
   sessionStorage.setItem(handoffKey,JSON.stringify({id,expires:Date.now()+90000}));
   sessionStorage.removeItem(pendingKey);
   return current;
 }
 export async function workspaceSession(client){
-  const pin=JSON.parse(sessionStorage.getItem(handoffKey)||"null");
+  let pin;
+  try{pin=JSON.parse(sessionStorage.getItem(handoffKey)||"null");}
+  catch{throw Error('Allow site storage and reopen Vetella in your browser.');}
   if(!pin || pin.expires<Date.now())return client.getSession();
   const session=await freshSession(client);
   if(session.error||session.data?.user?.id!==pin.id)throw mismatch();

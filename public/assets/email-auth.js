@@ -10,8 +10,15 @@ const link=(mode,label)=>'<button class="alternate" type="button" data-mode="'+m
 const fields=(mode,html,button)=>'<form data-email-form="'+mode+'">'+html+'<button class="button primary">'+button+'</button></form>';
 const needsVerification=error=>error.code==='EMAIL_NOT_VERIFIED' ||
   /^(?:email (?:is )?not verified|email verification required|please verify your email(?: address)?)[.!]?$/i.test(error.message.trim());
-const checked=result=>{if(result.error)throw Object.assign(Error(result.error.message||'Unable to complete that request.'),{code:result.error.code});return result.data;};
+const checked=result=>{if(result.error)throw Object.assign(Error(result.error.message||'Unable to complete that request.'),{code:result.error.code,status:result.error.status});return result.data;};
 export function emailAuth(controls,show,status,resume,callbackURL){
+ const message=e=>e.status===429?'Too many requests. Wait a few minutes before requesting another code.':e.message;
+ let pending=false;
+ function busy(value){
+   pending=value;
+   controls.inert=value;
+   for(const button of controls.querySelectorAll('button'))button.disabled=value;
+ }
  const key=['auth-fields'],previous=readDraft(key);
  let email=previous?.email||'',name=previous?.name||'',mode='signin';
  function persist(){
@@ -20,7 +27,8 @@ export function emailAuth(controls,show,status,resume,callbackURL){
    writeDraft(key,{email,name,mode});
  }
  controls.addEventListener('input',e=>{if(e.target.closest('[data-email-form]'))persist();});
- function render(view){
+ function render(view,address){
+   if(address)email=address;
    mode=view;
    if(view!=='signin')stopOneTap();
    if(view==='signin'||view==='signup'){
@@ -33,7 +41,8 @@ export function emailAuth(controls,show,status,resume,callbackURL){
    }else if(view==='forgot'){
      show('Reset your password','Enter your account email to request a recovery code.',fields(view,emailField,'Send recovery code')+link('signin','Back to sign in'));
    }else if(view==='verify'){
-     show('Verify your email','Enter the six-digit verification code for '+email+'.',fields(view,codeField,'Verify email')+link('resend','Resend code')+link('signin','Back to sign in'));
+     show('Verify your email','Enter the six-digit verification code for '+email+'.',fields(view,codeField,'Verify email')+link('resend','Resend code')+link('request-code','Change email address')+
+       '<p>Check spam or junk for accounts@notify.vetelladata.com. Use the newest code. If you use Google, you can continue with the same email address.</p>'+googleButton(false)+link('signin','Back to sign in'));
    }else{
      show('Choose a new password','Enter the recovery code sent to '+email+' and a new password.',fields('reset',codeField+passwordField(true),'Reset password')+link('forgot','Request another code')+link('signin','Back to sign in'));
    }
@@ -42,18 +51,18 @@ export function emailAuth(controls,show,status,resume,callbackURL){
    persist();
  }
  controls.addEventListener('click',async event=>{
-   const button=event.target.closest('[data-mode]');if(!button)return;
+   const button=event.target.closest('[data-mode]');if(!button||pending)return;
    email=controls.querySelector('[name=email]')?.value.trim()||email;
    const view=button.dataset.mode;
    if(view!=='resend'){render(view);return;}
-   button.disabled=true;
+   busy(true);
    try{checked(await auth.emailOtp.sendVerificationOtp({email,type:'email-verification'}));status.textContent='If your email still needs verification, a new code should arrive shortly. Check spam or junk too.';}
-   catch(e){status.textContent=e.message;}finally{button.disabled=false;}
+   catch(e){status.textContent=message(e);}finally{busy(false);}
  });
  controls.addEventListener('submit',async event=>{
    const form=event.target;if(!form.dataset.emailForm)return;
-   event.preventDefault();stopOneTap();const data=Object.fromEntries(new FormData(form)),button=form.querySelector('button');
-   if(data.email)email=data.email.trim();button.disabled=true;status.textContent='';
+   event.preventDefault();if(pending)return;stopOneTap();const data=Object.fromEntries(new FormData(form));
+   if(data.email)email=data.email.trim().toLowerCase();busy(true);status.textContent='';
    try{
      switch(form.dataset.emailForm){
      case 'signin':
@@ -76,10 +85,10 @@ export function emailAuth(controls,show,status,resume,callbackURL){
    }catch(e){
      if(form.dataset.emailForm==='signin' && needsVerification(e)){
        render('verify');
-       status.textContent='Verify your email to sign in. Select Resend code if your code has not arrived.';
+       status.textContent='Check your inbox and spam folder. If no code arrives, select Resend code or continue with Google.';
      }
-     else status.textContent=e.message;
-   }finally{button.disabled=false;}
+     else status.textContent=message(e);
+   }finally{busy(false);}
  });
  return {render,mode:()=>mode};
 }

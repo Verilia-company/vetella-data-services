@@ -42,7 +42,7 @@ function onboardingForm({name='',role='contributor',roleChoice=true,button='Crea
   '<div data-consent hidden><button type="button" class="alternate" data-back>← Back</button>'+consentFields()+
   '<button type="submit" class="button primary">'+button+'</button></div></form>';
 }
-let generation=0,owner='',googleBusy=false;
+let generation=0,owner='',googleBusy=false,retryGoogle=false;
 let callback=location.pathname==='/auth/callback';
 function begin(email){
  if(googleBusy)return;
@@ -50,11 +50,18 @@ function begin(email){
  controls.inert=true;
  return beginGoogle(next,email);
 }
-function interrupted(){
+function interrupted(error){
+ generation++;
+ stopOneTap();
  googleBusy=false;
  // Never redeem a failed or expired verifier again when retrying.
- if(callback)history.replaceState(history.state,'','/auth/callback?'+new URLSearchParams({next}));
- show('Choose your Google account','We couldn’t confirm the account. No workspace was opened.',googleButton(false)+alternate);
+ if(callback)history.replaceState(history.state,'',authPath(next));
+ callback=false;
+ retryGoogle=true;
+ email.render('signin');
+ status.textContent=error?.name==='SecurityError'||error?.name==='QuotaExceededError'
+   ?'Allow site storage or open Vetella in Safari or Chrome, then try again.'
+   :'Google sign-in didn’t finish. Try again in the same tab, or sign in with email below.';
 }
 const stepKey=()=>['onboarding-step',owner];
 function show(heading,text,html){
@@ -135,8 +142,9 @@ async function resume(){
  let session;
  if(callback){
    try{session=await finishGoogle(auth,googleAttempt(params));}
-   catch{interrupted();return;}
+   catch(error){interrupted(error);return;}
    callback=false;
+   history.replaceState(history.state,'',authPath(next));
  }else session=await freshSession(auth);
  if(current!==generation)return;
  if(session.error&&session.error.status!==401)throw Error(session.error.message||'Sign-in service unavailable.');
@@ -153,7 +161,7 @@ async function resume(){
  if(current!==generation)return;
  if(user?.role==='new'&&location.pathname!=='/onboarding')
    history.replaceState(history.state,'','/onboarding?'+new URLSearchParams({next}));
- if(!user){show('Verify your email','Verify your email address before opening the workspace.',alternate);return;}
+ if(!user){email.render('request-code',session.data.user.email);return;}
  if(user.paused){show('Account paused','Contact Vetella to review access to '+user.email+'.','<a href="/contact">Contact Vetella</a>'+alternate);return;}
  if(['/workspace/courses','/workspace/courses/editor'].includes(target.pathname)){
    if(user.canSwitch && user.role!=='admin'){location.replace('/workspace/more');return;}
@@ -203,7 +211,7 @@ controls.addEventListener('click',async event=>{
      try{
        const url=begin('');
        if(!url)return;
-       if(callback||owner||params.get('choose')==='google'){
+       if(retryGoogle||callback||owner||params.get('choose')==='google'){
          const previous=await freshSession(auth);
          if(previous.data?.user){
            const result=await endSession();
@@ -212,9 +220,9 @@ controls.addEventListener('click',async event=>{
          }
        }
        await signIn(url);
-     }catch{interrupted();}
+     }catch(error){interrupted(error);}
    }
-   if(button.hasAttribute('data-switch')){stopOneTap();clearGoogle();window.google?.accounts?.id?.disableAutoSelect();const r=await endSession();if(r.error)throw Error(r.error.message);forgetSessionDrafts();location.replace(authPath(next));}
+   if(button.hasAttribute('data-switch')){stopOneTap();clearGoogle();window.google?.accounts?.id?.disableAutoSelect();const r=await endSession();if(r.error&&r.error.status!==401)throw Error(r.error.message);forgetSessionDrafts();location.replace(authPath(next));}
    if(button.hasAttribute('data-accept')){await rpc('studio_accept');await resume();}
    if(button.hasAttribute('data-retry'))await resume();
  }catch(e){failure(e);}finally{button.disabled=false;}
@@ -269,7 +277,7 @@ controls.addEventListener('submit',async event=>{
  });
 });
 if(params.get('choose')==='google'&&!callback){
- show('Choose your Google account','Continue with the account you want to use for Vetella.',googleButton(false));
+ show('Choose your Google account','Continue with the account you want to use for Vetella.',googleButton(false)+alternate);
 }else resume().catch(()=>{
  show('Couldn’t connect','Check your connection and try again.','<button class="button primary" type="button" data-retry>Try again</button>'+alternate);
 });
