@@ -41,6 +41,7 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>(body.action==='discussion-post'?2850000:150000)||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='team')return res.status(200).json(await database('workspace_team',token,{req:body.input}));
  if(body.action==='setup-step'){
    const step=body.input.step;
    if(!['basics','consent'].includes(step))return res.status(400).json({error:'Invalid stage.'});

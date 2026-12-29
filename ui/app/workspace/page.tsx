@@ -392,6 +392,7 @@ type Data = {
   role: "contributor" | "admin" | "client";
   tab: string;
   tabs: Record<string, string>;
+  desk?: (node: HTMLDivElement | null) => void | (()=>void);
   promotion?: (node: HTMLDivElement | null) => void | (()=>void);
   content: string;
   builder?: {close:()=>void;save:(input:object)=>Promise<void>};
@@ -762,6 +763,7 @@ function Dashboard({ data }: { data: Data }) {
         </div>
       </header>
       <main key={data.version}>
+        {section==="overview"&&data.desk&&<div ref={data.desk}/> }
         {data.guide&&(section==="tracks"||section==="overview")&&<GuideChat guide={data.guide} email={data.email} name={data.name}/>}
 
         <p
