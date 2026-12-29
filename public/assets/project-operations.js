@@ -34,7 +34,7 @@ const styles=`
 header,.row,.bar,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.bar,.row{justify-content:space-between}header{margin-bottom:18px}.bar{margin:16px 0}.grow{flex:1;min-width:0}.row{padding:16px 0;border-bottom:1px solid var(--line)}.row:last-child{border:none}.row strong{display:block}.panel,.stats{background:var(--panel);border-radius:20px;border:1px solid var(--line);padding:20px;margin:14px 0}.panel>h2{margin-bottom:12px}.hero{background:linear-gradient(108deg,#102a59,#164cc1);border-radius:22px;color:white;padding:23px;display:grid;gap:13px}.hero small{color:#dce8ff;font-weight:600}.hero select{background:#fff;color:#142b52;font-size:16px;font-weight:650;max-width:100%}.hero .bar{margin:0}.hero button{color:#123f97}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.stat b{font-size:26px;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.04em}.tabs{gap:6px;margin:18px 0}.tabs button{flex:auto;padding:8px 12px}.tabs .active{background:#163c85;color:white}.tag{font-size:12px;padding:5px 10px;border-radius:20px;background:var(--soft);color:#1c50b0;font-weight:650;display:inline-block}.warn{background:#fff1db;color:#914500}.good{color:#10624b;background:#dff7ed}.empty{padding:26px 10px;text-align:center;color:var(--quiet)}
 input,select,textarea{width:100%;min-width:0;max-width:100%;font:inherit;border:1px solid #cbd7e7;border-radius:10px;padding:11px 12px;color:inherit;background:var(--panel);font-weight:400}textarea{resize:vertical}label,form,.stack{display:grid;gap:7px;min-width:0}label{font-weight:600;font-size:14px}form,.stack{gap:15px}form button{justify-self:start}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid>.panel{margin-top:0}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}.person{width:100%;text-align:left;justify-content:flex-start;color:inherit;gap:14px;padding:14px 7px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}.person strong{font-size:15px}.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#e9f0fe;color:#144aaf;font-weight:700}.notice{position:sticky;top:8px;z-index:3;background:#102953;color:#fff;padding:13px 16px;border-radius:12px;box-shadow:0 6px 20px #163e751a}.notice:empty{display:none}.thread{max-height:50dvh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.bubble{align-self:flex-start;max-width:88%;background:#f1f4fa;padding:12px 16px;border-radius:15px 15px 15px 2px;white-space:pre-wrap}.mine{align-self:flex-end;background:var(--soft);border-radius:15px 15px 2px 15px}.bubble small{margin:3px 0}.bubble .flat{min-height:30px;padding:0;font-size:12px}.note{white-space:pre-wrap}.barline{height:6px;background:#e4ecfa;border-radius:6px;margin-top:8px;overflow:hidden}.barline i{background:#2764e1;display:block;height:100%}summary{cursor:pointer;font-weight:650}.hint{margin-top:8px}*:focus-visible{outline:3px solid #438aff;outline-offset:2px}
-.matches{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}.matches:empty{display:none}.matches .person{border-bottom:1px solid var(--line)}.matches .person:last-child{border:none}.matches p{padding:14px;color:var(--quiet)}.picked{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:10px 12px}.invite-row .actions{gap:8px}
+.matches .picked-row{background:#eef4ff}.matches{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}.matches:empty{display:none}.matches .person{border-bottom:1px solid var(--line)}.matches .person:last-child{border:none}.matches p{padding:14px;color:var(--quiet)}.picked{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:10px 12px}.invite-row .actions{gap:8px}
 .income{width:100%;justify-content:flex-start;text-align:left;padding:14px;color:#123878;border-color:#bcd3ff;gap:12px}.income strong{font-size:16px}.income-stats .stat b{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}.split{border-radius:10px;background:#184bc5;height:10px;overflow:hidden}.split i{display:block;width:30%;height:100%;background:#27b8ab}
 @media(max-width:650px){main{padding:12px 12px 60px}.panel,.hero,.stats{padding:15px;border-radius:16px}.stats,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.tabs button{font-size:13px;padding:7px 10px}.person{display:grid;grid-template-columns:1fr auto;gap:6px}.person .avatar{display:none}.person .tag{grid-column:1;justify-self:start}.person svg{grid-column:2;grid-row:1/3}.actions button{flex:auto}.row .grow{flex-basis:100%}input,select,textarea{font-size:16px}.hero .bar{gap:6px}.bar{gap:10px}.stat b{font-size:23px}}
 `;
@@ -44,7 +44,7 @@ export function mountOperations(node,call){
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
  let index,project,data,person,tab=query.has('earnings')?'earnings':query.has('team')?'team':'queue',inbox=query.has('inbox'),busy=false,closed=false;
- let search='',filter='',owner='',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer,addressPending=null;
+ let search='',filter='',owner='',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer,addressPending=null,typedPick=null;
  const isLead=()=>!inbox&&project?.role!=='follow';
  const team=()=>data.team.filter(t=>t.role==='follow'&&t.active);
  const name=id=>data.team.find(t=>t.id===id)?.name||data.people.find(p=>p.id===id)?.name||(id===index.me?'You':id?'Former staff or member':'Automatic');
@@ -89,15 +89,23 @@ export function mountOperations(node,call){
  function showMatches(){
    const el=$('#matches');if(!el)return;
    const typed=$('#who')?.value.trim()||'';
+   typedPick=null;sendReady();
    if(typed.length<2){el.innerHTML='';return;}
    if(lookup!==typed.toLowerCase()){el.innerHTML='<p>Searching…</p>';return;}
    // A full email with no matching account can still be invited: they sign up from the email.
    const address=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)?typed.toLowerCase():'';
-   const byEmail=address&&!found.some(m=>m.email===address)?'<button type="button" class="person" data-act="pick-email" data-key="'+html(address)+'"><span class="avatar">@</span><span class="grow"><strong>Invite '+html(address)+'</strong><small>No Vetella account yet. They’ll sign up from the invitation email.</small></span>'+
+   // A full email is enough to send: it is the member who uses it, or a newcomer.
+   if(address)typedPick=found.find(m=>m.email===address)||{email:address,name:address,newcomer:true};
+   sendReady();
+   const byEmail=address&&!found.some(m=>m.email===address)?'<button type="button" class="person picked-row" data-act="pick-email" data-key="'+html(address)+'"><span class="avatar">@</span><span class="grow"><strong>Invite '+html(address)+'</strong><small>No Vetella account yet. Press Send invitation and they’ll sign up from the email.</small></span>'+
      (addressPending?'<span class="tag warn">Invited · '+roleName[addressPending]+'</span>':'')+'</button>':'';
    el.innerHTML=found.length||byEmail?found.map((m,i)=>'<button type="button" class="person" data-act="pick" data-key="'+i+'"><span class="avatar">'+html((m.name||'?')[0].toUpperCase())+'</span><span class="grow"><strong>'+html(m.name)+'</strong><small>'+html(m.email)+'</small></span>'+
        (m.current?'<span class="tag good">'+roleName[m.current]+'</span>':m.pending?'<span class="tag warn">Invited · '+roleName[m.pending]+'</span>':'')+'</button>').join('')+byEmail:
      '<p>'+(typed.includes('@')?'No account uses '+html(typed)+'. Finish typing the full email address to invite them.':'No member matches “'+html(typed)+'”. Check the spelling, or type their full email address to invite them.')+'</p>';
+ }
+ function sendReady(){
+   const send=$('form[data-op=invite] button.primary');
+   if(send)send.disabled=!(chosen||typedPick);
  }
  function findPeople(){
    clearTimeout(lookupTimer);
@@ -355,9 +363,10 @@ export function mountOperations(node,call){
    if(busy)return;
    run(async()=>{
      if(op==='invite'){
-       if(!chosen)return;
-       if(!confirm('Invite '+chosen.name+' as '+roleName[fields.role].toLowerCase()+' for '+project.title+'? They’ll get an email and access starts once they accept.'))return;
-       if(chosen.newcomer)fields.email=chosen.email;else fields.member=chosen.id;
+       const pick=chosen||typedPick;
+       if(!pick)return;
+       if(!confirm('Invite '+pick.name+' as '+roleName[fields.role].toLowerCase()+' for '+project.title+'? They’ll get an email and access starts once they accept.'))return;
+       if(pick.newcomer)fields.email=pick.email;else fields.member=pick.id;
      }
      if(op==='post')Object.assign(fields,threadScope());
      if(op==='assign'||op==='report')fields.member=person;
@@ -375,7 +384,7 @@ export function mountOperations(node,call){
        if(op==='post'){form.reset();await messages();$('#thread').scrollTop=$('#thread').scrollHeight;return;}
        if(op==='create'){tab='edit';owner=filter=search='';}
        await load(result.project||project.id);
-       if(op==='invite')chosen=null;
+       if(op==='invite'){chosen=null;typedPick=null;}
        notify(result.notice||(op==='create'?'Draft created. Review it before publishing.':'Saved.'));
      }finally{button.disabled=false;}
    });
