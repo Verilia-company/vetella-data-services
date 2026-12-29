@@ -4,7 +4,7 @@ import {editStaff,independentReview,saveStaff,staffRecord} from './staff.mjs';
 import {campaign} from '../public/assets/promotion-rules.js';
 import {courseLink,joinFree,onOrder,cancelOrder,pointQuote,placeOrder} from './course-referrals.mjs';
 import {taskPlan} from './task-plan.mjs';
-import {primaryMissing,meaningful,countries} from '../public/assets/profile-options.js';
+import {primaryMissing,meaningful,countries,validPhone} from '../public/assets/profile-options.js';
 import {initialProfile,profileSection} from './profile.mjs';
 import {agreements,policyVersion} from '../public/assets/workspace-consent.js';
 import {certificateProof,issueCertificate,ownedCertificate} from './certificates.mjs';
@@ -249,6 +249,10 @@ function onboardMember(u,i,quick=false){
      if(quick){
        if(!meaningful(member.name)||typeof i.country!=='string'||!Object.hasOwn(countries,i.country))throw Error('Enter your name and select your country of residence.');
        member.country=i.country;
+       // The project team uses this number to follow up.
+       const phone=String(i.phone??'').slice(0,26).replace(/[\s()-]/g,'');
+       if(!validPhone(phone))throw Error('Enter your phone number with its country code, for example +256 700 123456.');
+       member.phone=phone;
      }else{
      required(i.skill,1,80);required(i.languages,1,160);
      if(i.availability&&!['Open to work','Limited','Unavailable'].includes(i.availability))throw Error('Choose a valid availability.');

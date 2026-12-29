@@ -73,12 +73,15 @@ test('short onboarding retains consent, country checks and signatures without in
  const id='true-face-2026',email='quick@example.org',identity={email},editions={};
  let state=stateFor({rows:[],identity,editions});
  const run=(a,i)=>withState(state,()=>perform(state,a,i));
- const input={name:'Sample Member',country:'Kenya',role:'contributor',project:id};
+ const input={name:'Sample Member',country:'Kenya',phone:'+254 (700) 123-456',role:'contributor',project:id};
  assert.throws(()=>run('onboard',input),/consent/);
  Object.assign(input,Object.fromEntries(agreements.map(([key])=>[key,policyVersion])));
  assert.throws(()=>run('onboard',{...input,project:'another'}));
  assert.throws(()=>run('onboard',{...input,country:'Invalid'}));
+ for(const phone of [undefined,'','0700123456','+0700123456','+11111111'])
+   assert.throws(()=>run('onboard',{...input,phone}),/phone number with its country code/);
  run('onboard',input);
+ assert.equal(state.data['vetella-test-profiles'].find(p=>p.email===email).phone,'+254700123456');
  const t={id,status:'published',reward:4,currency:'USD',rules:{},external:{provider:'Train Plex',countries:['Uganda'],version:'1',documents:[{title:'Consent'},{title:'Work'}],stages:[]}};
  t.external.international={version:'2',countries:[],scope:'international',documents:[{title:'Updated consent'},{title:'Updated work'}]};
  const legacy=termsFor(t,{revision:revision(t),signatures:[{},{}]});

@@ -192,6 +192,7 @@ async function resume(confirmed){
    show('Join True Face','Confirm your details to open the project documents. You can finish your full profile later.',
      '<form data-project-start><label>Full name<input name="name" value="'+esc(user.name||session.data.user.name||'')+'" required autocomplete="name" maxlength="80"></label>'+
      '<label>Country of residence<select name="country" required autocomplete="country-name"><option value="">Choose your country</option>'+Object.keys(countries).map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label>'+
+     '<label>Phone with country code<input name="phone" type="tel" autocomplete="tel" required maxlength="26" placeholder="+256 700 123456"><small>The project team uses this to help you finish your submission.</small></label>'+
      consentFields()+'<button class="button primary" type="submit">Review project documents →</button></form>'+alternate);
    void api('setup-step',{step:'basics'}).catch(()=>{});
    return;
