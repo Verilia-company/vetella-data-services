@@ -16,6 +16,8 @@ import {guideRequest,respond,groqEnabled,guideAnswer} from '../server/track-guid
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails,sendProjectInvitationEmail} from '../server/notification-email.mjs';
 const inviteErrors={
+  'invite:email':'Enter a valid email address.',
+  'invite:profile':'Finish setting up your Vetella profile as a contributor or client, then accept the invitation.',
   'invite:closed':'This invitation is no longer open. Refresh to see the latest status.',
   'invite:ineligible':'This person can’t take a project role. They need a verified contributor or client account without platform admin access.',
   'invite:member':'This person already has that role on this project.',

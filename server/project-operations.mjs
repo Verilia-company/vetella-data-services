@@ -33,7 +33,10 @@ export function operationInput(input){
      if(field('query',254,false).length<2)invalid('Type at least two letters of a name or email.');
      break;
    case 'invite':
-     id('member');
+     // A member chosen from the search results, or an email that has no account yet.
+     if(input.member)id('member');
+     else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field('email',254).toLowerCase()))invalid('Enter a valid email address.');
+     else clean.email=clean.email.toLowerCase();
      if(!['project','follow'].includes(field('role',10)))invalid();
      break;
    case 'resend':case 'cancel-invite':id('invite');break;

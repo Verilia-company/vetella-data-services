@@ -128,12 +128,13 @@ export function projectInvitationMessage(invite){
   return {
     subject:'You’re invited to join '+invite.title+' as a '+role,
     text:[
-      'Hello '+invite.name+',',
+      invite.newcomer?'Hello,':'Hello '+invite.name+',',
       (invite.from||'Vetella')+' invited you to join '+invite.title+' as a '+role+'.',
       invite.role==='project'?'Project admins manage sign-ups, the follow-up team, project chat and settings for this project.':
         'Follow-up admins help the contributors assigned to them finish their work and report on their progress.',
-      'Review and accept the invitation\n'+link,
-      'Sign in with this email address. If you weren’t expecting this, you can decline it in the workspace or ignore this email.',
+      (invite.newcomer?'Create your Vetella account and accept the invitation\n':'Review and accept the invitation\n')+link,
+      invite.newcomer?'Sign up with this email address ('+invite.email+') so the invitation finds you. If you weren’t expecting this, you can ignore this email.':
+        'Sign in with this email address. If you weren’t expecting this, you can decline it in the workspace or ignore this email.',
       'Vetella AI Data Services'
     ].join('\n\n')
   };

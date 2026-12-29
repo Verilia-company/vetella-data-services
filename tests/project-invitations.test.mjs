@@ -4,11 +4,16 @@ import {operationInput} from '../server/project-operations.mjs';
 import {projectInvitationMessage,sendProjectInvitationEmail} from '../server/notification-email.mjs';
 const project='true-face-2026',member=crypto.randomUUID(),invite=crypto.randomUUID();
 
-test('roles are offered by invitation to a chosen member, never granted by email',()=>{
+test('roles are offered by invitation to a chosen member or an email, never granted directly',()=>{
  assert.throws(()=>operationInput({op:'grant',project,role:'follow',email:'a@example.com'}));
  assert.deepEqual(operationInput({op:'invite',project,member,role:'follow',email:'x@example.com',uid:'forged'}),{op:'invite',project,member,role:'follow'});
  assert.throws(()=>operationInput({op:'invite',project,member,role:'super'}));
  assert.throws(()=>operationInput({op:'invite',project,member:'Jane Doe',role:'project'}));
+});
+test('an email without an account can be invited; it must be a full address',()=>{
+ assert.deepEqual(operationInput({op:'invite',project,email:' New.Person@Example.org ',role:'follow'}),{op:'invite',project,email:'new.person@example.org',role:'follow'});
+ for(const email of ['','new.person','a@b','two words@example.org','x'.repeat(250)+'@example.org'])
+   assert.throws(()=>operationInput({op:'invite',project,email,role:'follow'}),email);
 });
 test('name or email search needs two characters and a project',()=>{
  assert.deepEqual(operationInput({op:'candidates',project,query:'  Ja '}),{op:'candidates',project,query:'Ja'});
@@ -30,6 +35,13 @@ test('invitation email names the project, the role and a sign-in link back to th
  assert.match(m.text,/Enock invited you to join True Face as a follow-up admin\./);
  assert.ok(m.text.includes('https://vetelladata.com/auth?next=%2Fworkspace%2Foperations%3Finvite%3D'+invite));
  assert.match(projectInvitationMessage({...sample,role:'project'}).subject,/as a project admin$/);
+});
+test('someone without an account is told to sign up with the invited address',()=>{
+ const m=projectInvitationMessage({...sample,name:sample.email,newcomer:true});
+ assert.match(m.text,/^Hello,/);
+ assert.match(m.text,/Create your Vetella account and accept the invitation/);
+ assert.ok(m.text.includes('Sign up with this email address (jane@example.com)'));
+ assert.doesNotMatch(projectInvitationMessage(sample).text,/Create your Vetella account/);
 });
 test('each send has its own idempotency key and failures are reported, not thrown',async()=>{
  const calls=[],logged=[];

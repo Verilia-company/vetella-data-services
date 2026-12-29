@@ -44,7 +44,7 @@ export function mountOperations(node,call){
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
  let index,project,data,person,tab=query.has('earnings')?'earnings':query.has('team')?'team':'queue',inbox=query.has('inbox'),busy=false,closed=false;
- let search='',filter='',owner='',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer;
+ let search='',filter='',owner='',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer,addressPending=null;
  const isLead=()=>!inbox&&project?.role!=='follow';
  const team=()=>data.team.filter(t=>t.role==='follow'&&t.active);
  const name=id=>data.team.find(t=>t.id===id)?.name||data.people.find(p=>p.id===id)?.name||(id===index.me?'You':id?'Former staff or member':'Automatic');
@@ -91,9 +91,13 @@ export function mountOperations(node,call){
    const typed=$('#who')?.value.trim()||'';
    if(typed.length<2){el.innerHTML='';return;}
    if(lookup!==typed.toLowerCase()){el.innerHTML='<p>Searching…</p>';return;}
-   el.innerHTML=found.length?found.map((m,i)=>'<button type="button" class="person" data-act="pick" data-key="'+i+'"><span class="avatar">'+html((m.name||'?')[0].toUpperCase())+'</span><span class="grow"><strong>'+html(m.name)+'</strong><small>'+html(m.email)+'</small></span>'+
-       (m.current?'<span class="tag good">'+roleName[m.current]+'</span>':m.pending?'<span class="tag warn">Invited · '+roleName[m.pending]+'</span>':'')+'</button>').join(''):
-     '<p>'+(typed.includes('@')?'No account uses '+html(typed)+'. Ask them to sign up at vetelladata.com with this email, then invite them.':'No member matches “'+html(typed)+'”. Check the spelling or search by email.')+
+   // A full email with no matching account can still be invited: they sign up from the email.
+   const address=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed)?typed.toLowerCase():'';
+   const byEmail=address&&!found.some(m=>m.email===address)?'<button type="button" class="person" data-act="pick-email" data-key="'+html(address)+'"><span class="avatar">@</span><span class="grow"><strong>Invite '+html(address)+'</strong><small>No Vetella account yet. They’ll sign up from the invitation email.</small></span>'+
+     (addressPending?'<span class="tag warn">Invited · '+roleName[addressPending]+'</span>':'')+'</button>':'';
+   el.innerHTML=found.length||byEmail?found.map((m,i)=>'<button type="button" class="person" data-act="pick" data-key="'+i+'"><span class="avatar">'+html((m.name||'?')[0].toUpperCase())+'</span><span class="grow"><strong>'+html(m.name)+'</strong><small>'+html(m.email)+'</small></span>'+
+       (m.current?'<span class="tag good">'+roleName[m.current]+'</span>':m.pending?'<span class="tag warn">Invited · '+roleName[m.pending]+'</span>':'')+'</button>').join('')+byEmail:
+     '<p>'+(typed.includes('@')?'No account uses '+html(typed)+'. Finish typing the full email address to invite them.':'No member matches “'+html(typed)+'”. Check the spelling, or type their full email address to invite them.')+
      ' Platform admins can’t take project roles.</p>';
  }
  function findPeople(){
@@ -105,14 +109,14 @@ export function mountOperations(node,call){
      try{
        const result=await request('candidates',{query:typed});
        if(($('#who')?.value.trim()||'').toLowerCase()!==result.query)return;
-       found=result.matches;lookup=result.query;showMatches();
+       found=result.matches;addressPending=result.pending||null;lookup=result.query;showMatches();
      }catch(e){const el=$('#matches');if(el)el.innerHTML='<p>'+html(e.message||'Search is unavailable. Please retry.')+'</p>';}
    },250);
  }
  function inviteForm(){
    return '<section class="panel"><h2>Invite to this project</h2><form data-op="invite">'+
-    (chosen?'<div class="picked"><span class="avatar">'+html(chosen.name[0].toUpperCase())+'</span><span class="grow"><strong>'+html(chosen.name)+'</strong><small>'+html(chosen.email)+'</small></span>'+btn('Change','unpick','','flat')+'</div>':
-      '<label>Name or email<input id="who" autocomplete="off" maxlength="254" placeholder="Start typing a name or email" aria-describedby="matches-help"></label><div id="matches" class="matches" role="listbox" aria-label="Matching members"></div><small id="matches-help">Choose from verified members. They’ll get an email and access starts once they accept.</small>')+
+    (chosen?'<div class="picked"><span class="avatar">'+(chosen.newcomer?'@':html(chosen.name[0].toUpperCase()))+'</span><span class="grow"><strong>'+html(chosen.name)+'</strong><small>'+(chosen.newcomer?'Not on Vetella yet · they’ll sign up from the email':html(chosen.email))+'</small></span>'+btn('Change','unpick','','flat')+'</div>':
+      '<label>Name or email<input id="who" autocomplete="off" maxlength="254" placeholder="Start typing a name or email" aria-describedby="matches-help"></label><div id="matches" class="matches" role="listbox" aria-label="Matching members"></div><small id="matches-help">Choose a member, or type a full email to invite someone new. They’ll get an email and access starts once they accept.</small>')+
     '<label>Project role<select name="role">'+option('follow','Follow-up admin')+option('project','Project admin')+'</select></label>'+
     '<button class="primary"'+(chosen?'':' disabled')+'>'+icon('send')+'Send invitation</button></form></section>';
  }
@@ -120,7 +124,7 @@ export function mountOperations(node,call){
    const rows=data.invites||[];
    const label={Pending:['Pending','warn'],Accepted:['Accepted','good'],Declined:['Declined','']};
    return '<section class="panel"><div class="bar"><h2>Pending invitations</h2><span class="tag">'+rows.filter(r=>r.status==='Pending').length+' waiting</span></div>'+
-    (rows.map(r=>'<article class="row invite-row"><div class="grow"><strong>'+html(r.name)+'</strong><small>'+html(r.email||'')+' · '+roleName[r.role]+'</small><small>'+
+    (rows.map(r=>'<article class="row invite-row"><div class="grow"><strong>'+html(r.name)+'</strong><small>'+(r.email&&r.email!==r.name?html(r.email)+' · ':'')+roleName[r.role]+(r.status==='Pending'&&r.registered===false?' · Not signed up yet':'')+'</small><small>'+
       (r.status==='Pending'?'Emailed '+date(r.sent):r.status+' '+date(r.responded))+'</small></div><span class="tag '+label[r.status][1]+'">'+label[r.status][0]+'</span>'+
       (r.status==='Pending'?'<div class="actions">'+btn('Resend','resend',r.id,'','send')+btn('Cancel','cancel-invite',r.id,'danger')+'</div>':'')+'</article>').join('')||blank('No pending invitations. Invite someone above.'))+
     '<small class="hint">Accepted and declined invitations stay listed for 14 days.</small></section>';
@@ -313,6 +317,7 @@ export function mountOperations(node,call){
    run(async()=>{
      if(act==='refresh'){await load();return;}
      if(act==='pick'){chosen=found[Number(key)];found=[];lookup=undefined;await render();$('select[name=role]')?.focus();return;}
+     if(act==='pick-email'){chosen={email:key,name:key,newcomer:true};found=[];lookup=undefined;await render();$('select[name=role]')?.focus();return;}
      if(act==='unpick'){chosen=null;await render();$('#who')?.focus();return;}
      if(act==='accept-invite'||act==='decline-invite'){
        const invite=index.invitations.find(i=>i.id===key);
@@ -353,7 +358,7 @@ export function mountOperations(node,call){
      if(op==='invite'){
        if(!chosen)return;
        if(!confirm('Invite '+chosen.name+' as '+roleName[fields.role].toLowerCase()+' for '+project.title+'? They’ll get an email and access starts once they accept.'))return;
-       fields.member=chosen.id;
+       if(chosen.newcomer)fields.email=chosen.email;else fields.member=chosen.id;
      }
      if(op==='post')Object.assign(fields,threadScope());
      if(op==='assign'||op==='report')fields.member=person;
