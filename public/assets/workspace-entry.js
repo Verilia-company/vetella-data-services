@@ -59,7 +59,7 @@ export async function openWorkspace(render) {
   if (!session) return location.replace(authPath(currentPage()));
   if(operations){
     const {mountOperations}=await import('./project-operations.js');
-    render({operationsMount:node=>node?mountOperations(node,input=>api('project-ops',input)):undefined});
+    render({operationsMount:node=>node?mountOperations(node,input=>api('project-ops',input),{account:session.data.user.email}):undefined});
     return;
   }
   const {openDashboard}=await (dashboard??import("./contributor.js"));

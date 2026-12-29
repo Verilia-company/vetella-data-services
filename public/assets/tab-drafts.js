@@ -21,7 +21,7 @@ export function forgetDraft(parts){
 export function forgetSessionDrafts(){
   try{
     for(const key of Object.keys(sessionStorage))
-      if([prefix,'vetella:task:v1:','vetella-work-draft:','vetella-client-brief-draft'].some(p=>key.startsWith(p)))
+      if([prefix,'vetella:task:v1:','vetella-work-draft:','vetella-client-brief-draft','vetella-ops:'].some(p=>key.startsWith(p)))
         sessionStorage.removeItem(key);
   }catch{}
 }

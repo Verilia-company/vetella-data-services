@@ -38,7 +38,7 @@ input,select,textarea{width:100%;min-width:0;max-width:100%;font:inherit;border:
 .income{width:100%;justify-content:flex-start;text-align:left;padding:14px;color:#123878;border-color:#bcd3ff;gap:12px}.income strong{font-size:16px}.income-stats .stat b{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}.split{border-radius:10px;background:#184bc5;height:10px;overflow:hidden}.split i{display:block;width:30%;height:100%;background:#27b8ab}
 @media(max-width:650px){main{padding:12px 12px 60px}.panel,.hero,.stats{padding:15px;border-radius:16px}.stats,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.tabs button{font-size:13px;padding:7px 10px}.person{display:grid;grid-template-columns:1fr auto;gap:6px}.person .avatar{display:none}.person .tag{grid-column:1;justify-self:start}.person svg{grid-column:2;grid-row:1/3}.actions button{flex:auto}.row .grow{flex-basis:100%}input,select,textarea{font-size:16px}.hero .bar{gap:6px}.bar{gap:10px}.stat b{font-size:23px}}
 `;
-export function mountOperations(node,call){
+export function mountOperations(node,call,{account=''}={}){
  const root=node.shadowRoot||node.attachShadow({mode:'open'});
  root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
  const $=q=>root.querySelector(q),body=$('#body');
@@ -54,6 +54,30 @@ export function mountOperations(node,call){
  const name=id=>data.team.find(t=>t.id===id)?.name||data.people.find(p=>p.id===id)?.name||(id===index.me?'You':id?'Former staff or member':'Automatic');
  const reportFor=p=>data.reports.find(r=>r.member===p.id&&r.agent===p.agent);
  const request=(op,extras={})=>call({op,project:project?.id,...extras});
+ // A short-lived copy of what this account last loaded, kept for this browser tab only.
+ // A refresh within two minutes reuses it; saving anything or pressing Refresh reloads from the database.
+ const cacheKey=account?'vetella-ops:v1:'+account.toLowerCase():'',cacheAge=120000;
+ function cached(name){
+   if(!cacheKey)return null;
+   try{const entry=JSON.parse(sessionStorage.getItem(cacheKey)||'{}')[name];return entry&&Date.now()-entry.at<cacheAge?entry.data:null;}catch{return null;}
+ }
+ function keep(name,value){
+   if(!cacheKey)return;
+   try{
+     const all=JSON.parse(sessionStorage.getItem(cacheKey)||'{}');
+     for(const k of Object.keys(all))if(Date.now()-all[k].at>=cacheAge)delete all[k];
+     all[name]={at:Date.now(),data:value};
+     sessionStorage.setItem(cacheKey,JSON.stringify(all));
+   }catch{try{sessionStorage.removeItem(cacheKey);}catch{}}
+ }
+ async function fetchIndex(reuse){
+   const saved=reuse&&cached('index');if(saved)return saved;
+   const fresh=await call({op:'index'});keep('index',fresh);return fresh;
+ }
+ async function fetchProject(reuse){
+   const name='read:'+project.id,saved=reuse&&cached(name);if(saved)return saved;
+   const fresh=await request('read');keep(name,fresh);return fresh;
+ }
  function notify(message){clearTimeout(noticeTimer);$('.notice').textContent=message;if(message)noticeTimer=setTimeout(()=>$('.notice').textContent='',7000);}
  async function run(fn){
    if(busy||closed)return;
@@ -64,8 +88,8 @@ export function mountOperations(node,call){
      notify(e.message||'Please retry.');
    }finally{busy=false;}
  }
- async function load(id=project?.id){
-   index=await call({op:'index'});
+ async function load(id=project?.id,reuse=false){
+   index=await fetchIndex(reuse);
    const waiting=index.invitations||[];
    if(waiting.length&&(query.has('invite')||!index.projects.length&&!index.threads.length)){project=null;body.innerHTML=invitations(true);return;}
    if(!index.projects.length&&index.threads.length)inbox=true;
@@ -74,7 +98,7 @@ export function mountOperations(node,call){
    if(!project){body.innerHTML=blank(query.has('invite')?'This invitation is no longer open. It may have been cancelled or already answered.':inbox?'No private conversations yet.':'No project access assigned to your account.');return;}
    if(inbox)tab='chat';
    else{
-     data=await request('read');
+     data=await fetchProject(reuse);
      if(!isLead()&&!['queue','reports','earnings'].includes(tab))tab='queue';
      if(person&&!data.people.some(p=>p.id===person))person=null;
    }
@@ -335,7 +359,7 @@ export function mountOperations(node,call){
    const el=e.target;
    if(el.id==='filter'){filter=el.value;list();remember();}
    if(el.id==='owner'){owner=el.value;list();remember();}
-   if(el.id==='project')run(async()=>{person=null;owner=search=filter='';if(tab!=='earnings')tab='queue';await load(el.value);});
+   if(el.id==='project')run(async()=>{person=null;owner=search=filter='';if(tab!=='earnings')tab='queue';await load(el.value,true);});
  });
  root.addEventListener('click',e=>{
    const button=e.target.closest('[data-act]');if(!button)return;
@@ -408,13 +432,15 @@ export function mountOperations(node,call){
      }finally{button.disabled=false;}
    });
  });
- run(()=>load(query.get('project')));
+ // An invitation link always reads fresh so a new invitation shows at once.
+ run(()=>load(query.get('project'),!query.has('invite')));
  timer=setInterval(()=>{
    if(closed||document.hidden||!project||busy)return;
    run(async()=>{
      if($('#thread'))await messages();
      if(inbox||!['queue','reports','team','earnings'].includes(tab))return;
      const fresh=await request('read');
+     keep('read:'+project.id,fresh);
      if(JSON.stringify(fresh)===JSON.stringify(data))return;
      if(person||root.activeElement?.matches('input,select,textarea')||tab==='team'||root.querySelector('form[data-op="quote"] input')?.value){
        const current=fresh.people.find(p=>p.id===person);
