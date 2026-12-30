@@ -61,6 +61,10 @@ export function operationInput(input){
      if(op==='post')field('note',2000);
      break;
    // A follow-up admin opened a way to reach the contributor; the database records it for feedback.
+   // A check-in screenshot; the database checks this admin may see that contributor.
+   case 'checkin-file':
+     if(!/^[1-9][0-9]{0,17}$/.test(field('file',18)))invalid();
+     break;
    case 'touch':
      id('member');
      if(!['Call','WhatsApp','Email'].includes(field('channel',10)))invalid();

@@ -31,8 +31,34 @@ import {perform} from '../server/actions.mjs';
 import {database,endpoint} from '../server/workspace-db.mjs';
 import {scheduleGuide} from '../server/guide-worker.mjs';
 import {scheduleFollowUp} from '../server/payment-followup-run.mjs';
+import {checkinRequest,runOpsAlerts,verifyCheckinLink} from '../server/ops-checkins.mjs';
 const stateFor=load=>loadState(load,true);
 const development=process.env.WORKSPACE_ENV==='development';
+function parsed(raw){
+  if(typeof raw!=='string')return raw;
+  if(raw.length>3800000||!raw.includes('"checkin"'))return null;
+  try{return JSON.parse(raw);}catch{return null;}
+}
+async function checkin(body,token,res){
+  const input=body?.input;
+  if(!input||typeof input!=='object'||Array.isArray(input)||JSON.stringify(body).length>3800000)return res.status(400).json({error:'Check the check-in. Attach fewer or smaller files.'});
+  let email=null;
+  if(input.link!=null){
+    email=verifyCheckinLink(input.link);
+    if(!email)return res.status(401).json({error:'This check-in link has expired. Open the latest check-in email or sign in.',expired:true});
+  }else if(!token)return res.status(401).json({error:'Sign in to update your progress.'});
+  let request;
+  try{request=checkinRequest(input);}catch(e){return res.status(400).json({error:e.message});}
+  try{
+    const result=await database('workspace_checkin',email?null:token,{link_email:email,request});
+    // Alert the follow-up admin at once instead of waiting for the next background run.
+    if(request.op==='save')waitUntil(runOpsAlerts().catch(()=>console.warn('Ops alerts unavailable')));
+    return res.status(200).json(result);
+  }catch(e){
+    if(e.dbCode==='42501')return res.status(403).json({error:'This account has no project to update.'});
+    return res.status(e.status===400?400:503).json({error:e.status===400?e.message:'Please retry.'});
+  }
+}
 export default async function handler(req,res){
   if(process.env.VERCEL_ENV==="preview")return res.status(403).json({error:"Design preview only."});
  res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Authorization');
@@ -47,7 +73,10 @@ export default async function handler(req,res){
  // Unfinished payments are followed up in the background, throttled across all servers.
  if(process.env.VERCEL==='1' && process.env.VERCEL_ENV==='production'){scheduleFollowUp(waitUntil);scheduleGuide(waitUntil);}
  const token=req.headers.authorization;
- if(typeof token!=='string'||!/^Bearer [A-Za-z0-9_.-]{16,12000}$/.test(token))return res.status(401).json({error:'A valid session is required.'});
+ const validToken=typeof token==='string'&&/^Bearer [A-Za-z0-9_.-]{16,12000}$/.test(token);
+ // Progress check-ins open from a signed email link without signing in, or from the workspace when signed in.
+ if(parsed(req.body)?.action==='checkin')return checkin(parsed(req.body),validToken?token:null,res);
+ if(!validToken)return res.status(401).json({error:'A valid session is required.'});
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>(body.action==='discussion-post'?2850000:150000)||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});

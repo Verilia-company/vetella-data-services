@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {Compass,CheckCircle2,MessagesSquare,GraduationCap,Link2,Send,Users,ClipboardCheck,ArrowUpRight} from "lucide-react";
 
 type Field={key:string;label:string;type:"link"|"text"|"choice"|"quiz";optional?:boolean;area?:boolean;max?:number;help?:string;
@@ -71,7 +71,7 @@ function MyTrack({t,model}:{t:Mine;model:Extract<TracksModel,{admin:false}>}){
  const {busy,error,done,go}=useRun(model.run);
  const [items,setItems]=useState(t.equipment.filter(e=>e.checked).map(e=>e.id));
  const badge=t.joined?t.status:t.match?"Good match":"Build your match";
- return <article id={t.id} className={card}>
+ return <article id={t.id} data-track={t.id} className={card}>
   <div className="flex items-center justify-between gap-2 flex-wrap">
    <span className={"rounded-lg px-3 py-1 font-bold "+(t.status==="Qualified"?"bg-emerald-500/20":t.match||t.joined?"bg-indigo-500/15":"bg-amber-500/15")}>{badge}</span>
    {t.pinned>0&&<a className="underline" href={t.forum}>{t.pinned} open {t.pinned===1?"task":"tasks"}</a>}
@@ -134,7 +134,7 @@ function ReviewForm({s,run}:{s:Review;run:Run}){
 function AdminTrack({t,run}:{t:Admin;run:Run}){
  const [q,search]=useState("");
  const waiting=t.samples.filter(s=>s.status==="Submitted"),qualified=t.members.filter(m=>m.status==="Qualified").length;
- return <article id={t.id} className={card}>
+ return <article id={t.id} data-track={t.id} className={card}>
   <div className="flex items-center justify-between gap-2 flex-wrap"><h2 className="text-xl font-bold">{t.title}</h2>
    <a className="underline inline-flex items-center gap-1" href={t.forum}>Forum<ArrowUpRight size={15}/></a></div>
   <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">{Object.entries({Members:t.members.length,Qualified:qualified,"Samples to review":waiting.length,"Pinned tasks":t.pinned})
@@ -163,6 +163,15 @@ function AdminTrack({t,run}:{t:Admin;run:Run}){
 }
 
 export function Tracks({model}:{model:TracksModel}){
+ // Emails and notifications link to /workspace/tracks?item=<track>: open that track, and its samples for admins.
+ useEffect(()=>{
+  const id=new URLSearchParams(location.search).get("item");
+  const target=id&&document.querySelector<HTMLElement>('[data-track="'+CSS.escape(id)+'"]');
+  if(!target)return;
+  if(model.admin){const samples=target.querySelector("details");if(samples)samples.open=true;}
+  requestAnimationFrame(()=>target.scrollIntoView({block:"start"}));
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
  const rows=model.admin?model.rows:[...model.rows].sort((a,b)=>Number(b.joined)-Number(a.joined)||Number(b.match)-Number(a.match));
  return <div className="grid grid-cols-1 gap-4 min-w-0">
   <section className="rounded-3xl bg-linear-to-br from-[#235ce2] to-[#122852] text-white p-5">

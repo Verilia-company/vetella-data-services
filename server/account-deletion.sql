@@ -106,6 +106,13 @@ begin
   update workspace_private.ops_cases set agent=null,assigned=null where agent=any(user_ids);
   delete from workspace_private.ops_cases where member=any(user_ids);
   delete from workspace_private.ops_touches where member=any(user_ids);
+  delete from workspace_private.ops_checkins where member=any(user_ids);
+  delete from workspace_private.ops_checkin_prefs where member=any(user_ids);
+  delete from workspace_private.ops_checkin_rounds where member=any(user_ids);
+  delete from workspace_private.ops_case_state where member=any(user_ids);
+  delete from workspace_private.ops_alerts where member=any(user_ids) or recipient=any(user_ids);
+  delete from workspace_private.ops_seen where uid=any(user_ids);
+  delete from workspace_private.ops_digests where uid=any(user_ids);
   update workspace_private.delivery_log set recipient=alias where lower(recipient)=target;
   delete from workspace_private.agent_posts where owner_id=any(user_ids::text[]);
   delete from workspace_private.agent_grants where owner_id=any(user_ids::text[]) or actor=target;
