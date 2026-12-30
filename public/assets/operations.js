@@ -193,8 +193,9 @@ export function taskForm(task,source) {
     locked:taskCurrencyLocked(task),
     contributors:all,
     projects:projects().filter(p=>p.status==='In production'||p.id===task?.projectId),
-    courses:trainingRequirements(task),
-    requirements:taskRequirements(task??source).filter(v=>trainingRequirements(task).some(([id])=>id===v)),
+    // A copy keeps the original's requirements, including courses that are no longer open.
+    courses:trainingRequirements(task??source),
+    requirements:taskRequirements(task??source).filter(v=>trainingRequirements(task??source).some(([id])=>id===v)),
     ready:(person,requirements)=>readiness({requirements},person.email).met
   };
 }

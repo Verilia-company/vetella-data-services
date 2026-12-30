@@ -97,7 +97,10 @@ export function placeOrder(i,code){
     // Only supersede a legacy, unpayable order after the learner accepts a fresh quote.
     const invitation=invites().find(v=>v.order===existing.id);
     if(invitation && q.amount){
-      Object.assign(existing,q,{updated:new Date().toISOString()});
+      // A fresh quote starts a fresh payment timeline: reminders and closing count from now.
+      const now=new Date().toISOString();
+      Object.assign(existing,q,{date:now,updated:now});
+      delete existing.followUp;delete existing.lastFailure;
       invitation.points=paidPoints(q.amount);
       publish(invitation,'Awaiting payment');
       return existing;

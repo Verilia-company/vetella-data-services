@@ -18,6 +18,8 @@ async function request(path,init){
     const r=await fetch(path,{...init,redirect:'error',signal:AbortSignal.timeout(8000)});
     if(r.ok)return await r.json();
     if(path===base+'collect' && [400,401,403,422].includes(r.status))return {rejected:true};
+    // ioTec has no collection with this external id: the prompt never reached it.
+    if(path.startsWith(base+'external-id/') && r.status===404)return {notFound:true};
   }catch{}
   throw Error('Payment service unavailable. Check your order before retrying.');
 }
@@ -63,6 +65,14 @@ export async function payment(state,action,input){
 export async function settleAttempt(row){
   const attempt=row.iotecAttempt;
   const txn=await request(base+'external-id/'+encodeURIComponent(attempt),{headers:await token()});
+  if(txn.notFound){
+    // Give a just-sent prompt time to register, then free the order so the learner can try again.
+    const sent=Math.max(0,...(row.paymentTimes??[]));
+    if(Date.now()-sent<15*60e3)return 'pending';
+    delete row.iotecAttempt;
+    recordAttempt(row,'failed','The payment prompt did not reach Mobile Money.');
+    return 'failed';
+  }
   if(!txn.id||typeof txn.id!=='string'||txn.externalId!==attempt||txn.walletId!==process.env.IOTEC_WALLET_ID||
      txn.category!=='MobileMoney'||txn.currency!=='UGX'||txn.amount!==row.amount)
     throw Error('Payment details could not be verified. Contact Vetella before paying again.');

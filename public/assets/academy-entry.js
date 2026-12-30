@@ -352,7 +352,11 @@ async function start() {
     }
   }
   await import('./academy.js');
-  if(location.hash && root) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+  if(location.hash && root){
+    let anchor=location.hash.slice(1);
+    try{anchor=decodeURIComponent(anchor);}catch{}
+    document.getElementById(anchor)?.scrollIntoView();
+  }
 }
 await start();
 }

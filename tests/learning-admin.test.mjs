@@ -67,3 +67,10 @@ test('delivery receipts require valid recent signatures and correct sender',asyn
  assert.equal(mailEvent(event).status,'bounced');event.data.from='someone@example.org';assert.equal(mailEvent(event),null);
  let entry;await logEmail(who.email,'Demo',{error:'resend_422'},(n,t,p)=>entry=p.item);assert.equal(entry.status,'failed');
 });
+import {coverage} from '../server/learning.mjs';
+test('saved video ranges longer than a newly reported duration do not block progress',()=>{
+ const ranges=coverage([[0,600]],[[10,20]],597);
+ assert.deepEqual(ranges,[[0,599]]);
+ assert.deepEqual(coverage([[0,50]],[[60,90]],100),[[60,90],[0,50]].sort((a,b)=>(b[1]-b[0])-(a[1]-a[0])));
+ assert.throws(()=>coverage([],[[10,700]],597),/interval/);
+});

@@ -201,6 +201,8 @@ async function save(publish=false) {
   app.inert=true;
   try {version=await saveSharedDocument(doc,version,publish);} finally {app.inert=false;}
   dirty=false;forgetDraft(draftKey);
+  // A new course now has an id: back up later edits under it, where a refresh looks for them.
+  draftKey=[draftKey[0],draftKey[1],doc.id];
   message=publish?'Curriculum published.':'Draft saved.';
   history.replaceState(null,'','/workspace/courses/editor?course='+encodeURIComponent(doc.id));
 }

@@ -3,7 +3,8 @@
 -- Everything runs in one transaction: either the whole account is removed or nothing changes.
 --
 -- Removed: the sign-in (sessions and Google links cascade), profile, learning progress, certificates,
--- applications, submissions, notifications, chats, push devices, analytics and agent access.
+-- applications, submissions, notifications, chats, push devices, analytics, setup and guide history,
+-- project team places and open project invitations, and agent access.
 -- Kept without personal details, under a random alias: paid or refunded course orders, contributor
 -- payouts already recorded, and price-test views and sponsorships, so revenue and test results stay correct.
 create or replace function public.workspace_delete_account(service_key text, target_email text, confirm_email text)
@@ -36,8 +37,9 @@ begin
     raise exception using errcode='P0001',message='No account uses this email.';
   end if;
   quoted:=to_jsonb(target)::text;
-  -- The email as a whole word, so ann@example.com never matches joann@example.com.
-  pattern:='(^|[^a-z0-9._%+-])'||regexp_replace(target,'([.+*?^$()\[\]{}|\\-])','\\\1','g')||'($|[^a-z0-9.-])';
+  -- The email as a whole word, so ann@example.com never matches joann@example.com or ann@example.com.au,
+  -- but still matches at the end of a sentence ("... from ann@example.com.").
+  pattern:='(^|[^a-z0-9._%+-])'||regexp_replace(target,'([.+*?^$()\[\]{}|\\-])','\\\1','g')||'(\.?($|[^a-z0-9.-]))';
 
   -- Referral records owned by the referrer name the referred member. Find them before the profile goes.
   select coalesce(array_agg(x),'{}') into origins from (
@@ -51,15 +53,15 @@ begin
   get diagnostics n=row_count; kept:=kept+n;
   update workspace_private.records set owner_email=alias,body=jsonb_strip_nulls(jsonb_build_object(
       'id',body->'id','email',alias,'task',body->'task','title',body->'title','status',body->'status',
-      'reward',body->'reward','currency',body->'currency','date',body->'date','reviewedAt',body->'reviewedAt','paidAt',body->'paidAt'))
+      'reward',body->'reward','currency',body->'currency','date',body->'date','reviewedAt',body->'reviewedAt','paidAt',body->'paidAt',
+      'billingAmount',body->'billingAmount','billingTerms',body->'billingTerms'))
     where owner_email=target and kind='submission' and body ? 'paidAt';
   get diagnostics n=row_count; kept:=kept+n;
 
   update workspace_private.records set body=body||'{"name":"Deleted member"}'
     where (kind='referral' and id=any(origins)) or (kind='referralReward' and body->>'referral'=any(origins));
   get diagnostics n=row_count; scrubbed:=scrubbed+n;
-  update workspace_private.records set body=body-'assignee' where kind='task' and body->>'assignee'=target;
-  get diagnostics n=row_count; scrubbed:=scrubbed+n;
+  -- A task assigned only to this member keeps an assignee (the alias, below), so it doesn't open to everyone.
   -- A referrer can no longer earn from this member's unpaid or free enrolments.
   update workspace_private.records set body=body||'{"status":"Cancelled"}'
     where kind='learningReward' and body->>'status' in ('Awaiting payment','Learning')
@@ -93,6 +95,17 @@ begin
   delete from workspace_private.activity where actor=target;
   delete from workspace_private.navigation_visits where actor=target;
   delete from workspace_private.pwa_usage where actor=target;
+  delete from workspace_private.setup_steps where actor=target;
+  delete from workspace_private.guide_limits where actor=target;
+  delete from workspace_private.guide_requests where actor=target;
+  delete from workspace_private.guide_delivery where member=target;
+  -- Project operations: open invitations to this address close, so a new account with it inherits nothing.
+  update workspace_private.ops_invites set status='Cancelled',responded=now() where lower(email)=target and status='Pending';
+  update workspace_private.ops_invites set email=alias where lower(email)=target;
+  delete from workspace_private.ops_team where uid=any(user_ids);
+  update workspace_private.ops_cases set agent=null,assigned=null where agent=any(user_ids);
+  delete from workspace_private.ops_cases where member=any(user_ids);
+  update workspace_private.delivery_log set recipient=alias where lower(recipient)=target;
   delete from workspace_private.agent_posts where owner_id=any(user_ids::text[]);
   delete from workspace_private.agent_grants where owner_id=any(user_ids::text[]) or actor=target;
   delete from studio_private.admins where email=target;

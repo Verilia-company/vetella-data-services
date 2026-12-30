@@ -22,10 +22,13 @@ export function savedStudy(raw,next,meta,now=Date.now()){
 export function coverage(old,spans,duration){
  if(!Number.isFinite(duration)||duration<1||duration>86400||!Array.isArray(spans)||!spans.length||spans.length>60)
    throw Error('Invalid playback data.');
- const ranges=[];
- for(const span of [...old,...spans].sort((a,b)=>a[0]-b[0])){
-   const [a,b]=span;
+ for(const [a,b] of spans)
    if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<=a||b>duration+2)throw Error('Invalid playback interval.');
+ // Saved ranges can be longer than a newly reported duration (another device, or a shorter re-upload).
+ const kept=old.map(([a,b])=>[a,Math.min(b,duration+2)]).filter(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)&&a>=0&&b>a);
+ const ranges=[];
+ for(const span of [...kept,...spans].sort((a,b)=>a[0]-b[0])){
+   const [a,b]=span;
    const last=ranges.at(-1);
    if(last&&a<=last[1]+0.05)last[1]=Math.max(last[1],b);
    else ranges.push([a,b]);

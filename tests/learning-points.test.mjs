@@ -201,3 +201,26 @@ test('Mobile Money minimum applies after discounts and points, with a fresh quot
  assert.equal(fresh.amount,500);
  assert.equal(order({amount:500,replace:'old'}).id,fresh.id);
 });
+
+test('a payment prompt ioTec never received frees the order after 15 minutes',async t=>{
+ const {call}=portal(),email='learner';
+ const row=call(email,'order',{id,amount:50000});
+ const state=stateFor({identity:{email},rows:[['profile',email,email,{email,role:'contributor'}],['order',row.id,email,row]],editions:{foundations}});
+ const run=(action,extra={})=>withState(state,()=>payment(state,action,{id:row.id,phone:'0771234567',...extra}));
+ const saved=process.env;
+ process.env={...saved,IOTEC_CLIENT_ID:'test',IOTEC_CLIENT_SECRET:'test',IOTEC_WALLET_ID:'wallet'};
+ t.after(()=>{process.env=saved});
+ t.mock.method(globalThis,'fetch',async url=>{
+   if(url.endsWith('/token'))return Response.json({access_token:'mock'});
+   if(url.endsWith('/collect'))throw Error('timeout');
+   return new Response('{}',{status:404});
+ });
+ const start=await run('payment-start');
+ await assert.rejects(start.send());
+ assert.equal((await run('payment-check')).status,'pending');
+ assert.ok(row.iotecAttempt);
+ row.paymentTimes=[Date.now()-16*60e3];
+ assert.equal((await run('payment-check')).status,'failed');
+ assert.equal(row.iotecAttempt,undefined);
+ assert.match(row.lastFailure.reason,/did not reach/);
+});

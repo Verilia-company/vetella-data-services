@@ -614,9 +614,11 @@ app.addEventListener("submit", async (event) => {
     const result = await change(kind, input);
     clearFormDraft(form);
     if (kind === "deliver") {
-      sessionStorage.removeItem(
-        draftKey(getSession().email, input.task, input.submission),
-      );
+      try {
+        sessionStorage.removeItem(
+          draftKey(getSession().email, input.task, input.submission),
+        );
+      } catch {}
       openTask = input.task;
     }
     if (kind === "client-project") {try{sessionStorage.removeItem(briefDraftKey);}catch{} forgetDraft(["contact"]);}

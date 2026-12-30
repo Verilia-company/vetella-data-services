@@ -41,7 +41,14 @@ export async function workspaceSnapshot(session,options={}){
   return signedInSnapshot(auth,session,current=>api('snapshot',options,current));
 }
 export async function refreshWorkspace(session,options){const view=await workspaceSnapshot(session,options);hydrate(view);if(view?.user)showAppBadge(view.data?.notificationUnread??0);return view;}
-export async function change(action,input={}){const result=await api(action,input);await refreshWorkspace();return result;}
+// The action has committed once api() resolves. A failed reload afterwards must not report it as failed,
+// or the person repeats it (duplicate tasks or submissions); retry the reload once instead.
+export async function change(action,input={}){
+  const result=await api(action,input);
+  try{await refreshWorkspace();}
+  catch{await new Promise(r=>setTimeout(r,1500));await refreshWorkspace().catch(e=>console.warn('Workspace reload failed after a saved change',e?.message));}
+  return result;
+}
 export async function signIn(callbackURL){
   const r=await auth.signIn.social({provider:'google',callbackURL,disableRedirect:true});
   if(r.error||!r.data?.url)throw Error('Unable to reach Google. Please try again.');
