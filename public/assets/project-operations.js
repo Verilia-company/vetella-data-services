@@ -6,7 +6,7 @@ const icons={
  back:'M20 12H4m7-7-7 7 7 7',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',mail:'M3 5h18v14H3zM3 6l9 7 9-7', next:'m9 6 6 6-6 6', add:'M5 12h14M12 5v14',
  chat:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',queue:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
  team:'M15 21v-2a6 6 0 0 0-12 0v2M9 4a4 4 0 1 0 .01 0M16 5a4 4 0 0 1 0 7m2 3q4 1 4 6',
- report:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
+ report:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',feedback:'M4 4h16v13H9l-5 4zM8 10.5l2.5 2.5L16 7.5',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
  refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',send:'M3 3l18 9-18 9 4-9zM7 12h14'
 };
 const icon=k=>icons[k]?'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>':'';
@@ -43,7 +43,7 @@ export function mountOperations(node,call,{account=''}={}){
  root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
- const views=['queue','reports','earnings','team','chat','edit','create'];
+ const views=['queue','feedback','reports','earnings','team','chat','edit','create'];
  // The open project, tab, person and list filters live in the address, so a refresh reopens the same view.
  let index,project,data,person=query.get('person'),
   tab=views.includes(query.get('tab'))?query.get('tab'):query.has('earnings')?'earnings':query.has('team')?'team':'queue',
@@ -99,7 +99,7 @@ export function mountOperations(node,call,{account=''}={}){
    if(inbox)tab='chat';
    else{
      data=await fetchProject(reuse);
-     if(!isLead()&&!['queue','reports','earnings'].includes(tab))tab='queue';
+     if(!isLead()&&!['queue','feedback','reports','earnings'].includes(tab))tab='queue';
      if(person&&!data.people.some(p=>p.id===person))person=null;
    }
    if(!closed)await render();
@@ -289,17 +289,54 @@ export function mountOperations(node,call,{account=''}={}){
    const digits=(p.phone||'').replace(/\D/g,'');
    const prefers=p.contact?'<span class="tag">Prefers '+html(p.contact==='Phone call'?'phone calls':p.contact)+'</span>':'';
    return '<div class="actions">'+
-    (digits?'<a href="tel:+'+digits+'">'+icon('phone')+'Call '+html(p.phone)+'</a><a href="https://wa.me/'+digits+'" target="_blank" rel="noopener">'+icon('chat')+'WhatsApp</a>':'')+
-    (p.email?'<a href="mailto:'+html(p.email)+'">'+icon('mail')+'Email</a>':'')+prefers+
+    (digits?'<a data-touch="Call" href="tel:+'+digits+'">'+icon('phone')+'Call '+html(p.phone)+'</a><a data-touch="WhatsApp" href="https://wa.me/'+digits+'" target="_blank" rel="noopener">'+icon('chat')+'WhatsApp</a>':'')+
+    (p.email?'<a data-touch="Email" href="mailto:'+html(p.email)+'">'+icon('mail')+'Email</a>':'')+prefers+
     (digits?'':'<small>No phone number on their profile.</small>')+'</div>';
  }
  function detail(p){
-   return '<div class="bar">'+btn('All sign-ups','tab','queue','flat','back')+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
+   return '<div class="bar">'+(tab==='feedback'?btn('Feedback','tab','feedback','flat','back'):btn('All sign-ups','tab','queue','flat','back'))+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
     (isLead()&&open(p)?'<form data-op="assign"><label>Follow-up admin<select name="agent" required>'+option('','Choose an admin')+team().filter(t=>t.id!==p.id).map(t=>option(t.id,t.name,p.agent)).join('')+'</select></label>'+submit('Save assignment','team')+'</form>':'')+'</div>'+
     (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+
     (p.unregistered?'<p class="tag warn hint" role="note">'+html(first(p))+' hasn’t finished registering, so they can’t see chat messages yet. Call or WhatsApp them instead.</p>':'')+thread()+'</section>'+
     (!isLead()&&open(p)?'<section class="panel"><h2>Log a follow-up</h2><form data-op="report"><label>Outcome<select name="outcome">'+['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
     area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save report','report')+'</form></section>':'')+'</div>':'')+reports(p.id);
+ }
+ // Contacts grouped by admin and contributor. Taps since that admin's latest report on the contributor await feedback.
+ function contacted(){
+   const groups=new Map();
+   for(const t of data.touches||[]){
+     const k=t.agent+'|'+t.member;
+     if(!groups.has(k))groups.set(k,{agent:t.agent,member:t.member,touches:[]});
+     groups.get(k).touches.push(t);
+   }
+   return [...groups.values()].map(g=>{
+     const p=data.people.find(x=>x.id===g.member);
+     const report=data.reports.find(r=>r.member===g.member&&r.agent===g.agent);
+     const since=g.touches.filter(t=>!report||Date.parse(t.stamp)>Date.parse(report.stamp));
+     const shown=since.length?since:g.touches;
+     return {...g,p,report,last:g.touches[0].stamp,channels:[...new Set(shown.map(t=>t.channel))],
+       waiting:since.length>0&&!!p&&open(p)};
+   }).filter(g=>g.p).sort((a,b)=>b.waiting-a.waiting||Date.parse(b.last)-Date.parse(a.last));
+ }
+ const channelName={Call:'Call',WhatsApp:'WhatsApp',Email:'Email',Chat:'Private chat'};
+ function feedback(){
+   const list=contacted(),waiting=list.filter(g=>g.waiting),done=list.filter(g=>!g.waiting);
+   const row=g=>{
+     const p=g.p,mine=g.agent===index.me&&p.agent===index.me&&!isLead();
+     return '<article class="row"><div class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
+      html(g.channels.map(c=>channelName[c]).join(', ')+' · '+date(g.last)+(isLead()?' · '+name(g.agent):''))+'</small>'+
+      (g.waiting&&mine?'<form data-op="report" data-member="'+html(p.id)+'" class="stack"><label>Follow-up status<select name="outcome">'+
+        ['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
+        area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save feedback','send')+'</form>':
+       g.waiting?'<p><span class="tag warn">Awaiting feedback</span></p>':
+       g.report?'<p><span class="tag '+(['Needs help','Escalated'].includes(g.report.outcome)?'warn':g.report.outcome==='Resolved'?'good':'')+'">'+html(g.report.outcome)+'</span></p><p class="note">'+html(g.report.note)+'</p><small>Feedback · '+date(g.report.stamp)+(g.report.follow_at?' · Next follow-up '+date(g.report.follow_at):'')+'</small>':
+       '<small>'+html(p.withdrawn?'Withdrew':'Approved')+' · no feedback needed</small>')+
+      '</div><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+btn('Open','person',p.id,'flat','next')+'</article>';
+   };
+   return '<section class="panel"><h2>Awaiting feedback</h2><p class="sub">'+(isLead()?'Contributors your follow-up admins reached by call, WhatsApp, email or private chat, and whether they have reported back.':
+     'Contributors you reached by call, WhatsApp, email or private chat. Say what happened and set the follow-up status.')+'</p>'+
+    (waiting.map(row).join('')||blank('Nothing waiting. Contacts you make from a contributor’s page appear here.'))+'</section>'+
+    (done.length?'<section class="panel"><h2>Feedback given</h2>'+done.map(row).join('')+'</section>':'');
  }
  function reports(member){
    const records=data.reports.filter(r=>!member||r.member===member);
@@ -351,7 +388,8 @@ export function mountOperations(node,call,{account=''}={}){
  }
  async function render(){
    const choices=inbox?index.threads:index.projects;
-   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],['report','Reports','reports'],['earnings','Earnings'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
+   const waiting=contacted().filter(g=>g.waiting).length;
+   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],['feedback','Feedback'+(waiting?' · '+waiting:''),'feedback'],['report','Reports','reports'],['earnings','Earnings'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
    body.innerHTML='<div class="hero"><div class="bar"><div><small>'+(inbox?'Vetella':roleName[project.role])+'</small><h1>'+(inbox?'Private messages':'Project operations')+'</h1></div>'+
     (!inbox&&(index.super||index.projects.some(t=>t.role==='project'))?btn('New project','tab','create','','add'):'')+'</div>'+
     '<select id="project" aria-label="Current project">'+choices.map(t=>option(t.id,t.title+(inbox?'':' · '+t.status),project.id)).join('')+'</select></div>'+
@@ -359,7 +397,7 @@ export function mountOperations(node,call,{account=''}={}){
     (inbox?'<section class="panel"><h2>Project team</h2>'+thread()+'</section>':
       '<nav class="tabs">'+tabs.map(([symbol,label,k=symbol])=>btn(label,'tab',k,k===tab?'active':'',symbol)).join('')+'</nav>'+
        (person?detail(data.people.find(p=>p.id===person)):
-       tab==='earnings'?earningsView():tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():
+       tab==='earnings'?earningsView():tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():tab==='feedback'?feedback():
        tab==='chat'?'<section class="panel"><h2>Shared project chat</h2>'+thread()+'</section>':editor(tab==='create')));
    if($('#list'))list();
    remember();
@@ -411,6 +449,20 @@ export function mountOperations(node,call,{account=''}={}){
      await render();window.scrollTo(0,0);
    });
  });
+ // Record a follow-up admin opening a call, WhatsApp chat or email to their assigned contributor.
+ root.addEventListener('click',e=>{
+   const link=e.target.closest('a[data-touch]'),p=person&&data?.people.find(x=>x.id===person);
+   if(!link||!p||p.agent!==index.me||isLead())return;
+   request('touch',{member:p.id,channel:link.dataset.touch}).then(quietly).catch(()=>{});
+ });
+ // Refresh the loaded project without redrawing the page, so the Feedback tab is current when opened.
+ async function quietly(){
+   const fresh=await request('read').catch(()=>null);
+   if(!fresh||fresh.project!==project?.id)return;
+   keep('read:'+project.id,fresh);data=fresh;
+   const label=root.querySelector('[data-act="tab"][data-key="feedback"]');
+   if(label){const n=contacted().filter(g=>g.waiting).length;label.lastChild.textContent='Feedback'+(n?' · '+n:'');}
+ }
  root.addEventListener('submit',e=>{
    e.preventDefault();
    const form=e.target,op=form.dataset.op,fields=Object.fromEntries(new FormData(form));
@@ -423,7 +475,7 @@ export function mountOperations(node,call,{account=''}={}){
        if(pick.newcomer)fields.email=pick.email;else fields.member=pick.id;
      }
      if(op==='post')Object.assign(fields,threadScope());
-     if(op==='assign'||op==='report')fields.member=person;
+     if(op==='assign'||op==='report')fields.member=form.dataset.member||person;
      if(fields.next)fields.next=new Date(fields.next).toISOString();
      if(op==='edit'){
        const s=data.settings;
@@ -435,7 +487,7 @@ export function mountOperations(node,call,{account=''}={}){
      try{
        if(op==='quote'){await preview(fields);return;}
        const result=await request(op,fields);
-       if(op==='post'){form.reset();await messages();$('#thread').scrollTop=$('#thread').scrollHeight;return;}
+       if(op==='post'){form.reset();await messages();$('#thread').scrollTop=$('#thread').scrollHeight;if(fields.member)void quietly();return;}
        if(op==='create'){tab='edit';owner=filter=search='';}
        await load(result.project||project.id);
        if(op==='invite'){chosen=null;typedPick=null;}
@@ -449,11 +501,11 @@ export function mountOperations(node,call,{account=''}={}){
    if(closed||document.hidden||!project||busy)return;
    run(async()=>{
      if($('#thread'))await messages();
-     if(inbox||!['queue','reports','team','earnings'].includes(tab))return;
+     if(inbox||!['queue','feedback','reports','team','earnings'].includes(tab))return;
      const fresh=await request('read');
      keep('read:'+project.id,fresh);
      if(JSON.stringify(fresh)===JSON.stringify(data))return;
-     if(person||root.activeElement?.matches('input,select,textarea')||tab==='team'||root.querySelector('form[data-op="quote"] input')?.value){
+     if(person||root.activeElement?.matches('input,select,textarea')||tab==='team'||tab==='feedback'&&[...root.querySelectorAll('textarea')].some(t=>t.value)||root.querySelector('form[data-op="quote"] input')?.value){
        const current=fresh.people.find(p=>p.id===person);
        if(person&&!current){person=null;data=fresh;await render();return;}
        notify(current?'Latest stage · '+current.stage+' — refresh to see changes.':'Project updated. Refresh to see changes.');

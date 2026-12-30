@@ -105,6 +105,7 @@ begin
   delete from workspace_private.ops_team where uid=any(user_ids);
   update workspace_private.ops_cases set agent=null,assigned=null where agent=any(user_ids);
   delete from workspace_private.ops_cases where member=any(user_ids);
+  delete from workspace_private.ops_touches where member=any(user_ids);
   update workspace_private.delivery_log set recipient=alias where lower(recipient)=target;
   delete from workspace_private.agent_posts where owner_id=any(user_ids::text[]);
   delete from workspace_private.agent_grants where owner_id=any(user_ids::text[]) or actor=target;

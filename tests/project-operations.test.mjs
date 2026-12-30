@@ -37,3 +37,11 @@ test('receipt, lead and payout commands accept neither user-supplied money nor w
  assert.throws(()=>operationInput({op:'settle',project,member:crypto.randomUUID(),receipt:crypto.randomUUID(),category:'lead'}));
  assert.throws(()=>operationInput({op:'lead',project,member:'all'}));
 });
+test('contact taps carry only a contributor and a known channel',()=>{
+ const member=crypto.randomUUID();
+ assert.deepEqual(operationInput({op:'touch',project,member,channel:'WhatsApp',agent:crypto.randomUUID()}),{op:'touch',project,member,channel:'WhatsApp'});
+ assert.throws(()=>operationInput({op:'touch',project,member,channel:'SMS'}));
+ // Private chat is recorded by the database when a message is sent, not by the browser.
+ assert.throws(()=>operationInput({op:'touch',project,member,channel:'Chat'}));
+ assert.throws(()=>operationInput({op:'touch',project,member:'everyone',channel:'Call'}));
+});

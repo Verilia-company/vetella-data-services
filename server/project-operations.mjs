@@ -58,6 +58,11 @@ export function operationInput(input){
      else if(input.member)id('member');
      if(op==='post')field('note',2000);
      break;
+   // A follow-up admin opened a way to reach the contributor; the database records it for feedback.
+   case 'touch':
+     id('member');
+     if(!['Call','WhatsApp','Email'].includes(field('channel',10)))invalid();
+     break;
    case 'report':
      id('member');field('outcome',30);
      if(field('note',1200).length<3)invalid('Include a short note.');
