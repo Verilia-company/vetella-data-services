@@ -363,6 +363,11 @@ function render() {
   const tabs = admin ? {...adminTabs} : learner ? learnerTabs : clientTabs;
   if(admin&&!user.opsOwner)delete tabs.permissions;
   const startProject=new URLSearchParams(location.search).get("start")==="1";
+  // Study reminders link to /workspace/learning?course=…; accounts without a Learning tab open the course page instead.
+  if(location.pathname==="/workspace/learning" && !Object.hasOwn(tabs,"learning")){
+    const course=new URLSearchParams(location.search).get("course");
+    location.replace("/academy"+(course&&/^[a-z0-9-]{1,80}$/.test(course)?"/"+course:""));return;
+  }
   const { tab, path, record } = workspaceRoute(location, tabs);
   if(tab==="tasks" && record && preliminary(tasks().find(t=>t.id===record)) && !admin){
     location.replace("/workspace/opportunities?item="+encodeURIComponent(record));return;
@@ -897,6 +902,7 @@ app.addEventListener("click", (event) => {
     url.origin !== location.origin ||
     (getSession()?.role==="admin" && ["/workspace/payouts","/workspace/projects"].includes(url.pathname)) ||
     url.pathname === "/workspace/operations" ||
+    url.pathname === "/workspace/checkin" ||
     url.pathname === "/workspace/courses/editor" ||
     url.searchParams.has("previewRole") ||
     url.searchParams.has("ref") ||

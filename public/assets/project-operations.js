@@ -261,7 +261,7 @@ export function mountOperations(node,call,{account=''}={}){
  function queue(){
    return '<section class="panel"><div class="bar"><h2>'+(isLead()?'Project sign-ups':'My follow-ups')+'</h2><small id="count"></small></div><div class="filters">'+
     '<input type="search" aria-label="Find contributor" placeholder="Search name, email or phone" value="'+html(search)+'">'+
-    '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],['idle','Not active for 3+ days'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+'</select>'+
+    '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],['idle','Not active for 3+ days'],['help','Asked for help in a check-in'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+'</select>'+
     (isLead()?'<select aria-label="Filter by admin" id="owner">'+option('','All admins',owner)+option('none','Unassigned',owner)+team().map(t=>option(t.id,t.name,owner)).join('')+'</select>':'')+
     '</div><div id="list"></div></section><details class="panel"><summary>Where people are getting stuck</summary>'+
     '<p class="sub hint">Success counts people with approved work. Failure counts those currently declined at screening or asked to revise. Both rates use all visible sign-ups. Blocked, withdrawn and pending cases are shown separately.</p>'+
@@ -273,15 +273,15 @@ export function mountOperations(node,call,{account=''}={}){
  function list(){
    const rows=data.people.map(p=>{
      const r=reportFor(p),due=Date.parse(r?.follow_at)<=Date.now()&&open(p);
-     const flag=open(p)&&(reply(p)||issue(p)||due||!r||['Needs help','Escalated'].includes(r.outcome));
-     return {p,r,due,flag,score:reply(p)?5:due?4:flag&&issue(p)?3:flag?2:open(p)?1:0};
+     const flag=open(p)&&(askedHelp(p)||reply(p)||issue(p)||due||!r||['Needs help','Escalated'].includes(r.outcome));
+     return {p,r,due,flag,score:askedHelp(p)?6:reply(p)?5:due?4:flag&&issue(p)?3:flag?2:open(p)?1:0};
    }).filter(({p,flag,due})=>
     (!owner||(p.agent||'none')===owner)&&(!search||(p.name+' '+p.email+' '+(p.phone||'')).toLowerCase().includes(search.toLowerCase()))&&
-    (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag||filter==='idle'&&idle(p))
+    (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag||filter==='idle'&&idle(p)||filter==='help'&&askedHelp(p))
    ).sort((a,b)=>b.score-a.score||Date.parse(b.p.activity||0)-Date.parse(a.p.activity||0));
    $('#count').textContent=rows.length+' of '+data.people.length;
    $('#list').innerHTML=rows.map(({p,r,due})=>'<button type="button" class="person" data-act="person" data-key="'+html(p.id)+'"><span class="avatar">'+html((p.name||p.email).slice(0,1).toUpperCase())+'</span><span class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
-    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',!p.withdrawn&&p.unregistered?'Can’t see chat':'',seen(p)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
+    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',askedHelp(p)?'Asked for help':reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',checkinsOf(p)[0]?'Says: '+checkinsOf(p)[0].progress:'',!p.withdrawn&&p.unregistered?'Can’t see chat':'',seen(p)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
  }
  // When the contributor last used the platform, in words: Active now, Active 3h ago, Last active 4 days ago.
  function seen(p){
@@ -292,6 +292,25 @@ export function mountOperations(node,call,{account=''}={}){
      'Last active '+(m<2880?'yesterday':Math.round(m/1440)+' days ago');
  }
  const idle=p=>!(Date.parse(p.lastActive)>Date.now()-3*86400000);
+ // Progress check-ins the contributor sent; a help request stays open until the assigned admin reports after it.
+ const checkinsOf=p=>(data.checkins||[]).filter(c=>c.member===p.id);
+ function askedHelp(p){
+   const c=checkinsOf(p).find(c=>c.help),r=reportFor(p);
+   return !!c&&open(p)&&(!r||Date.parse(r.stamp)<Date.parse(c.created));
+ }
+ const size=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
+ function checkinRow(c,withName){
+   const p=withName&&data.people.find(x=>x.id===c.member);
+   return '<article class="row"><div class="grow"><strong>'+(p?html(p.name||p.email)+' · ':'')+html(c.progress)+'</strong><small>'+date(c.created)+'</small>'+
+    (c.help?'<p><span class="tag warn">Needs help · '+html(c.topic)+'</span></p>':'')+(c.note?'<p class="note">'+html(c.note)+'</p>':'')+
+    (c.files.length?'<div class="actions" style="justify-content:flex-start">'+c.files.map(f=>btn(f.name+' · '+size(f.size),'checkin-file',f.id,'flat','report')).join('')+'</div>':'')+'</div>'+
+    (p?btn('Open','person',p.id,'flat','next'):'')+'</article>';
+ }
+ function checkinPanel(p){
+   const list=checkinsOf(p).slice(0,6);
+   return '<section class="panel"><h2>Progress check-ins</h2><p class="sub">What '+html(first(p))+' reported in the twice-daily check-in. Screenshots are private to their follow-up admin and the project leads.</p>'+
+    (list.map(c=>checkinRow(c,false)).join('')||blank('No check-ins yet.'))+'</section>';
+ }
  const first=p=>String(p.name||'').trim().split(/\s+/)[0]||'This contributor';
  // Ways to reach a contributor for follow-up, from their profile.
  function contacts(p){
@@ -308,7 +327,7 @@ export function mountOperations(node,call,{account=''}={}){
     (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+
     (p.unregistered?'<p class="tag warn hint" role="note">'+html(first(p))+' hasn’t finished registering, so they can’t see chat messages yet. Call or WhatsApp them instead.</p>':'')+thread()+'</section>'+
     (!isLead()&&open(p)?'<section class="panel"><h2>Log a follow-up</h2><form data-op="report"><label>Outcome<select name="outcome">'+['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
-    area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save report','report')+'</form></section>':'')+'</div>':'')+reports(p.id);
+    area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save report','report')+'</form></section>':'')+'</div>':'')+checkinPanel(p)+reports(p.id);
  }
  // Contacts grouped by admin and contributor. Taps since that admin's latest report on the contributor await feedback.
  function contacted(){
@@ -342,7 +361,11 @@ export function mountOperations(node,call,{account=''}={}){
        '<small>'+html(p.withdrawn?'Withdrew':'Approved')+' · no feedback needed</small>')+
       '</div><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+btn('Open','person',p.id,'flat','next')+'</article>';
    };
-   return '<section class="panel"><h2>Awaiting feedback</h2><p class="sub">'+(isLead()?'Contributors your follow-up admins reached by call, WhatsApp, email or private chat, and whether they have reported back.':
+   const recent=(data.checkins||[]).filter(c=>Date.parse(c.created)>Date.now()-3*86400000&&data.people.some(p=>p.id===c.member));
+   const helpNow=recent.filter(c=>c.help&&askedHelp(data.people.find(p=>p.id===c.member)));
+   const checks=recent.length?'<section class="panel"><h2>Check-ins · last 3 days</h2><p class="sub">Contributors answer twice a day: how far they are and whether they need help. Help requests come first.</p>'+
+     [...helpNow,...recent.filter(c=>!helpNow.includes(c))].slice(0,40).map(c=>checkinRow(c,true)).join('')+'</section>':'';
+   return checks+'<section class="panel"><h2>Awaiting feedback</h2><p class="sub">'+(isLead()?'Contributors your follow-up admins reached by call, WhatsApp, email or private chat, and whether they have reported back.':
      'Contributors you reached by call, WhatsApp, email or private chat. Say what happened and set the follow-up status.')+'</p>'+
     (waiting.map(row).join('')||blank('Nothing waiting. Contacts you make from a contributor’s page appear here.'))+'</section>'+
     (done.length?'<section class="panel"><h2>Feedback given</h2>'+done.map(row).join('')+'</section>':'');
@@ -438,6 +461,15 @@ export function mountOperations(node,call,{account=''}={}){
      }
      if(act==='resend'){const result=await request('resend',{invite:key});await load();notify(result.notice);return;}
      if(act==='held'){await preview({receipt:key});return;}
+     if(act==='checkin-file'){
+       const opened=window.open('','_blank');
+       const f=await request('checkin-file',{file:key});
+       if(!f){opened?.close();notify('This file is not available to you.');return;}
+       const bytes=Uint8Array.from(atob(f.data),c=>c.charCodeAt(0));
+       const url=URL.createObjectURL(new Blob([bytes],{type:f.mime}));
+       if(opened)opened.location.href=url;else{const a=document.createElement('a');a.href=url;a.download=f.name;a.click();}
+       setTimeout(()=>URL.revokeObjectURL(url),60000);return;
+     }
      if(act==='settle'){
        const row=data.earnings.ledger[Number(key)];
        const reference=prompt('Record a completed payout of '+money(row.amount,row.currency)+' to '+(row.name||name(row.who))+'. Enter the transfer reference. This will not send money.');

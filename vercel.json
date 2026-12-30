@@ -7,6 +7,14 @@
     {
       "path": "/api/payment-followup",
       "schedule": "31 4 * * *"
+    },
+    {
+      "path": "/api/payment-followup",
+      "schedule": "5 6 * * *"
+    },
+    {
+      "path": "/api/payment-followup",
+      "schedule": "5 12 * * *"
     }
   ],
   "trailingSlash": false,

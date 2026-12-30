@@ -36,9 +36,13 @@ async function prepare() {
     return null;
   }
   const view = await refreshWorkspace(session,{openWorkspace:true});
+  // Sending a signed-in non-admin back to sign-in here would loop (sign-in returns them to this page).
+  if(view.user && location.pathname==='/workspace/courses' && view.user.role!=='admin' && !view.user.paused){
+    location.replace(view.user.canSwitch?'/workspace/more':'/workspace');
+    return 'redirecting';
+  }
   if (
     !view.user ||
-    (location.pathname==='/workspace/courses' && view.user.role!=='admin') ||
     view.user.paused ||
     !["admin", "client", "contributor"].includes(view.user.role)
   )
@@ -51,7 +55,16 @@ export async function openWorkspace(render) {
   const app = document.getElementById("contributor-app");
   app.renderWorkspace = render;
   const operations=location.pathname==="/workspace/operations";
-  const dashboard = projectLink||operations?null:import("./contributor.js");
+  const checkin=location.pathname==="/workspace/checkin";
+  const dashboard = projectLink||operations||checkin?null:import("./contributor.js");
+  const params=new URLSearchParams(location.search);
+  // A check-in email link works without signing in; the link itself names the contributor.
+  if(checkin&&params.get('link')){
+    const {mountCheckin,linkCaller}=await import('./checkin.js');
+    render({operationsMount:node=>node?mountCheckin(node,{call:linkCaller(params.get('link')),project:params.get('project'),
+      signIn:authPath('/workspace/checkin'+(params.get('project')?'?project='+encodeURIComponent(params.get('project')):''))}):undefined});
+    return;
+  }
   const session=await ready;
   if (session === "redirecting") return;
   if (session === undefined) throw Error("Session unavailable");
@@ -59,6 +72,11 @@ export async function openWorkspace(render) {
   if (!session) return location.replace(authPath(currentPage()));
   // Contributors without a phone number must add one before using any workspace page.
   if (getSession()?.needsPhone) void import("./phone-prompt.js").then(m=>m.askForPhone());
+  if(checkin){
+    const {mountCheckin}=await import('./checkin.js');
+    render({operationsMount:node=>node?mountCheckin(node,{call:input=>api('checkin',input),project:params.get('project')}):undefined});
+    return;
+  }
   if(operations){
     const {mountOperations}=await import('./project-operations.js');
     render({operationsMount:node=>node?mountOperations(node,input=>api('project-ops',input),{account:session.data.user.email}):undefined});
