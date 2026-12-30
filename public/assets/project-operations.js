@@ -261,7 +261,7 @@ export function mountOperations(node,call,{account=''}={}){
  function queue(){
    return '<section class="panel"><div class="bar"><h2>'+(isLead()?'Project sign-ups':'My follow-ups')+'</h2><small id="count"></small></div><div class="filters">'+
     '<input type="search" aria-label="Find contributor" placeholder="Search name, email or phone" value="'+html(search)+'">'+
-    '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+'</select>'+
+    '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],['idle','Not active for 3+ days'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+'</select>'+
     (isLead()?'<select aria-label="Filter by admin" id="owner">'+option('','All admins',owner)+option('none','Unassigned',owner)+team().map(t=>option(t.id,t.name,owner)).join('')+'</select>':'')+
     '</div><div id="list"></div></section><details class="panel"><summary>Where people are getting stuck</summary>'+
     '<p class="sub hint">Success counts people with approved work. Failure counts those currently declined at screening or asked to revise. Both rates use all visible sign-ups. Blocked, withdrawn and pending cases are shown separately.</p>'+
@@ -277,12 +277,21 @@ export function mountOperations(node,call,{account=''}={}){
      return {p,r,due,flag,score:reply(p)?5:due?4:flag&&issue(p)?3:flag?2:open(p)?1:0};
    }).filter(({p,flag,due})=>
     (!owner||(p.agent||'none')===owner)&&(!search||(p.name+' '+p.email+' '+(p.phone||'')).toLowerCase().includes(search.toLowerCase()))&&
-    (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag)
+    (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag||filter==='idle'&&idle(p))
    ).sort((a,b)=>b.score-a.score||Date.parse(b.p.activity||0)-Date.parse(a.p.activity||0));
    $('#count').textContent=rows.length+' of '+data.people.length;
    $('#list').innerHTML=rows.map(({p,r,due})=>'<button type="button" class="person" data-act="person" data-key="'+html(p.id)+'"><span class="avatar">'+html((p.name||p.email).slice(0,1).toUpperCase())+'</span><span class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
-    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',!p.withdrawn&&p.unregistered?'Can’t see chat':'',date(p.activity)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
+    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',!p.withdrawn&&p.unregistered?'Can’t see chat':'',seen(p)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
  }
+ // When the contributor last used the platform, in words: Active now, Active 3h ago, Last active 4 days ago.
+ function seen(p){
+   const t=Date.parse(p.lastActive);
+   if(!t)return 'No visits recorded';
+   const m=Math.max(0,(Date.now()-t)/60000);
+   return m<15?'Active now':m<60?'Active '+Math.round(m)+' min ago':m<1440?'Active '+Math.round(m/60)+'h ago':
+     'Last active '+(m<2880?'yesterday':Math.round(m/1440)+' days ago');
+ }
+ const idle=p=>!(Date.parse(p.lastActive)>Date.now()-3*86400000);
  const first=p=>String(p.name||'').trim().split(/\s+/)[0]||'This contributor';
  // Ways to reach a contributor for follow-up, from their profile.
  function contacts(p){
@@ -294,7 +303,7 @@ export function mountOperations(node,call,{account=''}={}){
     (digits?'':'<small>No phone number on their profile.</small>')+'</div>';
  }
  function detail(p){
-   return '<div class="bar">'+(tab==='feedback'?btn('Feedback','tab','feedback','flat','back'):btn('All sign-ups','tab','queue','flat','back'))+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
+   return '<div class="bar">'+(tab==='feedback'?btn('Feedback','tab','feedback','flat','back'):btn('All sign-ups','tab','queue','flat','back'))+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small><small>'+html(seen(p))+(p.lastActive?' · '+html(date(p.lastActive)):'')+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
     (isLead()&&open(p)?'<form data-op="assign"><label>Follow-up admin<select name="agent" required>'+option('','Choose an admin')+team().filter(t=>t.id!==p.id).map(t=>option(t.id,t.name,p.agent)).join('')+'</select></label>'+submit('Save assignment','team')+'</form>':'')+'</div>'+
     (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+
     (p.unregistered?'<p class="tag warn hint" role="note">'+html(first(p))+' hasn’t finished registering, so they can’t see chat messages yet. Call or WhatsApp them instead.</p>':'')+thread()+'</section>'+
@@ -324,7 +333,7 @@ export function mountOperations(node,call,{account=''}={}){
    const row=g=>{
      const p=g.p,mine=g.agent===index.me&&p.agent===index.me&&!isLead();
      return '<article class="row"><div class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
-      html(g.channels.map(c=>channelName[c]).join(', ')+' · '+date(g.last)+(isLead()?' · '+name(g.agent):''))+'</small>'+
+      html(g.channels.map(c=>channelName[c]).join(', ')+' · '+date(g.last)+(isLead()?' · '+name(g.agent):''))+'</small><small>'+html(seen(p))+'</small>'+
       (g.waiting&&mine?'<form data-op="report" data-member="'+html(p.id)+'" class="stack"><label>Follow-up status<select name="outcome">'+
         ['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
         area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save feedback','send')+'</form>':
