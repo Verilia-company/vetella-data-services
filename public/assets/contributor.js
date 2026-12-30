@@ -1,3 +1,4 @@
+import {mountTrainplex} from './trainplex-roster.js';
 import {installMessages} from './member-panel.js';
 import {trackNavigation} from "./workspace-navigation.js";
 import {opportunityView} from './opportunity-view.js';
@@ -194,6 +195,7 @@ function contribution(task, user) {
 function taskPage(task,details,discussion,share){
   const base="/workspace/tasks?item="+encodeURIComponent(task.id);
   const pages={overview:"Overview",people:"Participants",reviews:"Reviews",finances:"Finances"};
+  if(task.id==="true-face-2026")pages.trainplex="TrainPlex";
   if(task.external)pages.documents="Documents";
   const requested=new URLSearchParams(location.search).get("view");
   const view=Object.hasOwn(pages,requested)?requested:"overview";
@@ -212,6 +214,8 @@ function taskPage(task,details,discussion,share){
       (task.submissionsClose?'<p>Closes '+esc(task.submissionsClose)+'</p>':'')+'</article>'+
       (ended||task.pilotOf?"":groupButtons((task.external?"":action("duplicate:"+task.id,"Duplicate"))+
         action("toggle:"+task.id,task.upcoming?"Open reservations":live?"Unpublish":"Publish")));
+  }else if(view==="trainplex"){
+    body='<div data-trainplex-list="true"></div>';
   }else if(view==="reviews"){
     body=(task.external?'<p>Check Train Plex approval and vendor attribution before approving a full set.</p>':'')+reviewCards(rows,true,true);
   }else if(view==="documents"){
@@ -453,6 +457,8 @@ function render() {
     external:detail&&tasks().find(t=>t.id===detail.id)?.external?{
        ...tasks().find(t=>t.id===detail.id).external,
        startProject,
+       trainplexAccount:user.email,
+       trainplex:detail.id==='true-face-2026'?trainer=>api('project-ops',{op:trainer?'plex-claim':'plex-mine',project:detail.id,trainer}):undefined,
        registerIntent:()=>api('project-ops',{op:'intent',project:detail.id}).catch(()=>{}),
        chat:readLocal("taskDiscussionsEnabled",false)&&startedTasks(user.email).includes(detail.id)&&tasks().find(t=>t.id===detail.id)?.external?.ready?"/workspace/community?item="+encodeURIComponent(detail.id):undefined,
        details:tasks().find(t=>t.id===detail.id).projectDetails,
@@ -544,6 +550,10 @@ function render() {
     content: panel(user, tab, admin,record),
     message: missing ? "This task is unavailable for your account." : message,
   });
+  if(admin&&tab==='tasks'&&record==='true-face-2026'){
+    const host=app.querySelector('[data-trainplex-list]');
+    if(host)mountTrainplex(host,fields=>api('project-ops',{...fields,project:'true-face-2026'}));
+  }
   if(user.opsOwner&&admin)void showVerifiedShares(app,api);
   prepareQuestionEditors(app);
   if (tab === "notifications") {openInbox(app); if(focused)void openThread(record);} 

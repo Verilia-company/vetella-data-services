@@ -1,7 +1,9 @@
+import {trainplexInput} from './trainplex.mjs';
 // The database resolves the actor from the verified session. Only forward
 // allow-listed request fields. Never forward caller roles or account IDs as actor.
 export function operationInput(input){
  const {op}=input;
+ if(typeof op==='string'&&op.startsWith('plex-'))return trainplexInput(input);
  const clean={op};
  const invalid=(message='Check your project details.')=>{throw Object.assign(Error(message),{status:400});};
  function field(key,max,required=true){

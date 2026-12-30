@@ -1,10 +1,12 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {TrainplexStatus,type CheckTrainplex} from "./trainplex-status";
 import {StepsArt,TrainingPlayer} from "./training-player";
 import {Camera,ClipboardCheck,BookOpenCheck,Smartphone,KeyRound,FileCheck2,ChevronRight,Circle,CheckCircle2,LockKeyhole,Copy,ArrowUpRight} from "lucide-react";
 type DocumentText={title:string;paragraphs:string[]};
 export type Journey={steps:{label:string;done:boolean;reported?:boolean}[];current:string;next:string;progress:boolean};
 export type External={
+ trainplex?:CheckTrainplex;trainplexAccount?:string;
  helpTopics?:{id:string;label:string;tip:string}[];helpTopic?:string;
  country?:string;chat?:string;journey?:Journey;reminders?:boolean;videoConfirmed?:boolean;
  registerIntent?:()=>void;startProject?:boolean;details?:string;provider:string;version:string;revision:string;eligible:boolean;ready:boolean;withdrawn:boolean;
@@ -71,6 +73,7 @@ export function ExternalProject({project:p,title,description,feedback}:{project:
      <button type="button" key={item} disabled={i>1&&!p.ready} aria-pressed={tab===item} onClick={()=>{warn("");select(item)}} className={"flex items-center justify-center gap-1 rounded-xl py-3 text-xs font-bold disabled:opacity-60 "+(tab===item?"bg-[#2248ae] text-white":"bg-panel")}>{i>1&&!p.ready&&<LockKeyhole size={13}/>}{item}</button>)}</nav>
    {p.withdrawn?<p>Participation stopped. Contact support about any previous submission or payment.</p>:<>
    {error&&<p role="alert" className="rounded-xl border border-red-400 bg-red-500/10 p-3">{error}</p>}
+   {p.ready&&p.trainplex&&p.trainplexAccount&&(tab==="Resources"||tab==="Progress")&&<TrainplexStatus key={p.trainplexAccount} account={p.trainplexAccount} check={p.trainplex}/>}
    {p.ready&&p.helpTopics?.length&&(!p.result||p.result==="Revision requested")&&(tab==="Progress"||tab==="Resources")?
     <section className="grid gap-3 rounded-2xl border border-blue-400/40 bg-panel p-4">
      {activeHelp?<div role="status">

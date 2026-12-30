@@ -1,3 +1,4 @@
+import {mountTrainplex} from './trainplex-roster.js';
 const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'})+' EAT':'';
 export const money=(minor,currency)=>new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:currency==='USD'?'symbol':'code',maximumFractionDigits:currency==='USD'?2:0}).format(minor/(currency==='USD'?100:1));
@@ -43,7 +44,7 @@ export function mountOperations(node,call,{account=''}={}){
  root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
- const views=['queue','feedback','reports','earnings','team','chat','edit','create'];
+ const views=['trainplex','queue','feedback','reports','earnings','team','chat','edit','create'];
  // The open project, tab, person and list filters live in the address, so a refresh reopens the same view.
  let index,project,data,person=query.get('person'),
   tab=views.includes(query.get('tab'))?query.get('tab'):query.has('earnings')?'earnings':query.has('team')?'team':'queue',
@@ -99,6 +100,7 @@ export function mountOperations(node,call,{account=''}={}){
    if(inbox)tab='chat';
    else{
      data=await fetchProject(reuse);
+     if(tab==='trainplex'&&project.id!=='true-face-2026')tab='queue';
      if(!isLead()&&!['queue','feedback','reports','earnings'].includes(tab))tab='queue';
      if(person&&!data.people.some(p=>p.id===person))person=null;
    }
@@ -398,7 +400,7 @@ export function mountOperations(node,call,{account=''}={}){
  async function render(){
    const choices=inbox?index.threads:index.projects;
    const waiting=contacted().filter(g=>g.waiting).length;
-   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],['feedback','Feedback'+(waiting?' · '+waiting:''),'feedback'],['report','Reports','reports'],['earnings','Earnings'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
+   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],...(isLead()&&project.id==='true-face-2026'?[['report','TrainPlex','trainplex']]:[]),['feedback','Feedback'+(waiting?' · '+waiting:''),'feedback'],['report','Reports','reports'],['earnings','Earnings'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
    body.innerHTML='<div class="hero"><div class="bar"><div><small>'+(inbox?'Vetella':roleName[project.role])+'</small><h1>'+(inbox?'Private messages':'Project operations')+'</h1></div>'+
     (!inbox&&(index.super||index.projects.some(t=>t.role==='project'))?btn('New project','tab','create','','add'):'')+'</div>'+
     '<select id="project" aria-label="Current project">'+choices.map(t=>option(t.id,t.title+(inbox?'':' · '+t.status),project.id)).join('')+'</select></div>'+
@@ -406,8 +408,9 @@ export function mountOperations(node,call,{account=''}={}){
     (inbox?'<section class="panel"><h2>Project team</h2>'+thread()+'</section>':
       '<nav class="tabs">'+tabs.map(([symbol,label,k=symbol])=>btn(label,'tab',k,k===tab?'active':'',symbol)).join('')+'</nav>'+
        (person?detail(data.people.find(p=>p.id===person)):
-       tab==='earnings'?earningsView():tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():tab==='feedback'?feedback():
+       tab==='trainplex'?'<div id="trainplex"></div>':tab==='earnings'?earningsView():tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():tab==='feedback'?feedback():
        tab==='chat'?'<section class="panel"><h2>Shared project chat</h2>'+thread()+'</section>':editor(tab==='create')));
+   if($('#trainplex'))mountTrainplex($('#trainplex'),fields=>call({...fields,project:'true-face-2026'}));
    if($('#list'))list();
    remember();
    await messages();
