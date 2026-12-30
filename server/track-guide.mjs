@@ -80,7 +80,7 @@ export async function respond(input,id,db,messages){
   const {task}=input;
   const record=answer=>db('workspace_track_guide',{task_id:task,source_id:id,answer});
   if(!await record(null))return;
-  await record(follow?.answer??await guideAnswer(input));
+  return await record(follow?.answer??await guideAnswer(input));
 }
 export async function guideAnswer(input){
   const t=topic(input.task),text=input.text;

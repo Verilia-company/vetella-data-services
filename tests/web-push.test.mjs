@@ -74,7 +74,7 @@ test('push priority keeps payment and work notices longer and wakes the phone', 
   const { pushPriority } = await import('../server/web-push.mjs');
   assert.deepEqual(pushPriority({ id:'n1', tab:'purchases' }), { TTL:86400, urgency:'high' });
   assert.deepEqual(pushPriority({ id:'n2', tab:'certificates' }), { TTL:43200, urgency:'normal' });
-  assert.deepEqual(pushPriority({ id:'discussion:7', tab:'tasks' }), { TTL:21600, urgency:'normal' });
+  assert.deepEqual(pushPriority({ id:'discussion:7', tab:'tasks' }), { TTL:21600, urgency:'high' });
 });
 
 test('push shows the notice detail, carries its id and retries a busy push service once', async () => {
@@ -140,7 +140,13 @@ test('the service worker opens the tapped notice, badges the app and re-subscrib
   const waitUntil = promise => { work=promise; };
   handlers.get('push')({waitUntil,data:{json:()=>({title:'Payment received',body:'Foundations',notice:'n-1',tag:'vetella-push-x',link:'/workspace/purchases?item=o1'})}});
   await work;
-  assert.equal(shown[0].data.badge,'/assets/workspace-badge.png');
+  assert.equal(shown[0].data.badge,'/assets/vetella-push-badge.png');
+  assert.equal(shown[0].data.icon,'/assets/vetella-push-mark.png');
+  assert.equal(shown[0].data.image,'/assets/vetella-push-logo.png');
+  for(const key of ['badge','icon','image']){
+    const bytes=await readFile('public'+shown[0].data[key]);
+    assert.equal(bytes.toString('ascii',1,4),'PNG');
+  }
   assert.equal(shown[0].data.body,'Foundations');
   assert.deepEqual(badges,[1]);
   handlers.get('notificationclick')({waitUntil,notification:{...shown[0].data,close(){}}});
@@ -151,4 +157,44 @@ test('the service worker opens the tapped notice, badges the app and re-subscrib
   await work;
   assert.equal(subscribed[0].applicationServerKey,key);
   assert.equal(JSON.stringify(messages),'[{"type":"vetella-push-changed"}]');
+});
+
+test('separate incoming messages stay separate per phone and open the correct room without an inbox lookup',async()=>{
+  const {flushChatAlerts}=await import('../server/web-push.mjs');
+  const keys=webPush.generateVAPIDKeys();
+  const vapid=pushConfig({VAPID_PRIVATE_KEY:keys.privateKey,VAPID_PUBLIC_KEY:keys.publicKey});
+  const sent=[],reports=[];
+  const targets=['a','b'].flatMap(deviceId=>['@community','@track:evaluation','task-1'].map((item,i)=>({
+    id:'discussion:'+(i+1),deviceId,subscription,link:'/workspace/community?item='+item,tab:'community'
+  })));
+  let claims=0;
+  const db=async(name,token,args)=>{
+    assert.equal(token,'session');
+    if(name==='workspace_owner_chat_alerts'){
+      assert.deepEqual(args,{});
+      return claims++===0?{more:true,targets:[...targets,targets[0]]}:{more:false,targets:[]};
+    }
+    assert.equal(name,'workspace_push_report');
+    reports.push(args);
+  };
+  await flushChatAlerts(db,'session',{vapid,send:async(_,payload,options)=>{
+    sent.push({message:JSON.parse(payload),options});
+  }});
+  assert.equal(sent.length,6);
+  assert.equal(claims,2);
+  assert.deepEqual(reports,[{retired_ids:[],sent_count:6,failed_count:0,opened_count:0}]);
+  assert.equal(new Set(sent.map(s=>s.message.tag)).size,3);
+  assert.deepEqual(sent.map(s=>s.message.link).sort(),targets.map(t=>t.link).sort());
+  assert.ok(sent.every(s=>s.message.notice===undefined&&s.options.urgency==='high'));
+});
+
+test('direct messages are urgent and still open only the existing inbox thread',async()=>{
+  const sent=[];
+  const link='/workspace/notifications?item=thread-id';
+  await deliverPush({id:'dm-1',subscription,tab:'profile',link},{send:async(_,payload,options)=>{
+    sent.push({message:JSON.parse(payload),options});
+  }});
+  assert.equal(sent[0].options.urgency,'high');
+  assert.equal(sent[0].message.link,link);
+  assert.equal(sent[0].message.notice,'dm-1');
 });

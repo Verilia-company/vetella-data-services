@@ -11,7 +11,7 @@ import {slots} from '../public/assets/promotion-rules.js';
 import {courses} from '../public/assets/commerce.js';
 import {recordActivity,activityEvent,report} from '../server/activity.mjs';
 import {navigationPath} from '../public/assets/navigation-path.js';
-import {pushConfig,pushEndpoint,subscriptionKeys,deliverPush,queuePush} from '../server/web-push.mjs';
+import {pushConfig,pushEndpoint,subscriptionKeys,deliverPush,queuePush,flushChatAlerts} from '../server/web-push.mjs';
 import {respond,groqEnabled,guideAnswer} from '../server/track-guide.mjs';
 import {chatFile} from '../server/chat-files.mjs';
 import {sendAdminInvitationEmail,sendCommittedNotificationEmails,sendProjectInvitationEmail} from '../server/notification-email.mjs';
@@ -55,7 +55,10 @@ export default async function handler(req,res){
    const payload=operationInput(body.input);
    try{
      const result=await database('workspace_operations',token,{payload});
-     if(result.posted)queuePush(waitUntil,database,token,['discussion:'+result.posted]);
+     if(result.posted){
+       queuePush(waitUntil,database,token,['discussion:'+result.posted]);
+       waitUntil(flushChatAlerts(database,token));
+     }
      if(result.invite){
        // The invitation has committed, so send its email now and report whether it went out.
        const delivery=await sendProjectInvitationEmail(result.invite);
@@ -292,10 +295,14 @@ export default async function handler(req,res){
      task_id:task,before_id:post?null:before??null,post_body:post?(text.trim()||upload.name):null,
      reply_to:post?parent??null:null,private_thread:post && visibility==='private'
    });
-   if(post && validMessageId(result.posted))queuePush(waitUntil,database,token,['discussion:'+result.posted]);
+   if(post && validMessageId(result.posted)){
+     queuePush(waitUntil,database,token,['discussion:'+result.posted]);
+     waitUntil(flushChatAlerts(database,token));
+   }
    if(post && validMessageId(result.posted) &&
       result.messages?.some(m=>m.id===result.posted && m.mine && !m.private && !m.admin && !m.file))
      waitUntil(respond(body.input,result.posted,(name,args)=>database(name,token,args),result.messages)
+       .then(posted=>posted && flushChatAlerts(database,token))
        .catch(()=>console.warn('Track guide reply unavailable')));
    if(community && !download)result.groq=groqEnabled();
    return res.status(200).json(result);
@@ -331,6 +338,7 @@ export default async function handler(req,res){
  const fingerprint=body.action==='enquiry'?createHmac('sha256',process.env.WORKSPACE_SERVICE_KEY).update(ip).digest('hex'):null;
  try{await database('workspace_commit',token,{expected:load.revision,changes:diff,fingerprint});}
  catch(e){if(e.status===409 && attempt<2)continue;throw e;}
+ if(diff.some(([kind,,,row])=>kind==='trackMember' && row))waitUntil(flushChatAlerts(database,token));
  if(diff.some(([k])=>k==='task'))await sync(getCache(),diff).catch(()=>{});
  if(body.action==='payment-start' && result.send){
    try{

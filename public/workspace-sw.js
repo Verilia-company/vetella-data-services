@@ -40,8 +40,9 @@ self.addEventListener('push',event=>{
     await self.registration.showNotification(payload?.title || 'Vetella Workspace',{
       body:payload?.body || 'You have a new workspace notification.',
       tag:payload?.tag,
-      icon:'/assets/workspace-192.png',
-      badge:'/assets/workspace-badge.png',
+      icon:'/assets/vetella-push-mark.png',
+      badge:'/assets/vetella-push-badge.png',
+      image:'/assets/vetella-push-logo.png',
       data:{ link:pushDestination(payload?.link, payload?.notice) }
     });
     await updateBadge().catch(()=>{});

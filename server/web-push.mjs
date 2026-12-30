@@ -45,14 +45,14 @@ function workspaceLink(value) {
 // How long a push service keeps an undelivered notice, and how urgently it wakes the phone.
 const urgent = new Set(['purchases', 'orders', 'earnings', 'tasks', 'reviews', 'assessments', 'submissions']);
 export function pushPriority({ id = '', tab = '' } = {}) {
-  if (String(id).startsWith('discussion:')) return { TTL: 6 * 3600, urgency: 'normal' };
+  if (String(id).startsWith('discussion:') || tab === 'direct') return { TTL: 6 * 3600, urgency: 'high' };
   return urgent.has(tab) ? { TTL: 24 * 3600, urgency: 'high' } : { TTL: 12 * 3600, urgency: 'normal' };
 }
 
 const retryable = error => !error.statusCode || error.statusCode === 429 || error.statusCode >= 500;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function deliverPush({ id, subscription, title, detail, link, tab, count = 1, test = false },
+export async function deliverPush({ id, subscription, title, detail, link, tab, count = 1, test = false, chatOnly = false },
   { vapid, send = webPush.sendNotification.bind(webPush), pause = wait }) {
   const endpoint = pushEndpoint(subscription?.endpoint);
   const keys = subscriptionKeys(subscription?.keys);
@@ -64,10 +64,10 @@ export async function deliverPush({ id, subscription, title, detail, link, tab, 
     title: test ? 'Vetella test notification' : (title || 'Vetella Workspace').slice(0, 100),
     body: test ? 'Browser notifications are working on this device.' : count > 1 ? text + '\n' + more : text,
     link: count > 1 ? '/workspace/notifications' : workspaceLink(link),
-    notice: count > 1 || test ? undefined : String(id).slice(0, 120),
+    notice: count > 1 || test || chatOnly ? undefined : String(id).slice(0, 120),
     tag: 'vetella-push-' + topic
   });
-  const { TTL, urgency } = test ? { TTL: 600, urgency: 'high' } : pushPriority({ id, tab });
+  const { TTL, urgency } = test ? { TTL: 600, urgency: 'high' } : pushPriority({ id, tab: tab === 'profile' && link?.startsWith('/workspace/notifications?item=') ? 'direct' : tab });
   for (let attempt = 0; ; attempt++) {
     try {
       await send({ endpoint, keys }, payload, { vapidDetails: vapid, TTL, urgency, timeout: 3500, topic });
@@ -89,8 +89,11 @@ export async function deliverPush({ id, subscription, title, detail, link, tab, 
 export function groupTargets(targets) {
   const devices = new Map();
   for (const target of targets) {
-    const group = devices.get(target.deviceId);
-    if (!group) devices.set(target.deviceId, { ...target, count: 1, ids: [target.id] });
+    // Coalesce related activity notices, never two distinct chat messages.
+    const key = String(target.id).startsWith('discussion:') ? target.deviceId + ':' + target.id : target.deviceId;
+    const group = devices.get(key);
+    if (group?.ids.includes(target.id)) continue;
+    if (!group) devices.set(key, { ...target, count: 1, ids: [target.id] });
     else {
       group.count++;
       group.ids.push(target.id);
@@ -128,3 +131,21 @@ export function queuePush(waitUntil, database, token, ids) {
 }
 
 export function pushReporter(database, token) { return reporter(database, token); }
+
+// The database checks room access, subscription ownership and existing reply
+// delivery. No client-supplied room, recipient or body enters this worker.
+export async function flushChatAlerts(database, token, options = {}) {
+  const vapid = options.vapid ?? pushConfig();
+  if (!vapid) return;
+  try {
+    for (let n = 0; n < 4; n++) {
+      const { targets, more } = await database('workspace_owner_chat_alerts', token, {});
+      await deliverAll(targets.map(t => ({ ...t, chatOnly: true })), {
+        vapid, report: reporter(database, token), send: options.send, pause: options.pause
+      });
+      if (!more) break;
+    }
+  } catch {
+    console.warn('Chat notification delivery unavailable.');
+  }
+}

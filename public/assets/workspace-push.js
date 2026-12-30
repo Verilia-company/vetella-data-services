@@ -44,6 +44,11 @@ async function subscribe(worker, api) {
 export async function syncBrowserPush(api, email, { force = false } = {}) {
   if (!email || !pushSupported() || Notification.permission !== 'granted' || read(offKey) === email) return;
   const worker = await navigator.serviceWorker.getRegistration('/') ?? await navigator.serviceWorker.register('/workspace-sw.js');
+  // Refresh notification artwork even if the existing subscription is current.
+  const artworkKey = 'vetella.push.artwork';
+  if (read(artworkKey) !== 'logo-1' && worker.update) {
+    void worker.update().then(() => write(artworkKey, 'logo-1')).catch(() => {});
+  }
   const current = await worker.pushManager.getSubscription();
   const saved = read(syncKey);
   if (!force && current && saved?.email === email && saved.endpoint === current.endpoint && Date.now() - saved.at < week) return;
@@ -92,7 +97,7 @@ export async function offerBrowserPush(api, email, reason = 'start') {
     sheet.className = 'push-ask ' + (ios ? 'ios' : 'android');
     sheet.setAttribute('aria-labelledby', 'push-ask-title');
     sheet.setAttribute('aria-describedby', 'push-ask-message');
-    sheet.innerHTML = '<div class="push-ask-body" tabindex="-1" autofocus><img src="/assets/workspace-192.png" alt="" width="52" height="52">' +
+    sheet.innerHTML = '<div class="push-ask-body" tabindex="-1" autofocus><img src="/assets/vetella-push-mark.png" alt="" width="52" height="52">' +
       '<h2 id="push-ask-title"></h2><p id="push-ask-message"></p></div>' +
       '<div class="push-ask-actions">' + (ios
         ? '<button type="button" data-later>Not Now</button><button type="button" data-allow>Allow</button>'
