@@ -56,7 +56,8 @@ export async function openWorkspace(render) {
   app.renderWorkspace = render;
   const operations=location.pathname==="/workspace/operations";
   const checkin=location.pathname==="/workspace/checkin";
-  const dashboard = projectLink||operations||checkin?null:import("./contributor.js");
+  const voice=location.pathname==="/workspace/voice",voices=location.pathname==="/workspace/voices";
+  const dashboard = projectLink||operations||checkin||voice||voices?null:import("./contributor.js");
   const params=new URLSearchParams(location.search);
   // A check-in email link works without signing in; the link itself names the contributor.
   if(checkin&&params.get('link')){
@@ -69,12 +70,27 @@ export async function openWorkspace(render) {
   if (session === "redirecting") return;
   if (session === undefined) throw Error("Session unavailable");
   if (!session && projectLink && !getSession()?.paused) return showBrief(render);
+  // The native speaker link: a landing page with Google sign-up for visitors, the recording steps once signed in.
+  if(voice){
+    const {mountVoice}=await import('./voice.js');
+    const lang=params.get('lang');
+    const signIn=authPath('/workspace/voice?start=1'+(lang?'&lang='+encodeURIComponent(lang):''));
+    document.title='Native speakers wanted | Vetella';
+    render({operationsMount:node=>node?mountVoice(node,{call:input=>api('voice',input),signIn,lang,guest:!session}):undefined});
+    return;
+  }
   if (!session) return location.replace(authPath(currentPage()));
   // Contributors without a phone number must add one before using any workspace page.
   if (getSession()?.needsPhone) void import("./phone-prompt.js").then(m=>m.askForPhone());
   if(checkin){
     const {mountCheckin}=await import('./checkin.js');
     render({operationsMount:node=>node?mountCheckin(node,{call:input=>api('checkin',input),project:params.get('project')}):undefined});
+    return;
+  }
+  if(voices){
+    const {mountVoiceReview}=await import('./voice-review.js');
+    document.title='Voice talent | Vetella';
+    render({operationsMount:node=>node?mountVoiceReview(node,input=>api('voice',input)):undefined});
     return;
   }
   if(operations){

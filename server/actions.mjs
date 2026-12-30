@@ -341,7 +341,7 @@ export function perform(state,a,i){
  }
  if(a==='onboard'){
    if(u.role!=='new')return;
-   onboardMember(u,i,i.role==='contributor'&&i.project==='true-face-2026');
+   onboardMember(u,i,i.role==='contributor'&&['true-face-2026','voice'].includes(i.project));
    return;
  }
  if(a==='phone-save'){

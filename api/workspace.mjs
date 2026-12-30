@@ -32,6 +32,7 @@ import {database,endpoint} from '../server/workspace-db.mjs';
 import {scheduleGuide} from '../server/guide-worker.mjs';
 import {scheduleFollowUp} from '../server/payment-followup-run.mjs';
 import {checkinRequest,runOpsAlerts,verifyCheckinLink} from '../server/ops-checkins.mjs';
+import {voiceAction,purgeVoices} from '../server/voice.mjs';
 const stateFor=load=>loadState(load,true);
 const development=process.env.WORKSPACE_ENV==='development';
 function parsed(raw){
@@ -80,6 +81,17 @@ export default async function handler(req,res){
  try{
  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
  if(!body||JSON.stringify(body).length>(body.action==='discussion-post'?2850000:150000)||typeof body.action!=='string'||!body.input||Array.isArray(body.input)||typeof body.input!=='object')return res.status(400).json({error:'Invalid request.'});
+ if(body.action==='voice'){
+   // Native speaker voice profiles: the browser uploads the recording straight to storage through a signed link.
+   try{
+     const result=await voiceAction(body.input,request=>database('workspace_voice',token,{request}));
+     if(['save','remove'].includes(body.input.op))waitUntil(purgeVoices(database).catch(()=>console.warn('Voice cleanup unavailable')));
+     return res.status(200).json(result);
+   }catch(e){
+     const status=e.dbCode==='42501'?403:[400,503].includes(e.status)?e.status:503;
+     return res.status(status).json({error:status===403?'Sign in again to continue.':status===400?e.message:e.message?.startsWith('Voice recording is not available')?e.message:'Please retry.'});
+   }
+ }
  if(body.action==='project-ops'){
    const payload=operationInput(body.input);
    try{

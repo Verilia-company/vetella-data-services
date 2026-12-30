@@ -17,6 +17,7 @@ import {
   CircleCheck,
   Plus,
   Trash2,
+  Mic,
 } from "lucide-react";
 import {
   choices,
@@ -485,6 +486,14 @@ export default function ContributorProfile({
         )}
       </div>
       {notice && <p role="status">{notice}</p>}
+      <a className="profile-link" href="/workspace/voice">
+        <Mic size={21} />
+        <span>
+          Voice profile
+          <small>Record your native language so we can match you to voice projects</small>
+        </span>
+        <ChevronRight size={18} />
+      </a>
       <a className="profile-link" href="/workspace/tracks">
         <Compass size={21} />
         <span>

@@ -15,6 +15,9 @@ const params=new URLSearchParams(location.search);
 const next=destination(params.get('next'),location.origin);
 const target=new URL(next,location.origin);
 const projectStart=target.pathname==='/workspace/tasks'&&target.searchParams.get('item')==='true-face-2026'&&target.searchParams.get('start')==='1';
+// The native speaker link asks only for contact details, then opens the voice recording page.
+const voiceStart=target.pathname==='/workspace/voice'&&target.searchParams.get('start')==='1';
+const quickProject=projectStart?'true-face-2026':voiceStart?'voice':null;
 const referral=target.pathname==='/workspace/tasks'?target.searchParams.get('ref'):null;
 const referralTarget=task=>'/workspace/tasks?'+new URLSearchParams({item:task});
 const joining=target.pathname==='/workspace' && target.searchParams.get('join')==='contributor';
@@ -133,7 +136,7 @@ const email=emailAuth(controls,show,status,resume,new URL(authPath(next),locatio
 function login(){
  if(!controls.querySelector('[data-email-form]')){
    const previous=readDraft(['auth-fields']);
-   email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:projectStart||joining||referral?'signup':'signin');
+   email.render(['signin','signup','forgot','verify','reset'].includes(previous?.mode)?previous.mode:projectStart||voiceStart||joining||referral?'signup':'signin');
  }
  if(email.mode()==='signin')startOneTap(auth,begin,async (url,expectedId)=>{
    const attempt=googleAttempt(new URL(url).searchParams);
@@ -185,15 +188,16 @@ async function resume(confirmed){
    if(access==='invited'){show('Accept your invitation','You have been invited to manage courses as '+user.email+'.','<button class="button primary" data-accept>Accept invitation</button>'+alternate);return;}
    show('Administrator access required','Ask a Vetella administrator to invite '+user.email+' to manage courses.','<a href="/workspace">Open my workspace</a>'+alternate);return;
  }
- if(projectStart && user.role==='client'){
+ if(quickProject && user.role==='client'){
    show('Use a contributor account','You’re signed in with a client account.',alternate);return;
  }
- if(projectStart && user.role==='new'){
-   show('Join True Face','Confirm your details to open the project documents. You can finish your full profile later.',
+ if(quickProject && user.role==='new'){
+   const voice=quickProject==='voice';
+   show(voice?'Your contact details':'Join True Face',voice?'We use these to contact you when your voice matches a client project. Next, you’ll build your language profile and record a short reading.':'Confirm your details to open the project documents. You can finish your full profile later.',
      '<form data-project-start><label>Full name<input name="name" value="'+esc(user.name||session.data.user.name||'')+'" required autocomplete="name" maxlength="80"></label>'+
      '<label>Country of residence<select name="country" required autocomplete="country-name"><option value="">Choose your country</option>'+Object.keys(countries).map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label>'+
-     '<label>Phone with country code<input name="phone" type="tel" autocomplete="tel" required maxlength="26" placeholder="+256 700 123456"><small>The project team uses this to help you finish your submission.</small></label>'+
-     consentFields()+'<button class="button primary" type="submit">Review project documents →</button></form>'+alternate);
+     '<label>'+(voice?'WhatsApp or phone number, with country code':'Phone with country code')+'<input name="phone" type="tel" autocomplete="tel" required maxlength="26" placeholder="+256 700 123456"><small>'+(voice?'We’ll call or WhatsApp you on this number if a client needs your voice.':'The project team uses this to help you finish your submission.')+'</small></label>'+
+     consentFields()+'<button class="button primary" type="submit">'+(voice?'Continue to my language profile →':'Review project documents →')+'</button></form>'+alternate);
    void api('setup-step',{step:'basics'}).catch(()=>{});
    return;
  }
@@ -253,7 +257,7 @@ function promptAfterOnboarding(session) {
 }
 
 controls.addEventListener('submit',async event=>{
- if(projectStart&&event.target.hasAttribute('data-project-start')){
+ if(quickProject&&event.target.hasAttribute('data-project-start')){
    event.preventDefault();
    const form=event.target,button=form.querySelector('button[type=submit]');
    if(button.disabled)return;
@@ -263,7 +267,7 @@ controls.addEventListener('submit',async event=>{
      if(!meaningful(input.name))throw Error('Enter your full name.');
      const current=await freshSession(auth);
      if(!owner||current.data?.user?.id!==owner){interrupted();return;}
-     await api('onboard',{...input,role:'contributor',project:'true-face-2026'},current);
+     await api('onboard',{...input,role:'contributor',project:quickProject},current);
      location.replace(next);
    }catch(e){failure(e);button.disabled=false;status.scrollIntoView({block:'center'});}
    return;

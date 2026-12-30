@@ -913,6 +913,8 @@ app.addEventListener("click", (event) => {
     (getSession()?.role==="admin" && ["/workspace/payouts","/workspace/projects"].includes(url.pathname)) ||
     url.pathname === "/workspace/operations" ||
     url.pathname === "/workspace/checkin" ||
+    url.pathname === "/workspace/voice" ||
+    url.pathname === "/workspace/voices" ||
     url.pathname === "/workspace/courses/editor" ||
     url.searchParams.has("previewRole") ||
     url.searchParams.has("ref") ||

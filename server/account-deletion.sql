@@ -107,6 +107,10 @@ begin
   delete from workspace_private.ops_cases where member=any(user_ids);
   delete from workspace_private.ops_touches where member=any(user_ids);
   delete from workspace_private.ops_checkins where member=any(user_ids);
+  insert into workspace_private.voice_trash(key) select object_key from workspace_private.voice_profiles where email=target
+    union select key from workspace_private.voice_uploads where email=target on conflict do nothing;
+  delete from workspace_private.voice_profiles where email=target;
+  delete from workspace_private.voice_uploads where email=target;
   delete from workspace_private.ops_checkin_prefs where member=any(user_ids);
   delete from workspace_private.ops_checkin_rounds where member=any(user_ids);
   delete from workspace_private.ops_case_state where member=any(user_ids);

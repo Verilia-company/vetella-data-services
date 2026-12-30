@@ -5,6 +5,6 @@ const shell=readFile('server/card-assets/workspace.html','utf8');
 export default async function handler(req,res){
  res.setHeader('Content-Type','text/html; charset=utf-8');
  res.setHeader('Cache-Control','no-store');
- const c=await loadCard(req.query.item).catch(()=>null);
+ const c=await loadCard(req.query.item,req.query.lang).catch(()=>null);
  return res.status(200).send(metadata(await shell,c));
 }
