@@ -281,8 +281,9 @@ export function mountOperations(node,call,{account=''}={}){
    ).sort((a,b)=>b.score-a.score||Date.parse(b.p.activity||0)-Date.parse(a.p.activity||0));
    $('#count').textContent=rows.length+' of '+data.people.length;
    $('#list').innerHTML=rows.map(({p,r,due})=>'<button type="button" class="person" data-act="person" data-key="'+html(p.id)+'"><span class="avatar">'+html((p.name||p.email).slice(0,1).toUpperCase())+'</span><span class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
-    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',date(p.activity)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
+    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',!p.withdrawn&&p.unregistered?'Can’t see chat':'',date(p.activity)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
  }
+ const first=p=>String(p.name||'').trim().split(/\s+/)[0]||'This contributor';
  // Ways to reach a contributor for follow-up, from their profile.
  function contacts(p){
    const digits=(p.phone||'').replace(/\D/g,'');
@@ -295,7 +296,8 @@ export function mountOperations(node,call,{account=''}={}){
  function detail(p){
    return '<div class="bar">'+btn('All sign-ups','tab','queue','flat','back')+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
     (isLead()&&open(p)?'<form data-op="assign"><label>Follow-up admin<select name="agent" required>'+option('','Choose an admin')+team().filter(t=>t.id!==p.id).map(t=>option(t.id,t.name,p.agent)).join('')+'</select></label>'+submit('Save assignment','team')+'</form>':'')+'</div>'+
-    (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+thread()+'</section>'+
+    (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+
+    (p.unregistered?'<p class="tag warn hint" role="note">'+html(first(p))+' hasn’t finished registering, so they can’t see chat messages yet. Call or WhatsApp them instead.</p>':'')+thread()+'</section>'+
     (!isLead()&&open(p)?'<section class="panel"><h2>Log a follow-up</h2><form data-op="report"><label>Outcome<select name="outcome">'+['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
     area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save report','report')+'</form></section>':'')+'</div>':'')+reports(p.id);
  }
