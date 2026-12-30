@@ -1,3 +1,4 @@
+import {learnerReply} from './learner-replies.mjs';
 import {projectAnswer} from './true-face-help.mjs';
 import {roomTrack} from '../public/assets/tracks.js';
 
@@ -28,7 +29,7 @@ const face=[
 ];
 function taskHelp(task,q){
   if(task==='true-face-2026'){
-    if(/vendor|referral|code|how much|reward|earn|rate|per set|pay|paid/i.test(q))return 'Review the guidelines in Resources, tap Copy code and enter the Vetella vendor code in Train Plex before submitting. Without it, Vetella cannot pay you. We pay $4 for one approved full set credited to Vetella. If you missed the code, contact support privately before trying again.';
+    if(/vendor|referral|code|how much|reward|\bearn(?:s|ing|ings)?\b|rate|per set|pay|paid/i.test(q))return 'Review the guidelines in Resources, tap Copy code and enter the Vetella vendor code in Train Plex before submitting. Without it, Vetella cannot pay you. We pay $4 for one approved full set credited to Vetella. If you missed the code, contact support privately before trying again.';
     if(/deadline|closes?|last day|how long do i have/i.test(q))return 'True Face is available until 28 February 2027, subject to availability. Check the project page before starting.';
   }
   const rules=task==='true-face-2026'?[...general,...face]:general;
@@ -40,7 +41,7 @@ function taskHelp(task,q){
 // Send only fixed topic labels and an approved answer for the guide to explain.
 const concepts=['video','audio','lighting','camera','microphone','equipment','phone','training','practice','sample','transcription','translation','annotation','accuracy','quality','language','course','academy','beginner','skills','feedback','start','join','install','download','photos','submit','review','vendor','code','consent','sign','progress'];
 async function explain(q,answer){
-  if(!groqEnabled()||/\d/.test(answer)||/pay|earn|money|account|price|refund|scam|private|support|password|otp|@|https?:|\d{5}/i.test(q))return answer;
+  if(!groqEnabled()||/\d/.test(answer)||/pay|\bearn(?:s|ing|ings)?\b|money|account|price|refund|scam|private|support|password|otp|@|https?:|\d{5}/i.test(q))return answer;
   const tags=concepts.filter(word=>q.toLowerCase().includes(word));
   if(!tags.length)return answer;
   try{
@@ -60,20 +61,26 @@ async function explain(q,answer){
   return answer;
 }
 function local(t,q){
-  if(/payment|money|earn|job|support|help desk|report|harass|scam|password|account|suspend|refund/i.test(q))
+  if(/payment|money|\bearn(?:s|ing|ings)?\b|job|support|help desk|report|harass|scam|password|account|suspend|refund/i.test(q))
     return 'Please contact Vetella support through the workspace for help with this. Keep account details and payment references out of this shared chat.';
-  if(/equipment|gear|device|phone|tool|need/i.test(q)) return 'Equipment checklist for '+t.title+'\n• '+t.equipment.map(e=>e[1]).join('\n• ');
+  if(/equipment|gear|device|phone|tool|what do i need/i.test(q)) return 'Equipment checklist for '+t.title+'\n• '+t.equipment.map(e=>e[1]).join('\n• ');
   if(/course|academy|learn|study|training/i.test(q)) return 'In the Academy, look for '+t.courses.map(c=>c[1]).join(' or ')+'. Which skill would you like to practise first?';
   if(/sample|practice|practise|start|join|submit|exercise/i.test(q)) return t.sample.intro+' Submit your sample on your track page. Keep personal files out of this chat. What part would you like tips on?';
   return 'I can share the '+t.title+' checklist. Ask about equipment, courses or practice samples. For anything else, ask the group or contact Vetella support.';
 }
 export const groqEnabled=()=>process.env.TRACK_GROQ!=='disabled' && !!process.env.GROQ_API_KEY;
-export async function respond(input,id,db){
-  if(!guideRequest(input))return;
+export async function respond(input,id,db,messages){
+  const request=guideRequest(input);
+  // Answers can also look like standalone questions ("B?" or "When time is limited").
+  const possibleAnswer=/^(?:(?:option\s+)?[ab]\s*[?？]|why[?!.]*|when [^?？]+|how to [^?？]+)$/i.test(String(input.text??'').trim());
+  const follow=(!request||possibleAnswer) && input.visibility==='shared' && input.file==null
+    ? learnerReply(topic(input.task),messages,id) : null;
+  if(!request&&!follow)return;
+  if(follow?.delay)await new Promise(resolve=>setTimeout(resolve,follow.delay));
   const {task}=input;
   const record=answer=>db('workspace_track_guide',{task_id:task,source_id:id,answer});
   if(!await record(null))return;
-  await record(await guideAnswer(input));
+  await record(follow?.answer??await guideAnswer(input));
 }
 export async function guideAnswer(input){
   const t=topic(input.task),text=input.text;
@@ -88,7 +95,7 @@ export async function guideAnswer(input){
   }
   if(!t)return answer;
   if(/^@groq\s/i.test(text.trim()) && input.shareWithGroq===true && groqEnabled() &&
-    q.length>2 && q.length<=400 && !/@|https?:|www\.|\d{5}|password|secret|account|money|pay|job|earn|support|report|refund|scam|phone number|private|token|otp/i.test(q)){
+    q.length>2 && q.length<=400 && !/@|https?:|www\.|\d{5}|password|secret|account|money|pay|job|\bearn(?:s|ing|ings)?\b|support|report|refund|scam|phone number|private|token|otp/i.test(q)){
     try{
       const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
         method:'POST',signal:AbortSignal.timeout(9000),
