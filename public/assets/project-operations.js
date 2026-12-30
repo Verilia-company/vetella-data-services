@@ -1,6 +1,6 @@
 const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'})+' EAT':'';
-export const money=(minor,currency)=>new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:'code',maximumFractionDigits:currency==='USD'?2:0}).format(minor/(currency==='USD'?100:1));
+export const money=(minor,currency)=>new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:currency==='USD'?'symbol':'code',maximumFractionDigits:currency==='USD'?2:0}).format(minor/(currency==='USD'?100:1));
 const icons={
  earnings:'M3 6h17v14H3zM3 6l13-3v3m4 5h-6v4h6',
  back:'M20 12H4m7-7-7 7 7 7',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2',mail:'M3 5h18v14H3zM3 6l9 7 9-7', next:'m9 6 6 6-6 6', add:'M5 12h14M12 5v14',
@@ -256,7 +256,7 @@ export function mountOperations(node,call,{account=''}={}){
    const waiting=data.people.filter(p=>open(p)&&(issue(p)||reply(p)||!reportFor(p)||Date.parse(reportFor(p)?.follow_at)<=Date.now())).length;
    return earningsCard()+'<div class="stats">'+stat(isLead()?'Sign-ups':'My allocations',m.n,waiting+' need attention')+
      stat('Success rate',m.rate,m.success+' approved')+stat('Failure rate',m.failure,m.rejected+' failed checks')+stat('Confirmed points',points,
-     isLead()?data.people.filter(p=>open(p)&&!p.agent).length+' unassigned':data.totals[0]?.ugx!=null?Number(data.totals[0].ugx).toLocaleString()+' UGX':'Reviewed reports')+'</div>';
+     isLead()?data.people.filter(p=>open(p)&&!p.agent).length+' unassigned':'Reviewed reports')+'</div>';
  }
  function queue(){
    return '<section class="panel"><div class="bar"><h2>'+(isLead()?'Project sign-ups':'My follow-ups')+'</h2><small id="count"></small></div><div class="filters">'+
@@ -346,7 +346,7 @@ export function mountOperations(node,call,{account=''}={}){
       const eligible=p?.approved&&!p.withdrawn&&p.agent===r.agent&&Date.parse(r.stamp)>=Date.parse(p.assigned)&&Date.parse(r.stamp)<=Date.parse(p.approvedAt);
       return '<article class="row"><div class="grow"><strong>'+html(p?.name||p?.email||'Unavailable member')+' · '+html(r.outcome)+'</strong><small>'+html(name(r.agent))+' · '+date(r.stamp)+'</small><p class="note">'+html(r.note)+'</p>'+
        (r.follow_at?'<small>Next follow-up · '+date(r.follow_at)+'</small>':'')+'</div>'+
-       (r.decision?'<span class="tag">'+html(r.decision)+(r.points?' · '+r.points+' pts'+(r.ugx!=null?' · '+Number(r.ugx).toLocaleString()+' UGX':''):'')+'</span>':
+       (r.decision?'<span class="tag">'+html(r.decision)+(r.points?' · '+r.points+' pts':'')+'</span>':
        credited?'<small>Already credited</small>':isLead()&&r.agent!==index.me&&r.member!==index.me?'<div class="actions">'+(eligible?btn('Confirm '+data.settings.points+' pts','confirm',r.id,'primary'): '<small>Awaiting verified outcome</small>')+btn('Decline','decline',r.id,'danger')+'</div>':'<small>Pending review</small>')+'</article>';
     }).join('')||blank('No follow-up reports yet.'))+'</section>';
  }
@@ -357,7 +357,7 @@ export function mountOperations(node,call,{account=''}={}){
     (data.team.map(t=>{
       const m=metrics(data.people.filter(p=>p.agent===t.id)),credit=data.totals.find(c=>c.agent===t.id);
       return '<article class="row"><div class="grow"><strong>'+html(t.name)+'</strong><small>'+html(t.email)+' · '+roleName[t.role]+(t.active?'':' · Unavailable')+'</small>'+
-       (t.role==='follow'?'<p class="hint">'+m.n+' assigned · '+m.rate+' success · '+m.failure+' failed · '+(credit?.points||0)+' pts'+(credit?.ugx!=null?' · '+Number(credit.ugx).toLocaleString()+' UGX':'')+'</p>':'')+'</div>'+
+       (t.role==='follow'?'<p class="hint">'+m.n+' assigned · '+m.rate+' success · '+m.failure+' failed · '+(credit?.points||0)+' pts</p>':'')+'</div>'+
        (t.role==='follow'?btn('View batch','batch',t.id):'')+(index.super?btn('Remove','revoke',t.id,'danger'):'')+'</article>';
     }).join('')||blank('No team assigned yet.'))+'</section>'+
     (index.super?'<section class="panel"><h2>Success points</h2><form data-op="points">'+field('Points per verified success','points',cfg.points,'type="number" min="1" max="10000" required')+
@@ -370,7 +370,7 @@ export function mountOperations(node,call,{account=''}={}){
    return '<section class="panel"><h2>'+(create?'New project':'Project settings')+'</h2><form data-op="'+(create?'create':'edit')+'">'+
     field('Project name','title',s.title,'required maxlength="100"')+area('Short description','description',s.description,300)+area(s.external?'Project details':'Instructions','instructions',s.instructions,4000)+
     (s.external?'<small>Signed terms, deadlines and partner resources are protected.</small>':'<div class="grid">'+field('Skill','skill',s.skill,'required maxlength="80"')+field('Deadline','deadline',s.deadline,'type="date"')+'</div>'+field('Resource URL','url',s.url,'placeholder="https://"')+
-      (create?'<div class="grid">'+field('Contributor reward','reward','','type="number" step="0.01" min="0" required')+'<label>Currency<select name="currency"><option>USD</option><option>UGX</option></select></label></div>':
+      (create?field('Contributor reward (USD)','reward','','type="number" inputmode="decimal" step="0.01" min="0" required')+'<input type="hidden" name="currency" value="USD">':
       '<label>Visibility<select name="status">'+option('draft','Draft',s.status)+option('published','Published',s.status)+'</select></label>'))+
      submit(create?'Create draft':'Save project','edit')+'</form></section>';
  }

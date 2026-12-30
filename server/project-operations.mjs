@@ -75,7 +75,7 @@ export function operationInput(input){
      const day=field('deadline',10,false);
      if(day&&(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day))invalid('Choose a valid deadline.');
      if(op==='create'){
-       if(!['USD','UGX'].includes(field('currency',3))||!/^\d{1,8}(\.\d{1,2})?$/.test(field('reward',11)))invalid('Enter the agreed contributor reward.');
+       if(field('currency',3)!=='USD'||!/^\d{1,8}(\.\d{1,2})?$/.test(field('reward',11)))invalid('Enter the contributor reward in USD, with up to two decimal places.');
      }else{
        if(input.updated!=null)field('updated',60);
        if(!['draft','published'].includes(field('status',12)))invalid();

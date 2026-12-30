@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {operationInput} from '../server/project-operations.mjs';
-import {metrics} from '../public/assets/project-operations.js';
+import {metrics,money} from '../public/assets/project-operations.js';
 const project='true-face-2026';
 test('only validated fields cross the operations boundary',()=>{
  assert.deepEqual(operationInput({op:'read',project,actor:'forged',role:'super',service_key:'a'}),{op:'read',project});
@@ -16,6 +16,10 @@ test('only validated fields cross the operations boundary',()=>{
 test('new projects cannot override billing, status or ownership',()=>{
  const d={op:'create',title:'Image QA',description:'Review',instructions:'Check labels',skill:'QA',reward:'5',currency:'USD',billing:20,status:'published',owner:'self'};
  const clean=operationInput(d);
+ assert.equal(clean.currency,'USD');
+ assert.equal(operationInput({...d,reward:'0.01'}).reward,'0.01');
+ assert.throws(()=>operationInput({...d,reward:'1.234'}));
+ assert.throws(()=>operationInput({...d,currency:'UGX'}),/USD/);
  assert.equal(clean.billing,undefined);
  assert.equal(clean.status,undefined);
  assert.equal(clean.owner,undefined);
@@ -44,4 +48,10 @@ test('contact taps carry only a contributor and a known channel',()=>{
  // Private chat is recorded by the database when a message is sent, not by the browser.
  assert.throws(()=>operationInput({op:'touch',project,member,channel:'Chat'}));
  assert.throws(()=>operationInput({op:'touch',project,member:'everyone',channel:'Call'}));
+});
+
+test('display dollar cents and preserve historical receipt units',()=>{
+ assert.equal(money(168,'USD'),'$1.68');
+ assert.equal(money(0,'USD'),'$0.00');
+ assert.equal(money(2500,'UGX').replace(/\s/g,''),'UGX2,500');
 });
