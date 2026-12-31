@@ -1,9 +1,9 @@
-import {workspaceSession} from "./google-session.js";
+import {workspaceSession,beginGoogle} from "./google-session.js";
 import { auth } from "./studio-cloud.js";
 import { refreshWorkspace } from "./workspace-cloud.js";
 import { authPath, currentPage, destination } from "./auth-route.js";
 import { offerWorkspaceInstall } from "./workspace-install.js";
-import { api } from "./workspace-cloud.js";
+import { api, signIn as googleSignIn } from "./workspace-cloud.js";
 import { getSession, readLocal } from "./contributor-state.js";
 import { consumePushOpen, offerBrowserPush, syncBrowserPush, watchBrowserPush } from "./workspace-push.js";
 
@@ -74,9 +74,12 @@ export async function openWorkspace(render) {
   if(voice){
     const {mountVoice}=await import('./voice.js');
     const lang=params.get('lang');
-    const signIn=authPath('/workspace/voice?start=1'+(lang?'&lang='+encodeURIComponent(lang):''));
+    const start='/workspace/voice?start=1'+(lang?'&lang='+encodeURIComponent(lang):'');
+    const signIn=authPath(start);
+    // Opens Google's account picker at once; the callback finishes on the account page, which then asks for contact details.
+    const google=()=>googleSignIn(beginGoogle(destination(start,location.origin)));
     document.title='Native speakers wanted | Vetella';
-    render({operationsMount:node=>node?mountVoice(node,{call:input=>api('voice',input),signIn,lang,guest:!session}):undefined});
+    render({operationsMount:node=>node?mountVoice(node,{call:input=>api('voice',input),signIn,google,lang,guest:!session}):undefined});
     return;
   }
   if (!session) return location.replace(authPath(currentPage()));

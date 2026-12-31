@@ -122,3 +122,14 @@ test('the talent list filters and exports safely to a spreadsheet',()=>{
   const f={native:'',dialect:'',gender:'',age:'',status:'',q:''};
   assert.ok(matches(v,f));assert.ok(matches(v,{...f,native:'lg',q:'clear'}));assert.ok(!matches(v,{...f,gender:'Male'}));
 });
+
+test('social app browsers are sent to a real browser before Google sign-in',async()=>{
+  globalThis.navigator??={userAgent:'node'};
+  const {inAppBrowser,chromeIntent}=await import('../public/assets/voice.js');
+  assert.deepEqual(inAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]/9.30'),{app:'LinkedIn',android:false});
+  assert.deepEqual(inAppBrowser('Mozilla/5.0 (Linux; Android 14; SM-A146B Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/490.0.0]'),{app:'Facebook',android:true});
+  assert.equal(inAppBrowser('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'),null);
+  assert.equal(inAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'),null);
+  assert.equal(chromeIntent('https://vetelladata.com/workspace/voice?lang=lg'),
+    'intent://vetelladata.com/workspace/voice?lang=lg#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fvetelladata.com%2Fworkspace%2Fvoice%3Flang%3Dlg;end');
+});

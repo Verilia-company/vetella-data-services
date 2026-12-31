@@ -10,6 +10,14 @@ const html=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const shareUrl=code=>'https://vetelladata.com/voices'+(code?'?lang='+code:'');
 const google='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+// Google refuses sign-in inside social apps' built-in browsers, so those visitors are sent to their real browser first.
+export function inAppBrowser(ua=navigator.userAgent){
+  const app=/LinkedInApp/i.test(ua)?'LinkedIn':/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua)?'Facebook':/Instagram/i.test(ua)?'Instagram':
+    /musical_ly|TikTok|BytedanceWebview/i.test(ua)?'TikTok':/Snapchat/i.test(ua)?'Snapchat':/\bLine\//i.test(ua)?'LINE':/Twitter/i.test(ua)?'X':
+    /Android.*; wv\)/i.test(ua)?'this app':null;
+  return app?{app,android:/Android/i.test(ua)}:null;
+}
+export const chromeIntent=url=>{const u=new URL(url);return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u.href)+';end';};
 const statusText={New:['Received','Our team will listen to your recording.'],Shortlisted:['Shortlisted','Your voice is on our shortlist for client projects.'],
   Contacted:['Shortlisted','We are in touch about a project. Check your phone and email.'],'Not a fit':['Received','No project matches your voice yet. We keep your profile for new projects.']};
 const styles=`
@@ -23,6 +31,8 @@ h2{font-size:19px;letter-spacing:-.01em}h3{font-size:16px}.brand{display:flex;al
 .greetings span.on{background:var(--lime);border-color:var(--lime);color:var(--navy);font-weight:800}
 .google{display:flex;align-items:center;justify-content:center;gap:10px;background:white;color:#1f2a44;border-radius:14px;padding:14px;font-weight:750;text-decoration:none;font-size:17px;box-shadow:0 6px 18px #0003}
 .hero small{color:#c4d4fb;text-align:center}
+.inapp{display:grid;gap:10px;background:#ffffff14;border:1px solid #7c9cf0;border-radius:14px;padding:14px;color:#eaf1ff;font-size:15px}.inapp b{color:white}
+.inapp .copy{background:transparent;color:white;border-color:#9db6f5}
 ol.how{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}ol.how li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;counter-increment:s}
 ol.how li:before{content:counter(s);width:34px;height:34px;border-radius:50%;background:#eaf1ff;color:var(--blue);font-weight:800;display:grid;place-items:center}
 .langs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.lang{border:1px solid #cbd7e7;border-radius:14px;padding:10px 12px;display:grid;gap:1px;cursor:pointer;background:white;text-align:left;font:inherit;color:inherit}
@@ -61,9 +71,9 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:1
 [hidden]{display:none!important}`;
 const brand=(light)=>'<div class="brand"'+(light?' style="color:white;margin:0"':'')+'><img src="/assets/workspace-192.png" width="30" height="30" alt="">Vetella AI Data Services</div>';
 
-export function mountVoice(node,{call,signIn,lang,guest}){
+export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
   const root=node.shadowRoot||node.attachShadow({mode:'open'});
-  const wanted=languageOf(lang)?.code||'';
+  const wanted=languageOf(lang)?.code||'',embedded=guest?inAppBrowser():null;
   let context=null,profile={native:wanted,dialect:'',gender:'',age:'',others:[]},otherDialect='';
   let mic=null,take=null,result=null,busy=false,release=null,unlisten=null;
   const show=(body,bar='')=>{root.innerHTML='<style>'+styles+'</style><main>'+body+'</main>'+bar;window.scrollTo?.(0,0);};
@@ -78,7 +88,11 @@ export function mountVoice(node,{call,signIn,lang,guest}){
       '<h1>'+(focus?html(focus.name)+' speakers wanted':'Your voice, in your language')+'</h1>'+
       '<p>Vetella connects native speakers with AI voice and speech projects. Join our voice talent pool: build a short language profile and record a 2-minute reading from your phone.</p>'+
       '<div class="greetings">'+voiceLanguages.map(l=>'<span class="'+(l.code===wanted?'on':'')+'">'+html(l.greeting)+' · '+html(l.name)+'</span>').join('')+'</div>'+
-      '<a class="google" href="'+html(signIn)+'">'+google+'Sign up with Google</a><small>Free to join · About 5 minutes · Just your phone and a quiet room</small></section>'+
+      (embedded?'<div class="inapp"><b>Open this page in '+(embedded.android?'Chrome':'Safari or Chrome')+' to sign up</b><span>Google sign-in doesn’t work inside '+html(embedded.app)+'’s built-in browser.'+
+        (embedded.android?'':' Tap ••• or the share icon, then <b>Open in browser</b>.')+'</span>'+
+        (embedded.android?'<a class="google" href="'+html(chromeIntent(location.href))+'">Open in Chrome</a>':'')+'<button type="button" class="copy" data-copy-link>Copy link</button></div>'
+       :'<a class="google" href="'+html(signIn)+'" data-google>'+google+'Sign up with Google</a>')+
+      '<p class="error" data-error role="alert" style="color:#ffd2cf"></p><small>Free to join · About 5 minutes · Just your phone and a quiet room</small></section>'+
       '<section class="panel"><h2>How it works</h2><ol class="how">'+
       '<li><div><b>Sign up with Google</b><p class="sub">Then add your name, country and WhatsApp or phone number.</p></div></li>'+
       '<li><div><b>Build your language profile</b><p class="sub">Your native language and dialect, age range and other languages you speak.</p></div></li>'+
@@ -273,7 +287,21 @@ export function mountVoice(node,{call,signIn,lang,guest}){
     try{if(navigator.share)await navigator.share({title:'Vetella voice talent',text,url});else{await navigator.clipboard.writeText(url);$('[data-share]').textContent='Link copied';}}catch{}
   }
   root.addEventListener('click',async event=>{
+    const g=event.target.closest('[data-google]');
+    if(g&&startGoogle){
+      event.preventDefault();if(g.getAttribute('aria-busy'))return;
+      g.setAttribute('aria-busy','true');g.lastChild.textContent='Opening Google…';
+      // Straight to Google's account picker; the account page is only the fallback.
+      try{await startGoogle();}
+      catch(e){g.removeAttribute('aria-busy');g.lastChild.textContent='Sign up with Google';$('[data-error]').textContent=(e.message||'Google sign-in could not start.')+' Try again.';}
+      return;
+    }
     const t=event.target.closest('button,[data-go]');if(!t)return;
+    if(t.hasAttribute('data-copy-link')){
+      try{await navigator.clipboard.writeText(location.href);t.textContent='Link copied: paste it in your browser';}
+      catch{t.textContent=location.href;}
+      return;
+    }
     if(t.dataset.go==='load')return load();
     if(t.dataset.go==='language'){await closeMic();freeTake();return language();}
     if(t.dataset.go==='read'){return read();}
