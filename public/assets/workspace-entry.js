@@ -3,7 +3,7 @@ import { auth } from "./studio-cloud.js";
 import { refreshWorkspace } from "./workspace-cloud.js";
 import { authPath, currentPage, destination } from "./auth-route.js";
 import { offerWorkspaceInstall } from "./workspace-install.js";
-import { api, signIn as googleSignIn } from "./workspace-cloud.js";
+import { api, signIn as googleSignIn, endSession } from "./workspace-cloud.js";
 import { getSession, readLocal } from "./contributor-state.js";
 import { consumePushOpen, offerBrowserPush, syncBrowserPush, watchBrowserPush } from "./workspace-push.js";
 
@@ -16,6 +16,8 @@ async function showBrief(render){
  render({guestProject:{brief,join:authPath('/workspace/tasks?item=true-face-2026&start=1')}});
 }
 // Start before React mounts. Keep private data in memory for this document only.
+// A signed-in person without a workspace yet; the voice page finishes their sign-up itself.
+let newcomer=null;
 async function prepare() {
   if(location.pathname==='/workspace/courses'){
     const target=destination(currentPage(),location.origin);
@@ -41,6 +43,8 @@ async function prepare() {
     location.replace(view.user.canSwitch?'/workspace/more':'/workspace');
     return 'redirecting';
   }
+  if(view.user?.role==='new' && !view.user.paused)
+    newcomer={session,name:view.user.name||session.data.user.name||'',email:session.data.user.email,image:session.data.user.image||''};
   if (
     !view.user ||
     view.user.paused ||
@@ -79,7 +83,10 @@ export async function openWorkspace(render) {
     // Opens Google's account picker at once; the callback finishes on the account page, which then asks for contact details.
     const google=()=>googleSignIn(beginGoogle(destination(start,location.origin)));
     document.title='Native speakers wanted | Vetella';
-    render({operationsMount:node=>node?mountVoice(node,{call:input=>api('voice',input),signIn,google,lang,guest:!session}):undefined});
+    const switchAccount=async()=>{await endSession().catch(()=>{});location.replace('/workspace/voice'+(lang?'?lang='+encodeURIComponent(lang):''));};
+    const onboard=input=>api('onboard',{...input,role:'contributor',project:'voice'},newcomer.session);
+    render({operationsMount:node=>node?mountVoice(node,{call:input=>api('voice',input),signIn,google,lang,guest:!session,
+      newcomer:!session&&newcomer?{name:newcomer.name,email:newcomer.email,image:newcomer.image}:null,onboard,switchAccount}):undefined});
     return;
   }
   if (!session) return location.replace(authPath(currentPage()));

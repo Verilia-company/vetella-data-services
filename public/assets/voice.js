@@ -2,7 +2,9 @@
 // Recordings are lossless FLAC captured without browser voice processing, sent straight to storage.
 import {voiceLanguages,genders,ages,languageOf,minSeconds,maxSeconds,OTHER,cleanVoice} from './voice-options.js';
 import {scripts} from './voice-scripts.js';
-import {languages as allLanguages} from './profile-options.js';
+import {languages as allLanguages,countries,validPhone,meaningful} from './profile-options.js';
+import {dialCodes,numberLength} from './dial-codes.js';
+import {agreements,policyVersion} from './workspace-consent.js';
 import {toInt16,analyze,encodeFlac} from './voice-audio.js';
 import {supported,openMicrophone,level,keepAwake,upload} from './voice-recorder.js';
 
@@ -18,6 +20,35 @@ export function inAppBrowser(ua=navigator.userAgent){
   return app?{app,android:/Android/i.test(ua)}:null;
 }
 export const chromeIntent=url=>{const u=new URL(url);return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u.href)+';end';};
+// A best guess at where the speaker lives, from the phone's time zone and language, to preselect their country.
+const zones={'Africa/Kampala':'UG','Africa/Nairobi':'KE','Africa/Kigali':'RW','Africa/Dar_es_Salaam':'TZ','Africa/Bujumbura':'BI','Africa/Lubumbashi':'CD','Africa/Kinshasa':'CD',
+  'Africa/Juba':'SS','Africa/Addis_Ababa':'ET','Africa/Mogadishu':'SO','Africa/Lagos':'NG','Africa/Accra':'GH','Africa/Johannesburg':'ZA','Africa/Lusaka':'ZM','Africa/Harare':'ZW',
+  'Africa/Cairo':'EG','Africa/Casablanca':'MA','Africa/Algiers':'DZ','Africa/Tunis':'TN','Asia/Kolkata':'IN','Asia/Calcutta':'IN','Asia/Dubai':'AE','Asia/Riyadh':'SA','Asia/Amman':'JO',
+  'Asia/Beirut':'LB','Asia/Baghdad':'IQ','Asia/Qatar':'QA','Asia/Kuwait':'KW','Europe/London':'GB','Europe/Dublin':'IE','Europe/Paris':'FR','Europe/Berlin':'DE','Europe/Vienna':'AT',
+  'Europe/Zurich':'CH','Europe/Brussels':'BE','Europe/Madrid':'ES','Europe/Rome':'IT','America/Mexico_City':'MX','America/Bogota':'CO','America/Argentina/Buenos_Aires':'AR',
+  'America/Lima':'PE','America/Santiago':'CL','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Los_Angeles':'US','America/Toronto':'CA','Australia/Sydney':'AU'};
+export function guessCountry(zone,locales=[]){
+  const byIso=Object.fromEntries(Object.entries(countries).map(([name,iso])=>[iso,name]));
+  const iso=zones[zone]||locales.map(l=>/^[a-z]{2,3}-([A-Z]{2})\b/.exec(l)?.[1]).find(c=>c&&byIso[c]);
+  return byIso[iso]||'';
+}
+// A number in the speaker's own country must have that country's length; other countries' numbers get the general check.
+export function phoneLooksRight(phone,country){
+  if(!validPhone(phone))return false;
+  const iso=countries[country],code=dialCodes[iso],range=numberLength(iso);
+  if(!code||!range||!phone.startsWith('+'+code))return true;
+  const n=phone.length-1-code.length;
+  return n>=range[0]&&n<=range[1];
+}
+// Turns what the speaker typed into +<country code><number>: a leading 0 is the local trunk prefix and is dropped.
+export function fullPhone(typed,country){
+  const raw=String(typed||'').replace(/[\s().-]/g,'');
+  if(!raw)return '';
+  if(raw.startsWith('+'))return raw;
+  if(raw.startsWith('00'))return '+'+raw.slice(2);
+  const code=dialCodes[countries[country]];
+  return code?'+'+code+raw.replace(/^0+/,''):raw;
+}
 const statusText={New:['Received','Our team will listen to your recording.'],Shortlisted:['Shortlisted','Your voice is on our shortlist for client projects.'],
   Contacted:['Shortlisted','We are in touch about a project. Check your phone and email.'],'Not a fit':['Received','No project matches your voice yet. We keep your profile for new projects.']};
 const styles=`
@@ -42,7 +73,7 @@ fieldset{border:none;padding:0;margin:0;display:grid;gap:8px}legend{font-weight:
 .chip:has(input:checked){border-color:var(--blue);background:#eef4ff;color:#123878}.chip input{position:absolute;opacity:0;pointer-events:none}
 .tag{display:inline-flex;align-items:center;gap:6px;background:#eef4ff;color:#123878;border-radius:999px;padding:5px 6px 5px 12px;font-size:14px;font-weight:600}.tag button{border:none;background:#d7e4ff;border-radius:50%;width:22px;height:22px;padding:0;font-size:14px;color:#123878}
 select,input[type=text],input[list]{width:100%;font:inherit;border:1px solid #cbd7e7;border-radius:12px;padding:11px 12px;background:white;color:inherit}
-label.field{display:grid;gap:6px;font-weight:650}.row{display:flex;gap:8px}.row>*{flex:1}
+.field{display:grid;gap:6px;font-weight:650}.row{display:flex;gap:8px}.row>*{flex:1}
 button,.button{font:inherit;font-weight:700;border-radius:12px;border:1px solid #cbd7e7;background:white;color:#163c85;padding:11px 16px;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:6px}
 button.primary,.button.primary{background:var(--blue);border-color:var(--blue);color:white;width:100%;padding:14px;font-size:17px}button:disabled{opacity:.55;cursor:not-allowed}
 button.danger{color:#a0201c;border-color:#efc4c1}.actions{display:grid;gap:8px}.actions.two{grid-template-columns:1fr 1fr}
@@ -68,20 +99,82 @@ audio{width:100%}progress{width:100%;height:10px;accent-color:var(--blue)}
 .consent{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45;border:1px solid #cbd7e7;border-radius:14px;padding:14px}.consent input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--blue)}
 .done{text-align:center;justify-items:center}.mark{width:60px;height:60px;border-radius:50%;background:#e2f6ec;color:#16804a;display:grid;place-items:center;font-size:32px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:15px}dt{color:var(--quiet)}dd{margin:0;font-weight:600}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px #174fd21f}
+.who{display:flex;align-items:center;gap:12px}.who img,.who .initial{width:44px;height:44px;border-radius:50%;flex:none;object-fit:cover}.who .initial{display:grid;place-items:center;background:#e4ecff;color:var(--blue);font-weight:800;font-size:18px}
+.who div{flex:1;min-width:0;display:grid}.who small{color:var(--quiet);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who button{padding:8px 12px;font-size:14px}
+.intro h1{font-size:30px}.intro p{margin-top:6px}form.panel{gap:18px}
+.field small{font-weight:400;color:var(--quiet);font-size:13.5px}.field input,.field select{min-height:52px;font-size:17px}
+.phone{display:flex;align-items:stretch;border:1px solid #cbd7e7;border-radius:12px;background:white;overflow:hidden}.phone:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px #174fd21f}
+.phone span{display:flex;align-items:center;padding:0 12px;background:#f1f5fb;color:#30455f;font-weight:700;border-right:1px solid #dfe7f2;white-space:nowrap}
+.phone input{border:none!important;box-shadow:none!important;border-radius:0;min-width:0}
+.agree{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5;font-weight:500}.agree input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--blue)}
+.agree a{color:var(--blue);font-weight:650}.agree.optional{color:var(--quiet);font-size:14px}.fine{text-align:center;color:var(--quiet);font-size:13.5px}
+.invalid input:not([type=checkbox]),.invalid select,.invalid .phone{border-color:var(--red)!important}.invalid .phone input{border:none!important}.hint-error{display:block;color:#a0201c;font-size:13.5px;font-weight:650}.hint-error:empty{display:none}
+.agree.invalid input{outline:2px solid var(--red);outline-offset:2px}
 [hidden]{display:none!important}`;
 const brand=(light)=>'<div class="brand"'+(light?' style="color:white;margin:0"':'')+'><img src="/assets/workspace-192.png" width="30" height="30" alt="">Vetella AI Data Services</div>';
 
-export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
+export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest,newcomer,onboard,switchAccount}){
   const root=node.shadowRoot||node.attachShadow({mode:'open'});
   const wanted=languageOf(lang)?.code||'',embedded=guest?inAppBrowser():null;
   let context=null,profile={native:wanted,dialect:'',gender:'',age:'',others:[]},otherDialect='';
   let mic=null,take=null,result=null,busy=false,release=null,unlisten=null;
   const show=(body,bar='')=>{root.innerHTML='<style>'+styles+'</style><main>'+body+'</main>'+bar;window.scrollTo?.(0,0);};
   const $=s=>root.querySelector(s);
-  const steps=n=>'<div class="steps">'+[1,2,3,4].map(i=>'<span class="'+(i<=n?'on':'')+'"></span>').join('')+'</div><p class="steplabel">Step '+n+' of 4 · '+['Language profile','Microphone check','Read aloud','Consent and send'][n-1]+'</p>';
+  const steps=n=>'<div class="steps">'+[1,2,3,4,5].map(i=>'<span class="'+(i<=n?'on':'')+'"></span>').join('')+'</div><p class="steplabel">Step '+n+' of 5 · '+['About you','Language profile','Microphone check','Read aloud','Consent and send'][n-1]+'</p>';
   async function closeMic(){const m=mic;mic=null;unlisten?.();unlisten=null;release?.();release=null;await m?.close().catch(()=>{});}
   function freeTake(){if(result?.url)URL.revokeObjectURL(result.url);take=null;result=null;}
 
+  let contact={name:newcomer?.name||'',country:'',phone:''};
+  function about(){
+    if(!contact.country)contact.country=guessCountry(Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.languages||[]);
+    const first=(contact.name||'').trim().split(/\s+/)[0],code=dialCodes[countries[contact.country]];
+    const suggested=contact.country?'<optgroup label="Suggested"><option value="'+html(contact.country)+'" selected>'+html(contact.country)+'</option></optgroup>':'';
+    const docs=agreements.map(([,,title,url])=>'<a href="'+url+'" target="_blank" rel="noopener">'+html(title.replace(/^Workspace consent$/,'workspace terms').replace(/^(Data handling|Privacy) policy$/,m=>m.toLowerCase()))+'</a>');
+    show(brand()+steps(1)+
+      '<section class="panel"><div class="who">'+(newcomer.image?'<img src="'+html(newcomer.image)+'" alt="" referrerpolicy="no-referrer">':'<span class="initial">'+html((first||newcomer.email||'?')[0].toUpperCase())+'</span>')+
+      '<div><b>Signed in with Google</b><small>'+html(newcomer.email)+'</small></div><button type="button" data-switch-account>Not you?</button></div></section>'+
+      '<form class="panel" data-contact novalidate><div class="intro"><h1>'+(first?'Welcome, '+html(first):'Welcome')+'</h1>'+
+      '<p class="sub">Three quick details so we can reach you when a client needs a voice like yours.</p></div>'+
+      '<label class="field" data-f="name">Your full name<input type="text" name="name" value="'+html(contact.name)+'" autocomplete="name" maxlength="80" required><small>As it appears on your ID, for payments and contracts.</small><span class="hint-error" data-hint></span></label>'+
+      '<label class="field" data-f="country">Country you live in<select name="country" autocomplete="country-name" required>'+(contact.country?'':'<option value="">Choose your country…</option>')+suggested+
+        '<optgroup label="All countries">'+Object.keys(countries).filter(c=>dialCodes[countries[c]]).map(c=>'<option value="'+html(c)+'">'+html(c)+'</option>').join('')+'</optgroup></select><span class="hint-error" data-hint></span></label>'+
+      '<div class="field" data-f="phone"><label for="phone">WhatsApp number</label><div class="phone"><span data-dial>'+(code?'+'+code:'+')+'</span>'+
+        '<input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="26" placeholder="'+(code==='256'?'772 123456':'Phone number')+'" value="'+html(contact.phone)+'"></div>'+
+        '<small>We’ll WhatsApp or call you here when a project matches your voice. No calls for anything else.</small><span class="hint-error" data-hint></span></div>'+
+      '<label class="agree" data-f="agree"><input type="checkbox" name="agree"><span>I agree to Vetella’s '+docs[0]+', '+docs[1]+' and '+docs[2]+'.</span></label>'+
+      '<label class="agree optional"><input type="checkbox" name="analytics"><span>Help improve Vetella by sharing anonymous usage data. Optional.</span></label>'+
+      '<p class="error" data-error role="alert"></p><button class="primary" type="submit">Continue →</button>'+
+      '<p class="fine">About 5 minutes in total · Remove your profile at any time</p></form>');
+  }
+  function readContact(){
+    const d=new FormData($('[data-contact]'));
+    contact={name:String(d.get('name')||'').trim(),country:String(d.get('country')||''),phone:String(d.get('phone')||'').trim()};
+    return d;
+  }
+  function contactErrors(d){
+    const e={};
+    if(!meaningful(contact.name)||contact.name.length<2)e.name='Enter your full name.';
+    if(!countries[contact.country])e.country='Choose the country you live in.';
+    const phone=fullPhone(contact.phone,contact.country);
+    if(!contact.phone)e.phone='Enter your WhatsApp or phone number.';
+    else if(!phoneLooksRight(phone,contact.country))e.phone='That number doesn’t look complete. Check it and try again.';
+    if(!d.get('agree'))e.agree='Tick the box to agree before continuing.';
+    return e;
+  }
+  async function saveContact(){
+    const d=readContact(),errors=contactErrors(d),button=$('[data-contact] [type=submit]');
+    for(const f of root.querySelectorAll('[data-f]')){const m=errors[f.dataset.f];f.classList.toggle('invalid',!!m);const h=f.querySelector('[data-hint]');if(h)h.textContent=m||'';}
+    $('[data-error]').textContent=errors.agree||'';
+    const firstBad=root.querySelector('.invalid input,.invalid select');
+    if(Object.keys(errors).length){firstBad?.focus();return;}
+    button.disabled=true;button.textContent='Saving…';
+    try{
+      await onboard({name:contact.name,country:contact.country,phone:fullPhone(contact.phone,contact.country),analytics:d.get('analytics')?'yes':'',
+        ...Object.fromEntries(agreements.map(([key])=>[key,policyVersion]))});
+      newcomer=null;load();
+    }catch(e){button.disabled=false;button.textContent='Continue →';$('[data-error]').textContent=e.message||'We couldn’t save your details. Try again.';}
+  }
   function landing(){
     const focus=languageOf(wanted);
     show('<section class="hero">'+brand(true)+'<span class="kicker">Calling native speakers</span>'+
@@ -132,7 +225,7 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
   }
   function language(){
     const l=languageOf(profile.native);
-    show(brand()+steps(1)+'<div class="panel"><h1>Your language profile</h1><p class="sub">Contact: '+html(context.contact?.name)+' · '+html(context.contact?.phone||'no phone yet')+' · '+html(context.contact?.email)+
+    show(brand()+steps(2)+'<div class="panel"><h1>Your language profile</h1><p class="sub">Contact: '+html(context.contact?.name)+' · '+html(context.contact?.phone||'no phone yet')+' · '+html(context.contact?.email)+
       ' · <a href="/workspace/profile">Edit</a></p></div>'+
       '<form class="panel" data-profile novalidate><fieldset><legend>What is your native language?</legend><div class="langs">'+
       voiceLanguages.map(x=>'<label class="lang"><input type="radio" name="native" value="'+x.code+'"'+(x.code===profile.native?' checked':'')+'><b>'+html(x.name)+'</b><small>'+html(x.greeting)+'</small></label>').join('')+'</div></fieldset>'+
@@ -154,7 +247,7 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
   }
   const cleaned=()=>cleanVoice({...profile,dialect:profile.dialect===OTHER?'Other · '+otherDialect:profile.dialect},allLanguages);
   function microphone(){
-    show(brand()+steps(2)+'<div class="panel"><h1>Get ready to record</h1><ul class="tips">'+
+    show(brand()+steps(3)+'<div class="panel"><h1>Get ready to record</h1><ul class="tips">'+
       '<li><b>Find a quiet room.</b> Close the windows and switch off fans, TV and music.</li>'+
       '<li><b>Hold your phone a hand’s width</b> (15–20 cm) from your mouth, a little below it.</li>'+
       '<li><b>Turn on Do Not Disturb</b> so calls and messages don’t interrupt you.</li>'+
@@ -197,7 +290,7 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
   }
   function read(){
     const s=scripts[profile.native];
-    show(brand()+steps(3)+'<div class="panel"><p class="sub">Read the story below at your normal pace, as if telling it to a friend. Keep your natural accent. If you stumble, just carry on. Read for at least '+clock(minSeconds)+'; recording stops at '+clock(maxSeconds)+'.</p></div>'+
+    show(brand()+steps(4)+'<div class="panel"><p class="sub">Read the story below at your normal pace, as if telling it to a friend. Keep your natural accent. If you stumble, just carry on. Read for at least '+clock(minSeconds)+'; recording stops at '+clock(maxSeconds)+'.</p></div>'+
       '<article class="panel script" lang="'+html(profile.native)+'" dir="'+s.dir+'"><h2>'+html(s.title)+'</h2>'+s.paragraphs.map(p=>'<p>'+html(p)+'</p>').join('')+'</article>'+
       '<p class="error" data-error style="margin-top:12px"></p>',
       '<div class="bar"><div class="in"><button class="rec" data-record aria-label="Start recording">REC</button><div><div class="time"><span data-time>0:00</span><small data-hint>Tap REC and start reading</small><span>'+clock(maxSeconds)+'</span></div>'+
@@ -238,7 +331,7 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
     if(seconds<minSeconds-1)return discard('That recording was '+clock(seconds)+'. Read for at least '+clock(minSeconds)+' — tap REC to start again.');
     busy=true;const chunks=current.stop(),rate=current.rate;take=null;release?.();release=null;
     await closeMic();
-    show(brand()+steps(3)+'<div class="panel"><h2>Preparing your recording…</h2><progress data-encode max="1" value="0"></progress><p class="sub">Making a lossless copy of your recording. This takes a few seconds.</p></div>');
+    show(brand()+steps(4)+'<div class="panel"><h2>Preparing your recording…</h2><progress data-encode max="1" value="0"></progress><p class="sub">Making a lossless copy of your recording. This takes a few seconds.</p></div>');
     try{
       const samples=toInt16(chunks);chunks.length=0;
       const quality=analyze(samples,rate),bytes=await encodeFlac(samples,rate,{onProgress:p=>{const bar=$('[data-encode]');if(bar)bar.value=p;}});
@@ -249,7 +342,7 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
   }
   function review(){
     const q=result.quality;
-    show(brand()+steps(3)+'<div class="panel"><h1>Listen to your recording</h1><audio controls src="'+result.url+'"></audio>'+
+    show(brand()+steps(4)+'<div class="panel"><h1>Listen to your recording</h1><audio controls src="'+result.url+'"></audio>'+
       '<div class="quality"><b>Recording quality</b><span class="badge '+html(q.label.split(' ')[0])+'">'+html(q.label)+'</span></div>'+
       '<div class="stats"><div><b>'+clock(q.seconds)+'</b>length</div><div><b>'+(q.speechDb<-38?'Quiet':q.clipped>2?'Too loud':'Good')+'</b>voice level</div><div><b>'+(q.noiseDb<=-55?'Low':q.noiseDb<=-45?'Some':'High')+'</b>background noise</div></div>'+
       (q.notes.length?'<div class="warn">'+q.notes.map(html).join('<br>')+'</div>':'')+
@@ -257,7 +350,7 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
   }
   function consent(){
     const l=languageOf(profile.native),c=cleaned();
-    show(brand()+steps(4)+'<div class="panel"><h1>Send your voice profile</h1><dl><dt>Native language</dt><dd>'+html(l.name)+(c.dialect?' · '+html(c.dialect):'')+'</dd><dt>Gender</dt><dd>'+html(c.gender)+'</dd><dt>Age range</dt><dd>'+html(c.age)+'</dd>'+
+    show(brand()+steps(5)+'<div class="panel"><h1>Send your voice profile</h1><dl><dt>Native language</dt><dd>'+html(l.name)+(c.dialect?' · '+html(c.dialect):'')+'</dd><dt>Gender</dt><dd>'+html(c.gender)+'</dd><dt>Age range</dt><dd>'+html(c.age)+'</dd>'+
       (c.others.length?'<dt>Also speaks</dt><dd>'+html(c.others.join(', '))+'</dd>':'')+'<dt>Recording</dt><dd>'+clock(result.seconds)+' · '+html(result.quality.label)+' quality · '+(result.blob.size/1048576).toFixed(1)+' MB</dd></dl>'+
       '<label class="consent"><input type="checkbox" data-consent><span>I agree that Vetella may store this recording and my language profile, have its team listen to and evaluate my voice, share the recording with clients who are choosing voices for a project, and contact me by phone, WhatsApp or email when my voice may meet a client’s requirements. Vetella will ask for my separate agreement, with the project terms, before my voice is used in any project. I can remove my voice profile at any time.</span></label>'+
       '<div data-sending hidden><p class="sub" data-sending-text>Sending your recording…</p><progress data-upload max="1" value="0"></progress></div>'+
@@ -297,6 +390,7 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
       return;
     }
     const t=event.target.closest('button,[data-go]');if(!t)return;
+    if(t.hasAttribute('data-switch-account')){t.disabled=true;await switchAccount?.();return;}
     if(t.hasAttribute('data-copy-link')){
       try{await navigator.clipboard.writeText(location.href);t.textContent='Link copied: paste it in your browser';}
       catch{t.textContent=location.href;}
@@ -328,16 +422,21 @@ export function mountVoice(node,{call,signIn,google:startGoogle,lang,guest}){
     }
   });
   root.addEventListener('change',event=>{
+    if(event.target.name==='country'&&event.target.closest('[data-contact]')){
+      const code=dialCodes[countries[event.target.value]];$('[data-dial]').textContent=code?'+'+code:'+';return;
+    }
     if(event.target.name==='native'){readProfile();profile.dialect='';return language();}
     if(event.target.name==='dialect')$('[data-other]')?.toggleAttribute('hidden',event.target.value!==OTHER);
     if(event.target.hasAttribute('data-consent'))$('[data-send]').disabled=!event.target.checked;
   });
   root.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.hasAttribute?.('data-add')){event.preventDefault();$('[data-add-language]').click();}});
   root.addEventListener('submit',event=>{
-    event.preventDefault();readProfile();
+    event.preventDefault();
+    if(event.target.hasAttribute('data-contact'))return saveContact();
+    readProfile();
     try{cleaned();}catch(e){$('[data-error]').textContent=e.message;return;}
     microphone();
   });
-  if(guest)landing();else load();
+  if(newcomer&&onboard)about();else if(guest)landing();else load();
   return ()=>{void closeMic();freeTake();};
 }

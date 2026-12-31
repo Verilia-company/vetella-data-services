@@ -191,6 +191,7 @@ async function resume(confirmed){
  if(quickProject && user.role==='client'){
    show('Use a contributor account','You’re signed in with a client account.',alternate);return;
  }
+ if(voiceStart && user.role==='new'){location.replace(next);return;}
  if(quickProject && user.role==='new'){
    const voice=quickProject==='voice';
    show(voice?'Your contact details':'Join True Face',voice?'We use these to contact you when your voice matches a client project. Next, you’ll build your language profile and record a short reading.':'Confirm your details to open the project documents. You can finish your full profile later.',

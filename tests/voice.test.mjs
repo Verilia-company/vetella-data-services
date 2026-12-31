@@ -133,3 +133,19 @@ test('social app browsers are sent to a real browser before Google sign-in',asyn
   assert.equal(chromeIntent('https://vetelladata.com/workspace/voice?lang=lg'),
     'intent://vetelladata.com/workspace/voice?lang=lg#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fvetelladata.com%2Fworkspace%2Fvoice%3Flang%3Dlg;end');
 });
+
+test('the contact step builds full WhatsApp numbers and catches incomplete ones',async()=>{
+  globalThis.navigator??={userAgent:'node'};
+  const {fullPhone,phoneLooksRight,guessCountry}=await import('../public/assets/voice.js');
+  assert.equal(fullPhone('0772 123 456','Uganda'),'+256772123456');
+  assert.equal(fullPhone('772-123456','Uganda'),'+256772123456');
+  assert.equal(fullPhone('+254 712 345678','Uganda'),'+254712345678');
+  assert.equal(fullPhone('00250788123456','Rwanda'),'+250788123456');
+  assert.equal(phoneLooksRight('+256772123456','Uganda'),true);
+  assert.equal(phoneLooksRight('+25677212','Uganda'),false);
+  assert.equal(phoneLooksRight('+254712345678','Uganda'),true);
+  assert.equal(phoneLooksRight('+919876543210','India'),true);
+  assert.equal(guessCountry('Africa/Kigali'),'Rwanda');
+  assert.equal(guessCountry('Etc/UTC',['sw-TZ']),'Tanzania');
+  assert.equal(guessCountry('Etc/UTC',['en']),'');
+});
