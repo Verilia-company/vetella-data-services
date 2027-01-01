@@ -48,7 +48,7 @@ export async function exchange(p,db){
 }
 const str=maxLength=>({type:'string',minLength:1,maxLength});
 const fields={mode:{type:'string',enum:['draft','upcoming','live']},title:str(100),description:str(300),instructions:str(4000),
- skill:str(80),currency:{type:'string',enum:['USD','UGX']},reward:{type:'number',minimum:0,maximum:99999999},
+ skill:str(80),currency:{type:'string',enum:['USD']},reward:{type:'number',minimum:0,maximum:99999999},
  peopleCap:{type:'integer',minimum:1,maximum:999999},submissionLimit:{type:'integer',minimum:1,maximum:100},
  submissionsOpen:{type:'string',format:'date'},submissionsClose:{type:'string',format:'date'},
  criteria:str(2000),questions:{type:'array',maxItems:12,items:str(300)},

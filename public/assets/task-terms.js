@@ -1,6 +1,6 @@
 export const defaultTaskCurrency='USD';
-export const taskCurrencies={'USD':'US dollars (USD)','UGX':'Ugandan shillings (UGX)'};
-export const taskCurrency=record=>record?.currency==='USD'?'USD':'UGX';
+// Work is priced in US dollars. An older amount recorded in shillings keeps its label, so it is never shown as dollars.
+export const taskCurrency=record=>record?.currency==='USD'||!(record?.reward>0||record?.billingAmount>0)?'USD':'UGX';
 const currencyFormats={
   USD:new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}),
   UGX:new Intl.NumberFormat('en-US',{style:'currency',currency:'UGX',currencyDisplay:'code'})

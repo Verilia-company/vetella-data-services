@@ -15,9 +15,9 @@ test('private endpoints never accept a supplied identity, role or other project'
 test('without a saved status a person has not joined, uploaded or earned',()=>{
  assert.deepEqual([plexStage(),plexUploads(),plexMoney()],['Not yet joined','No uploads made','No money earned']);
  assert.match(plexCard(undefined,'x'),/Not yet joined[\s\S]*No uploads made[\s\S]*No money earned/);
- assert.equal(plexMoney({stage:'Sent to QC'}),'Earned · not paid yet');
+ assert.equal(plexMoney({stage:'Sent to QC'}),'$4 earned · not paid yet');
  for(const stage of ['In progress','Awaiting review','Sent back','Rejected'])assert.equal(plexMoney({stage}),'No money earned');
- assert.equal(plexMoney({stage:'Approved & paid'}),'Paid on TrainPlex');
+ assert.equal(plexMoney({stage:'Approved & paid'}),'$4 earned · TrainPlex paid');
  assert.equal(plexUploads({selfies:5,poses:4,historical:7,returned:3}),'16 photos · 3 sent back');
  assert.deepEqual(shown,stages);
 });

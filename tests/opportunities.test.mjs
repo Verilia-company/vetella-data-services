@@ -93,12 +93,12 @@ test('approved work includes the bonus once across revisions and repeat submissi
  assert.equal(data(b)['vetella-task-submissions'][0].reward,4.75);
  assert.equal(taskFinancials(data(admin)['vetella-task-submissions']).retained,11.79);
 });
-test('shilling bonuses round to whole units and work requires normal screening',()=>{
- const {call,id,reserve,stage}=setup({currency:'UGX',reward:505,requiresApproval:'yes'});
+test('new work is priced in dollars only and requires normal screening',()=>{
+ assert.throws(()=>setup({currency:'UGX',reward:505}),/US dollars/);
+ const {call,id,reserve,stage}=setup({requiresApproval:'yes'});
  reserve(a);stage('Confirmed');
  assert.equal(call(a,'start',{id}),'Pending');
  assert.throws(()=>call(a,'deliver',{task:id,work:'sample'}));
- assert.match(call(a,'jobs')[0].reward,/556/);
 });
 
 test('draft publication opens reservations and includes both bonuses in the forecast',()=>{

@@ -36,7 +36,7 @@ const chats:Guide=["Chats","Send a message, private reply or attachment",[
 const referralGuides:Guide[]=[
  ["Referrals","Task rewards or course points?",[
   "Share a personal link from the specific task or course. A homepage link, flyer or ordinary share link alone won’t track a referral.",
-  "Tasks earn money in the task currency. Courses earn learning points you can spend on course fees. You cannot withdraw points as cash.",
+  "Tasks earn money in US dollars. Courses earn learning points you can spend on course fees. You cannot withdraw points as cash.",
   "Referrals shows course history and task activity separately. A link click or a new account alone earns nothing."
  ],"referrals","See referral activity","cash bonus money commission invite link"],
  ["Referrals","How many points does a course payment earn?",[
@@ -55,9 +55,9 @@ const referralGuides:Guide[]=[
   "Points you use on a pending order are reserved. Payment spends them and cancellation releases them. Check the payment status before cancelling."
  ],"referrals","Check history","refund reversal negative missing balance reserved spent cancelled"],
  ["Referrals","When is a task referral paid?",[
-  "Each approved paid submission on the linked task earns the referrer 10%, rounded to the nearest cent for USD or shilling for UGX. The contributor keeps the full reward.",
+  "Each approved paid submission on the linked task earns the referrer 10%, rounded to the nearest cent. The contributor keeps the full reward.",
   "Two approved submissions worth $20 and $30 earn $5 in total. Applying, submitting or being asked for a revision does not trigger payment.",
-  "Open Referrals to follow applications, submissions and approvals. Due means the reward is owed. Paid means the payout has been recorded. Check each currency separately."
+  "Open Referrals to follow applications, submissions and approvals. Due means the reward is owed. Paid means the payout has been recorded."
  ],"referrals","Track task rewards","cash 10% repeat approval earnings commission payout status"],
  ["Referrals","Why is a referral missing?",[
   "Check the exact task or course and whether the person used the full personal link before applying, starting or ordering. Self-referrals and duplicate credit are excluded.",
@@ -116,7 +116,7 @@ const roles:Record<Role,Guide[]>={
  ],"assessments","Assessments","competency qualification"],
  ["Earnings","Check what you’ve earned",[
   "Open Submissions to confirm the work was approved. Sending work for review does not yet earn a reward.",
-  "Open Earnings and compare the amounts owed and paid in each currency. Check your payout details in My profile.",
+  "Open Earnings and compare the amounts owed and paid. Check your payout details in My profile.",
   "For a missing payment, include the task name, submission date, amount and currency in a support request."
  ],"earnings","View earnings","payout money balance salary owed dollars ugx usd"],
  ["Learning","Start a course or resume a lesson",[

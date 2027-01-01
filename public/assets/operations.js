@@ -2,7 +2,7 @@ import {memberButton} from './member-panel.js';
 import {campaignForm} from './promotion-admin.js';
 import {paidPoints,freePoints} from './learning-points.js';
 
-import {billingOptions,byTaskCurrency,defaultTaskCurrency,submissionLimit,taskCurrencies,taskCurrency,taskMoney} from './task-terms.js';
+import {billingOptions,byTaskCurrency,defaultTaskCurrency,submissionLimit,taskCurrency,taskMoney} from './task-terms.js';
 import {financialSummary} from './task-operations.js';
 import {readiness,trainingRequirements,taskRequirements} from './task-readiness.js';
 import {projects} from './projects.js';

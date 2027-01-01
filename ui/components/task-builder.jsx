@@ -35,7 +35,6 @@ import {
 } from "../../public/assets/task-plan";
 import {
   taskMoney,
-  taskCurrencies,
   billingOptions,
   taskCurrency,
 } from "../../public/assets/task-terms";
@@ -445,7 +444,11 @@ export default function TaskBuilder({ model }) {
     } catch {}
     return null;
   });
-  const [t, update] = useState(() => draft?.data || initial(model));
+  const [t, update] = useState(() => ({
+    ...initial(model),
+    ...draft?.data,
+    currency: initial(model).currency,
+  }));
   const [step, go] = useState(draft?.step ?? 0);
   const [busy, lock] = useState(false),
     [error, warn] = useState(""),
@@ -850,15 +853,6 @@ export default function TaskBuilder({ model }) {
           )}
           {step === 3 && (
             <>
-              {select(
-                "currency",
-                "Currency",
-                Object.entries(taskCurrencies),
-                model.locked,
-              )}
-              {model.locked && (
-                <p>Currency is locked because work has started.</p>
-              )}
               {field(
                 "reward",
                 "Contributor pay per approval (" + t.currency + ")",

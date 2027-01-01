@@ -131,7 +131,7 @@ Each True Face person has a TrainPlex status, photo counts and money line. Witho
 
 - Apply `db/true-face-trainplex-status.sql` after `db/true-face-trainplex.sql` and `db/project-team.sql`. It is safe to run again.
 - Owners, studio admins and project admins can update everyone. Follow-up admins can update the people assigned to them, from the person's page. Contributors only read their own.
-- Leads can paste rows from the vendor page in the TrainPlex tab. TrainPlex's "Accepted" is saved as **Sent to QC** and counts as earned, but not paid yet.
+- Leads can paste rows from the vendor page in the TrainPlex tab. TrainPlex's "Accepted" is saved as **Sent to QC** and counts as $4 earned, but not paid yet.
 - Only **Approved & paid** shows as paid. Earned here is a status label: a TrainPlex status never approves a Vetella submission, balance or referral.
 - Every change is kept in `workspace_private.true_face_changes`.
 

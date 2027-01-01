@@ -318,7 +318,7 @@ test('new tasks use dollar cents while legacy balances remain in shillings',()=>
  const terms={title:'Review labels',description:'Check images',instructions:'Review exceptions',reward:'4.75',skill:'Image annotation',
    billingRate:'8.20',billingBasis:'submission'};
  assert.throws(()=>run(admin,'task',{...terms,reward:'4.751'}),/reward in USD/);
- assert.throws(()=>run(admin,'task',{...terms,currency:'UGX'}),/reward in UGX/);
+ assert.throws(()=>run(admin,'task',{...terms,currency:'UGX'}),/paid in US dollars/);
  const id=run(admin,'task',terms);
  run(admin,'visibility',{id,previous:'draft'});
  const task=admin.data['vetella-test-tasks'][0];
@@ -327,7 +327,7 @@ test('new tasks use dollar cents while legacy balances remain in shillings',()=>
  run(member,'start',{id});
  admin.data['vetella-test-started:'+m]=[id];
  admin.data['vetella-test-profiles']=[{email:m,role:'contributor'}];
- assert.throws(()=>run(admin,'task',{...terms,id,expected:task.updated,currency:'UGX',reward:'1000',billingRate:'2000'}),/currency is fixed/);
+ assert.throws(()=>run(admin,'task',{...terms,id,expected:task.updated,currency:'UGX',reward:'1000',billingRate:'2000'}),/paid in US dollars/);
  run(member,'deliver',{task:id,work:'Reviewed the labels.'});
  const row=member.data['vetella-task-submissions'][0];
  assert.equal(row.currency,'USD');
@@ -335,6 +335,7 @@ test('new tasks use dollar cents while legacy balances remain in shillings',()=>
  run(admin,'review',{id:row.id,decision:'Approved',feedback:'Accepted.'});
  const [approved]=admin.data['vetella-task-submissions'];
  assert.equal(approved.billingAmount,8.2);
+ assert.equal(taskCurrency({reward:0,currency:'UGX'}),'USD');
  const legacy={status:'Approved',reward:15000,billingAmount:25000};
  const totals=byTaskCurrency([legacy,approved]).map(([currency,rows])=>[currency,taskFinancials(rows)]);
  assert.deepEqual(totals.map(([currency,t])=>[currency,t.due,t.retained]),[['USD',4.75,3.45],['UGX',15000,10000]]);

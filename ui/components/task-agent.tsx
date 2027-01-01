@@ -5,7 +5,7 @@ type Receipt={id:string;title:string;status:string;stage?:string;channel?:string
 type Info={recent:Receipt[];expires?:string};
 export type AgentApi=(input:object)=>Promise<Info & Receipt & {url?:string;error?:string}>;
 const endpoint="https://vetelladata.com/api/mcp";
-const template=`Turn my brief into a Vetella task. Ask for missing pay, limits or deadlines. Return only valid JSON, without markdown. Use this example structure and replace all examples. Use mode draft unless I explicitly request upcoming (unconfirmed free reservations, with a 10% early bonus unless I say no bonus: then add "earlyBonus": false) or live (open applications). For upcoming with pay not agreed yet, add "payPending": true and use reward 0 or my estimate; never invent pay. Use USD or UGX. The reward is base pay per approval. Use whole numbers for UGX. Every task requires admin screening. Omit dates if no deadline. Never include private client information.
+const template=`Turn my brief into a Vetella task. Ask for missing pay, limits or deadlines. Return only valid JSON, without markdown. Use this example structure and replace all examples. Use mode draft unless I explicitly request upcoming (unconfirmed free reservations, with a 10% early bonus unless I say no bonus: then add "earlyBonus": false) or live (open applications). For upcoming with pay not agreed yet, add "payPending": true and use reward 0 or my estimate; never invent pay. Always use USD. The reward is base pay per approval. Every task requires admin screening. Omit dates if no deadline. Never include private client information.
 {"mode":"draft","title":"Speech recording","description":"Record short speech samples.","skill":"Audio collection","instructions":"Record three prompts in a quiet room and check audio quality before submitting.","currency":"USD","reward":4,"peopleCap":20,"submissionLimit":1,"criteria":"Fluent speakers","questions":["What language do you speak?"],"submissionsClose":"2027-03-30"}`;
 const button="inline-flex justify-center items-center gap-2 rounded-xl min-h-11 px-4 font-bold bg-[#cdf36b] text-[#102142] disabled:opacity-50";
 const card="grid grid-cols-1 gap-3 rounded-3xl bg-panel p-5 shadow-sm";
@@ -44,7 +44,7 @@ export function TaskAgent({api,email}:{api:AgentApi;email:string}){
    try{
      const v=JSON.parse(text.trim().replace(/^\x60{3}(?:json)?/i,"").replace(/\x60{3}$/,""));
      if(!v||Object.keys(v).some(k=>!fields.includes(k))||fields.slice(0,9).some(k=>!Object.hasOwn(v,k))||
-       !["draft","upcoming","live"].includes(v.mode)||!["USD","UGX"].includes(v.currency)||
+       !["draft","upcoming","live"].includes(v.mode)||v.currency!=="USD"||
        Object.entries(v).some(([k,a])=>k==="questions"?(!Array.isArray(a)||a.some(q=>typeof q!=="string")):
         ["reward","peopleCap","submissionLimit"].includes(k)?typeof a!=="number":["earlyBonus","payPending"].includes(k)?typeof a!=="boolean":typeof a!=="string"))throw Error();
      review(v);tell("");

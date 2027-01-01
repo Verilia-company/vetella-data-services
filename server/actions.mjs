@@ -18,7 +18,7 @@ import {courses,owns,orders,belowMinimum} from '../public/assets/commerce.js';
 import {entries,addDiscount,reviewWork,recordPayout,submitWork,taskCurrencyLocked,hasWorkSlot,progressStatuses,taskUpdates,tasks,tasksKey,profile,people,profilesKey,discounts} from '../public/assets/workspace-data.js';
 import {createProject,updateProject,projects} from '../public/assets/projects.js';
 import {requestAssessment,assignAssessment,sendAssessment,gradeAssessment,rubric,gates} from '../public/assets/competency.js';
-import {billingOptions,defaultTaskCurrency,submissionLimit,taskCurrencies,taskCurrency} from '../public/assets/task-terms.js';
+import {billingOptions,defaultTaskCurrency,submissionLimit,taskCurrency} from '../public/assets/task-terms.js';
 import {beginTask,decideEligibility,trainingRequirements} from '../public/assets/task-readiness.js';
 import {alignedProgress,mergeCourseEdit} from '../public/assets/course-progress.js';
 import {assessmentProgress,courseAssessments} from '../public/assets/course-assessments.mjs';
@@ -94,7 +94,7 @@ function saveTask(input) {
  }
  const title=required(input.title,1,100),description=required(input.description,1,300),instructions=required(input.instructions,1,4000);
  const currency=input.currency??(original?taskCurrency(original):defaultTaskCurrency);
- if(typeof currency!=='string'||!Object.hasOwn(taskCurrencies,currency))throw Error('Choose USD or UGX.');
+ if(currency!=='USD'&&!(currency==='UGX'&&original&&taskCurrency(original)==='UGX'))throw Error('Work is paid in US dollars.');
  if(original && currency!==taskCurrency(original)){
    if(taskCurrencyLocked(original))throw Error('Task currency is fixed once a contributor starts or submits work.');
    if(original.billing && input.billingRate==null)throw Error('Review the client billing amount when changing task currency.');

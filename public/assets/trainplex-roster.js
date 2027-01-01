@@ -10,8 +10,9 @@ export const plexUploads=r=>{
  const n=plexPhotos(r);
  return n?n+(n===1?' photo':' photos')+(r.returned?' · '+r.returned+' sent back':''):'No uploads made';
 };
-// A set TrainPlex accepted counts as earned while it is in QC. It is paid only once TrainPlex says so.
-export const plexMoney=r=>({'Sent to QC':'Earned · not paid yet','Approved & paid':'Paid on TrainPlex'})[plexStage(r)]||'No money earned';
+// Contributor pay for one accepted True Face set, in US dollars. A set counts as earned once TrainPlex accepts it.
+const setPay=4,dollars=n=>'$'+n;
+export const plexMoney=r=>({'Sent to QC':dollars(setPay)+' earned · not paid yet','Approved & paid':dollars(setPay)+' earned · TrainPlex paid'})[plexStage(r)]||'No money earned';
 export const plexTone=r=>({'Approved & paid':'good','Sent back':'warn','Rejected':'warn'})[plexStage(r)]||(r?.returned?'warn':'');
 // The card on a person's page and in the TrainPlex list. Saving sends data-plex (the contributor) with the form.
 export function plexCard(r,id){
@@ -118,9 +119,9 @@ export function mountTrainplex(host,call){
   const admins=[...new Set(data.people.map(p=>p.admin).filter(Boolean))].sort();
   if(admin&&admin!=='none'&&!admins.includes(admin))admin='';
   const all=group(),photos=admin?all.reduce((sum,p)=>sum+plexPhotos(data.status[p.id]),0):data.summary.photos;
-  const n=name=>all.filter(p=>plexStage(data.status[p.id])===name).length;
+  const n=name=>all.filter(p=>plexStage(data.status[p.id])===name).length,earned=n('Sent to QC')+n('Approved & paid');
   view.innerHTML='<div class="wrap"><div class="top"><div class="row"><h2>TrainPlex</h2><div class="row">'+button('Paste rows','import')+button('Refresh','reload')+'</div></div>'+
-   '<div class="figures"><div><b>'+(all.length-n('Not yet joined'))+' of '+all.length+'</b>Joined</div><div><b>'+photos+'</b>Photos</div><div><b>'+(n('Sent to QC')+n('Approved & paid'))+'</b>Earned</div><div><b>'+n('Approved & paid')+'</b>Paid</div></div></div>'+
+   '<div class="figures"><div><b>'+(all.length-n('Not yet joined'))+' of '+all.length+'</b>Joined</div><div><b>'+photos+'</b>Photos</div><div><b>'+dollars(setPay*earned)+'</b>Earned · '+earned+(earned===1?' person':' people')+'</div><div><b>'+dollars(setPay*n('Approved & paid'))+'</b>Paid by TrainPlex</div></div></div>'+
    '<div class="chips" role="group" aria-label="Filter by status">'+['',...stages.filter(x=>n(x)||x===filter)].map(x=>'<button type="button" data-do="filter" data-id="'+esc(x)+'" aria-pressed="'+(x===filter)+'">'+(x?esc(x)+' · '+n(x):'Everyone · '+all.length)+'</button>').join('')+'</div>'+
    '<div class="find"><input aria-label="Search people" placeholder="Name, email or number" id="find" value="'+esc(query)+'"><select aria-label="Filter by admin" id="admin">'+opt('','All admins',admin)+admins.map(a=>opt(a,a,admin)).join('')+(data.people.some(p=>!p.admin)||admin==='none'?opt('none','No follow-up admin',admin):'')+'</select></div><div id="list"></div>'+
    (data.loose.length?'<section><h2>On TrainPlex, not linked</h2>'+data.loose.map((r,i)=>'<div class="row"><span class="grow"><strong>'+esc(r.label)+'</strong><small>'+esc(r.trainer+' · '+r.stage+' · '+plexUploads(r))+'</small></span><select class="grow" data-link="'+i+'" aria-label="Link '+esc(r.label)+'">'+pickPerson('')+'</select>'+button('Remove','drop',i)+'</div>').join('')+'</section>':'')+
