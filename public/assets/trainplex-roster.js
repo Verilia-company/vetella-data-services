@@ -85,22 +85,28 @@ form,section{border:1px solid var(--line);border-radius:18px;padding:16px;displa
 button,input,select,textarea{border:1px solid var(--line);border-radius:11px;color:inherit;background:transparent;padding:10px;font:inherit;min-height:44px;max-width:100%}
 button{cursor:pointer;font-weight:650}button:disabled{opacity:.55}.primary{background:#164aca;color:white;border:0}button:hover{box-shadow:0 0 0 2px #7193ef}
 input,select,textarea,label{display:block;width:100%;font-weight:500}label input,label textarea,label select{margin-top:4px}input,select,textarea{font-size:16px}option{color:#14254a;background:white}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:3px}.chips button{flex:none;white-space:nowrap;border-radius:22px;padding:8px 14px}.chips [aria-pressed=true]{background:#164aca;color:white;border-color:#164aca}
+.find{display:grid;grid-template-columns:2fr 1fr;gap:10px}.chips{display:flex;gap:8px;overflow-x:auto;padding:3px}.chips button{flex:none;white-space:nowrap;border-radius:22px;padding:8px 14px}.chips [aria-pressed=true]{background:#164aca;color:white;border-color:#164aca}
 .person{border:1px solid var(--line);border-radius:14px;margin:8px 0}.person summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}.person summary::-webkit-details-marker{display:none}.person[open] summary{border-bottom:1px solid var(--line)}.person .open{padding:14px}
 .tag{padding:4px 10px;background:#e4edff;color:#173e9b;border-radius:14px;font-size:12px;font-weight:700;white-space:nowrap}.good{background:#d5f5e5;color:#11604b}.warn{background:#ffe9cf;color:#7a3d00}
 .tip{padding:12px;background:#4285ff12;border-radius:12px}[role=status]:not(:empty){padding:12px;border-radius:12px;background:#fff1cc;color:#674001}code{display:block;white-space:pre-wrap}
-@media(max-width:560px){.figures{grid-template-columns:1fr 1fr}form,section{padding:12px}}
+@media(max-width:560px){.find{grid-template-columns:1fr 1fr}.figures{grid-template-columns:1fr 1fr}form,section{padding:12px}}
 `+plexStyles;
 export function mountTrainplex(host,call){
  const root=host.shadowRoot||host.attachShadow({mode:'open'});
  root.innerHTML='<style>'+css+'</style><div class="wrap"><div role="status" aria-live="polite">Loading TrainPlex…</div><div id="view"></div></div>';
  const $=s=>root.querySelector(s),view=$('#view'),note=$('[role=status]');
- let data,batch,query='',filter='',busy=false;
+ let data,batch,busy=false;
+ // The chosen filters stay through a refresh of the page.
+ const key='trainplex-view',saved=(()=>{try{return JSON.parse(sessionStorage.getItem(key))||{}}catch{return {}}})();
+ let query=saved.query||'',filter=saved.filter||'',admin=saved.admin||'';
+ const remember=()=>{try{sessionStorage.setItem(key,JSON.stringify({query,filter,admin}))}catch{}};
+ // Everyone, one follow-up admin's people, or those without an admin.
+ const group=()=>data.people.filter(p=>!admin||(p.admin||'none')===admin);
  const button=(title,act,id='',style='')=>'<button type="button" class="'+style+'" data-do="'+act+'" data-id="'+esc(id)+'">'+title+'</button>';
  const tell=text=>{note.textContent=text;if(text)note.scrollIntoView({block:'nearest'})};
  const pickPerson=value=>opt('','Not linked',value||'')+data.people.map(p=>opt(p.id,(p.name||'Contributor')+' · '+p.email,value)).join('');
  function list(){
-  const rows=data.people.filter(p=>(!filter||plexStage(data.status[p.id])===filter)&&
+  const rows=group().filter(p=>(!filter||plexStage(data.status[p.id])===filter)&&
     [p.name,p.email,data.status[p.id]?.trainer].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
    .sort((a,b)=>(plexStage(data.status[a.id])==='Not yet joined')-(plexStage(data.status[b.id])==='Not yet joined'));
   $('#list').innerHTML=rows.map(p=>{
@@ -109,11 +115,14 @@ export function mountTrainplex(host,call){
   }).join('')||'<p class="tip">Nobody matches this view.</p>';
  }
  function home(){
-  const s=data.summary,n=name=>data.people.filter(p=>plexStage(data.status[p.id])===name).length;
+  const admins=[...new Set(data.people.map(p=>p.admin).filter(Boolean))].sort();
+  if(admin&&admin!=='none'&&!admins.includes(admin))admin='';
+  const all=group(),photos=admin?all.reduce((sum,p)=>sum+plexPhotos(data.status[p.id]),0):data.summary.photos;
+  const n=name=>all.filter(p=>plexStage(data.status[p.id])===name).length;
   view.innerHTML='<div class="wrap"><div class="top"><div class="row"><h2>TrainPlex</h2><div class="row">'+button('Paste rows','import')+button('Refresh','reload')+'</div></div>'+
-   '<div class="figures"><div><b>'+(data.people.length-n('Not yet joined'))+' of '+data.people.length+'</b>Joined</div><div><b>'+s.photos+'</b>Photos</div><div><b>'+(n('Sent to QC')+n('Approved & paid'))+'</b>Earned</div><div><b>'+n('Approved & paid')+'</b>Paid</div></div></div>'+
-   '<div class="chips" role="group" aria-label="Filter by status">'+['',...stages.filter(x=>n(x))].map(x=>'<button type="button" data-do="filter" data-id="'+esc(x)+'" aria-pressed="'+(x===filter)+'">'+(x?esc(x)+' · '+n(x):'Everyone · '+data.people.length)+'</button>').join('')+'</div>'+
-   '<input aria-label="Search people" placeholder="Name, email or number" id="find" value="'+esc(query)+'"><div id="list"></div>'+
+   '<div class="figures"><div><b>'+(all.length-n('Not yet joined'))+' of '+all.length+'</b>Joined</div><div><b>'+photos+'</b>Photos</div><div><b>'+(n('Sent to QC')+n('Approved & paid'))+'</b>Earned</div><div><b>'+n('Approved & paid')+'</b>Paid</div></div></div>'+
+   '<div class="chips" role="group" aria-label="Filter by status">'+['',...stages.filter(x=>n(x)||x===filter)].map(x=>'<button type="button" data-do="filter" data-id="'+esc(x)+'" aria-pressed="'+(x===filter)+'">'+(x?esc(x)+' · '+n(x):'Everyone · '+all.length)+'</button>').join('')+'</div>'+
+   '<div class="find"><input aria-label="Search people" placeholder="Name, email or number" id="find" value="'+esc(query)+'"><select aria-label="Filter by admin" id="admin">'+opt('','All admins',admin)+admins.map(a=>opt(a,a,admin)).join('')+(data.people.some(p=>!p.admin)||admin==='none'?opt('none','No follow-up admin',admin):'')+'</select></div><div id="list"></div>'+
    (data.loose.length?'<section><h2>On TrainPlex, not linked</h2>'+data.loose.map((r,i)=>'<div class="row"><span class="grow"><strong>'+esc(r.label)+'</strong><small>'+esc(r.trainer+' · '+r.stage+' · '+plexUploads(r))+'</small></span><select class="grow" data-link="'+i+'" aria-label="Link '+esc(r.label)+'">'+pickPerson('')+'</select>'+button('Remove','drop',i)+'</div>').join('')+'</section>':'')+
    '<small>Updated by hand. TrainPlex status never approves a Vetella payout.</small></div>';
   list();
@@ -143,10 +152,11 @@ export function mountTrainplex(host,call){
   const box=e.target.open&&e.target.querySelector?.('.open');
   if(box&&!box.innerHTML)box.innerHTML=plexCard(data.status[e.target.dataset.person],e.target.dataset.person);
  },true);
- root.addEventListener('input',e=>{if(e.target.id==='find'){query=e.target.value;list();}});
+ root.addEventListener('input',e=>{if(e.target.id==='find'){query=e.target.value;list();remember();}});
  root.addEventListener('change',e=>{
   const el=e.target;
   if(el.name==='stage')plexToggle(el);
+  if(el.id==='admin'){admin=el.value;home();remember();$('#admin').focus();}
   if(el.dataset.row){const r=batch[el.dataset.row];r.member=el.value||null;
     const old=Object.values(data.status).find(x=>x.trainer===r.trainer)||data.loose.find(x=>x.trainer===r.trainer)||data.status[r.member];r.version=old?.version||0;}
   if(el.dataset.link&&el.value){const r=data.loose[el.dataset.link];run(()=>refresh([{...r,member:el.value}]));}
@@ -157,7 +167,7 @@ export function mountTrainplex(host,call){
    const {do:act,id}=b.dataset;
    if(act==='reload')return refresh();
    if(act==='back')home();
-   if(act==='filter'){filter=id;home();}
+   if(act==='filter'){filter=id;home();remember();}
    if(act==='import')paste();
    if(act==='revise')paste(preview.text,preview.observed);
    if(act==='publish')await refresh(batch);
