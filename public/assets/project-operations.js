@@ -228,16 +228,16 @@ export function mountOperations(node,call,{account=''}={}){
    }).join('');
    const batch=metrics(data.people);
    const explanation='<p class="sub">Verified earnings include paid and unpaid work. '+money(e.estimate,currency)+' awaits client payment. The split can change until payment is confirmed.</p>';
-   const progress=index.super?'':'<section class="panel"><div class="bar"><strong>'+(isLead()?'Project success':'My success rate')+'</strong><strong>'+batch.rate+'</strong></div><div class="barline"><i style="width:'+(batch.n?batch.rate:'0%')+'"></i></div><small class="hint">'+batch.success+' of '+batch.n+' approved</small></section>';
+   const progress=index.super?'':'<section class="panel"><div class="bar"><strong>'+(isLead()?'Project approvals':'My approvals')+'</strong><strong>'+batch.success+'</strong></div><div class="barline"><i style="width:'+(batch.n?batch.rate:'0%')+'"></i></div><small class="hint">'+batch.success+' of '+batch.n+' approved</small></section>';
    const splitRow=(title,pool,lead)=>'<div class="row"><div class="grow"><strong>'+title+'</strong><small>Lead · '+(pool==null?'—':money(lead,currency))+'</small><small>Follow-up team · '+(pool==null?'—':money(pool-lead,currency))+'</small></div><strong>'+(pool==null?'—':money(pool,currency))+'</strong></div>';
    const bookedLead=(e.history||[]).filter(r=>r.currency===currency).reduce((n,r)=>n+r.leadPool,0);
    const bookedPool=(e.history||[]).filter(r=>r.currency===currency).reduce((n,r)=>n+r.pool,0);
    const split=finance?splitRow('Potential',e.potential,bookedLead+Math.round((e.potential-bookedPool)*0.3))+splitRow('Verified',e.verified,bookedLead+Math.round(e.estimate*0.3)):'';
    const help='<section class="panel"><h2>How we share earnings</h2><div class="split" aria-hidden="true"><i></i></div>'+
      '<div class="bar"><strong>30% to the lead</strong><strong>70% to follow-up admins</strong></div>'+
-     split+'<details class="hint"><summary>How amounts are calculated</summary><p class="sub hint">The team receives 30% of Vetella’s share in Finances. The lead receives 9% of Vetella’s share. Follow-up admins share 21% in proportion to their success rates.</p>'+
-     '<p class="sub hint">Potential includes one approved set per remaining active sign-up, including revisions. It excludes withdrawals and declined applications. The forecast uses everyone’s projected success rates, so individual shares can move in either direction.</p>'+
-     '<p class="sub hint">Each success rate is approved contributors divided by all contributors assigned to that admin. We divide each rate by the sum of the team’s follow-up rates. Estimates can change until payment is confirmed. Success points are tracked separately.</p>'+
+     split+'<details class="hint"><summary>How amounts are calculated</summary><p class="sub hint">The team receives 30% of Vetella’s share in Finances. The lead receives 9% of Vetella’s share. Follow-up admins share 21% by the number of people they got approved.</p>'+
+     '<p class="sub hint">Potential includes one approved set per remaining active sign-up, including revisions. It excludes withdrawals and declined applications. The forecast assumes everyone active is approved, so individual shares can move in either direction.</p>'+
+     '<p class="sub hint">If you got 6 of the team’s 10 new approvals, you receive 60% of the follow-up share. Each approval counts once, in the next client payment. Having more people assigned never lowers your pay. Estimates can change until payment is confirmed. Success points are tracked separately.</p>'+
      (e.unpriced||finance?.unpriced?'<p class="sub hint">Finances excludes approved work without billing terms.</p>':'')+
      (!index.super&&project.role==='project'&&!e.isLead?'<p class="hint">Only the designated project lead receives the lead share.</p>':'')+'</details></section>';
    const leads=data.team.filter(t=>t.active&&t.role==='project');
@@ -256,7 +256,7 @@ export function mountOperations(node,call,{account=''}={}){
       (r.held?btn('Review held '+money(r.held,r.currency),'held',r.id):'<span class="tag good">Allocated</span>')+'</div>').join('')+'</section>';
    const ledger='<section class="panel"><h2>'+(index.super?'Staff payouts':'My earnings history')+'</h2>'+
      (e.ledger.map((r,i)=>{
-       const label=r.category==='lead'?'Project lead':'Follow-up · '+r.wins+' of '+r.n+' approved · '+(100*r.weight).toFixed(2)+'% of follow-up pool';
+       const label=r.category==='lead'?'Project lead':'Follow-up · '+r.wins+' approved · '+(100*r.weight).toFixed(2)+'% of follow-up pool';
        return '<div class="row"><div class="grow"><strong>'+html(index.super?(r.name||name(r.who)):r.category==='lead'?'Project lead':'Follow-up admin')+'</strong><small>'+date(r.date)+' · '+html(label)+'</small>'+
          (r.paid?'<small>Paid '+date(r.paid)+'</small>':'')+'</div><strong>'+money(r.amount,r.currency)+'</strong>'+
          (r.paid?'<span class="tag good">Paid</span>':!r.amount?'<small>Rounded to zero</small>':index.super?btn('Record payout','settle',i):'<span class="tag warn">Due</span>')+'</div>';
@@ -267,8 +267,8 @@ export function mountOperations(node,call,{account=''}={}){
  async function preview(fields){
    const q=await request('quote',fields);
    const held=q.leadPool+q.followPool-q.lines.reduce((sum,r)=>sum+r.amount,0);
-   if(fields.receipt&&!q.lines.length){notify('No eligible recipients yet. Check the lead and follow-up success rates.');return;}
-   const lines=q.lines.map(r=>name(r.uid)+' ('+(r.category==='lead'?'lead':r.wins+'/'+r.n+' approved')+')  '+money(r.amount,q.currency));
+   if(fields.receipt&&!q.lines.length){notify('No eligible recipients yet. Check the lead, and that follow-up admins have new approvals.');return;}
+   const lines=q.lines.map(r=>name(r.uid)+' ('+(r.category==='lead'?'lead':r.wins+' approved')+')  '+money(r.amount,q.currency));
    const promptText=[project.title,fields.receipt?'Allocate held funds':'Confirm full client payment · '+q.reference,
      'Vetella share  '+money(q.net,q.currency),'Team pool  '+money(q.pool,q.currency),...lines,
      ...(held?['On hold pending eligible staff  '+money(held,q.currency)]:[]),
@@ -419,7 +419,7 @@ export function mountOperations(node,call,{account=''}={}){
     (leads.length?'<section class="panel"><h2>Project admins</h2>'+leads.map(t=>'<article class="row"><div class="grow"><strong>'+html(t.name)+'</strong><small>'+html(t.email)+' · '+roleName[t.role]+(t.active?'':' · Unavailable')+'</small></div>'+
       (index.super?btn('Remove','revoke',t.id,'danger'):'')+'</article>').join('')+'</section>':'')+view.rules(standing().rules)+
     (index.super?'<section class="panel"><h2>Success points</h2><form data-op="points">'+field('Points per verified success','points',cfg.points,'type="number" min="1" max="10000" required')+
-    '<small>Points track performance. The Earnings tab uses the team’s success rates.</small>'+submit('Save points','edit')+'</form></section>':'')+
+    '<small>Points track performance. The Earnings tab uses people approved.</small>'+submit('Save points','edit')+'</form></section>':'')+
     '<details class="panel"><summary>Recent changes</summary>'+(data.log||[]).map(l=>'<div class="row"><span>'+html(l.actor?name(l.actor):'Automatic')+' · '+html(l.event)+(l.subject?' · '+html(name(l.subject)):'')+(l.detail?.agent?' → '+html(name(l.detail.agent)):'')+'</span><small>'+date(l.stamp)+'</small></div>').join('')+'</details>';
  }
  function editor(create){

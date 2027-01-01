@@ -122,6 +122,7 @@ Apply `db/project-team.sql` after `db/project-checkins.sql`. New sign-ups are no
 - **Effort score** (last 7 days, out of 100): 50 for people reached, 20 for feedback logged, 20 for steady days and 10 for people who came back. The weights live in `workspace_private.ops_standing`.
 - **Limits**: a score of 60 earns 5 more places every 3 days. After the quiet period (3 days by default) an admin is asked if everything is OK. A day later the limit is halved and people they never contacted return to Assign. People already contacted are never moved automatically. Admins can mark themselves away for up to 14 days. Leads can change this under Team rules.
 - **Contacts** are recorded when an admin opens Call, WhatsApp or Email from a contributor's page, sends a private chat message, or names a channel in a report. Opening a call link does not prove the call was answered.
+- **Pay**: follow-up admins share their 21% by the number of people approved (`db/project-earnings-approved.sql`, applied after `db/project-earnings.sql`). Each approval counts in one client payment only.
 - **Time active** counts minutes with Project operations open and in use. Time spent inside WhatsApp or on a call is not included.
 
 ## Task operations

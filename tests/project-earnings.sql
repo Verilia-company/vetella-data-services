@@ -1,4 +1,4 @@
--- Roll back all test fixtures. Execute in a transaction as database owner.
+-- Roll back all test fixtures. Execute in a transaction as database owner, after project-earnings-approved.sql.
 do $test$
 declare boss uuid; lead1 uuid; lead2 uuid; f1 uuid; f2 uuid; a uuid; b uuid; c uuid; ids uuid[];
  pid text:=gen_random_uuid()::text; member_id uuid; email1 text; sid text; q jsonb; params jsonb; snap jsonb; rid uuid; stmt jsonb;
@@ -39,8 +39,8 @@ begin
    if (select sum(amount) from workspace_private.ops_shares where receipt=rid)<>108 then raise exception 'Rounding error'; end if;
    snap:=workspace_private.ops_earnings(f1,pid);
    if jsonb_array_length(snap->'ledger')<>1 or snap->>'history' is not null or snap->>'finance' is not null
-     or (snap#>>'{ledger,0,amount}')::int<>51 or (snap->>'estimate')::int<>0 then raise exception 'First admin'; end if;
-   if (workspace_private.ops_earnings(f2,pid)#>>'{ledger,0,amount}')::int<>25 then raise exception 'Second admin'; end if;
+     or (snap#>>'{ledger,0,amount}')::int<>38 or (snap->>'estimate')::int<>0 then raise exception 'First admin'; end if;
+   if (workspace_private.ops_earnings(f2,pid)#>>'{ledger,0,amount}')::int<>38 then raise exception 'Second admin'; end if;
    if (workspace_private.ops_earnings(lead1,pid)#>>'{ledger,0,amount}')::int<>32 then raise exception 'Lead admin'; end if;
    if workspace_private.ops_earnings(lead2,pid)->'ledger'<>'[]'::jsonb then raise exception 'Other admin'; end if;
    begin
@@ -61,6 +61,8 @@ begin
    params:=jsonb_build_object('project',pid,'op','quote','receipt',rid);
    q:=workspace_private.ops_book(boss,params);
    if (q->>'leadPool')::int<>0 or (q->>'followPool')::int<>2100042 then raise exception 'Re-release'; end if;
+   -- One of the three approvals was already paid to this admin, so only two count now.
+   if (q#>>'{lines,0,wins}')::int<>2 then raise exception 'Approval counted twice'; end if;
    perform workspace_private.ops_book(boss,params||jsonb_build_object('op','release','version',q->>'version'));
    if (workspace_private.ops_earnings(boss,pid)#>>'{history,0,held}')::int<>0 then raise exception 'Unreleased'; end if;
    update workspace_private.records set body=body||'{"currency":"UGX"}' where kind='task' and id=pid;
