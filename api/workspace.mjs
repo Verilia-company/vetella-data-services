@@ -97,6 +97,8 @@ export default async function handler(req,res){
    try{
      if(payload.op.startsWith('plex-'))return res.status(200).json(await database('workspace_trainplex',token,{payload}));
      const result=await database('workspace_operations',token,{payload});
+     // Tell the admin about new people, a thank-you or a check-in now, not at the next background run.
+     if(['assign','assign-many','cheer'].includes(payload.op))waitUntil(runOpsAlerts().catch(()=>console.warn('Ops alerts unavailable')));
      if(result.posted){
        queuePush(waitUntil,database,token,['discussion:'+result.posted]);
        waitUntil(flushChatAlerts(database,token));

@@ -115,6 +115,15 @@ Supported push services are Chrome and Android (FCM), Firefox, Apple (Safari and
 Vercel builds pushes to `main` for the production site at https://vetella-data-services.vercel.app. The full curriculum and workspace credentials are managed in the Vercel project environment.
 
 
+## Follow-up team
+
+Apply `db/project-team.sql` after `db/project-checkins.sql`. New sign-ups are no longer shared out automatically: they wait in Project operations → Assign until a project admin or the CEO assigns them, with a suggested split by effort and free places.
+
+- **Effort score** (last 7 days, out of 100): 50 for people reached, 20 for feedback logged, 20 for steady days and 10 for people who came back. The weights live in `workspace_private.ops_standing`.
+- **Limits**: a score of 60 earns 5 more places every 3 days. After the quiet period (3 days by default) an admin is asked if everything is OK. A day later the limit is halved and people they never contacted return to Assign. People already contacted are never moved automatically. Admins can mark themselves away for up to 14 days. Leads can change this under Team rules.
+- **Contacts** are recorded when an admin opens Call, WhatsApp or Email from a contributor's page, sends a private chat message, or names a channel in a report. Opening a call link does not prove the call was answered.
+- **Time active** counts minutes with Project operations open and in use. Time spent inside WhatsApp or on a call is not included.
+
 ## Task operations
 
 - Pick any Academy requirements and require an admin eligibility decision when a task needs screening. Pending and declined applicants cannot join. Changing screening questions or criteria requires a fresh application from contributors who have yet to start.

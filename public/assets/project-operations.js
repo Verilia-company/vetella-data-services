@@ -1,4 +1,5 @@
 import {mountTrainplex} from './trainplex-roster.js';
+import {dealPairs,eatDay,needsAdmin,shiftDay,splitPlan,starterBatch,teamStyles,teamViews} from './project-team.js';
 const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'})+' EAT':'';
 export const money=(minor,currency)=>new Intl.NumberFormat('en-US',{style:'currency',currency,currencyDisplay:currency==='USD'?'symbol':'code',maximumFractionDigits:currency==='USD'?2:0}).format(minor/(currency==='USD'?100:1));
@@ -8,6 +9,8 @@ const icons={
  chat:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',queue:'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
  team:'M15 21v-2a6 6 0 0 0-12 0v2M9 4a4 4 0 1 0 .01 0M16 5a4 4 0 0 1 0 7m2 3q4 1 4 6',
  report:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',feedback:'M4 4h16v13H9l-5 4zM8 10.5l2.5 2.5L16 7.5',edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
+ trophy:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4m-5 4v4m-4 2h8',flame:'M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-4 3-5 0 2 1 3 2 3 1-3-1-5 1-9',
+ moon:'M20 14a8 8 0 1 1-9-11 7 7 0 0 0 9 11',clock:'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2',spark:'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z',check:'M5 12l5 5 9-10',
  refresh:'M20 10a8 8 0 1 0-1 7M20 4v6h-6',send:'M3 3l18 9-18 9 4-9zM7 12h14'
 };
 const icon=k=>icons[k]?'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>':'';
@@ -37,20 +40,26 @@ header,.row,.bar,.tabs,.actions{display:flex;align-items:center;gap:10px;flex-wr
 input,select,textarea{width:100%;min-width:0;max-width:100%;font:inherit;border:1px solid #cbd7e7;border-radius:10px;padding:11px 12px;color:inherit;background:var(--panel);font-weight:400}textarea{resize:vertical}label,form,.stack{display:grid;gap:7px;min-width:0}label{font-weight:600;font-size:14px}form,.stack{gap:15px}form button{justify-self:start}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid>.panel{margin-top:0}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}.person{width:100%;text-align:left;justify-content:flex-start;color:inherit;gap:14px;padding:14px 7px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:400}.person strong{font-size:15px}.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#e9f0fe;color:#144aaf;font-weight:700}.notice{position:sticky;top:8px;z-index:3;background:#102953;color:#fff;padding:13px 16px;border-radius:12px;box-shadow:0 6px 20px #163e751a}.notice:empty{display:none}.thread{max-height:50dvh;overflow:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:16px}.bubble{align-self:flex-start;max-width:88%;background:#f1f4fa;padding:12px 16px;border-radius:15px 15px 15px 2px;white-space:pre-wrap}.mine{align-self:flex-end;background:var(--soft);border-radius:15px 15px 2px 15px}.bubble small{margin:3px 0}.bubble .flat{min-height:30px;padding:0;font-size:12px}.note{white-space:pre-wrap}.barline{height:6px;background:#e4ecfa;border-radius:6px;margin-top:8px;overflow:hidden}.barline i{background:#2764e1;display:block;height:100%}summary{cursor:pointer;font-weight:650}.hint{margin-top:8px}*:focus-visible{outline:3px solid #438aff;outline-offset:2px}
 .matches .picked-row{background:#eef4ff}.matches{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}.matches:empty{display:none}.matches .person{border-bottom:1px solid var(--line)}.matches .person:last-child{border:none}.matches p{padding:14px;color:var(--quiet)}.picked{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:10px 12px}.invite-row .actions{gap:8px}
 .income{width:100%;justify-content:flex-start;text-align:left;padding:14px;color:#123878;border-color:#bcd3ff;gap:12px}.income strong{font-size:16px}.income-stats .stat b{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}.split{border-radius:10px;background:#184bc5;height:10px;overflow:hidden}.split i{display:block;width:30%;height:100%;background:#27b8ab}
+
 @media(max-width:650px){main{padding:12px 12px 60px}.panel,.hero,.stats{padding:15px;border-radius:16px}.stats,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.tabs button{font-size:13px;padding:7px 10px}.person{display:grid;grid-template-columns:1fr auto;gap:6px}.person .avatar{display:none}.person .tag{grid-column:1;justify-self:start}.person svg{grid-column:2;grid-row:1/3}.actions button{flex:auto}.row .grow{flex-basis:100%}input,select,textarea{font-size:16px}.hero .bar{gap:6px}.bar{gap:10px}.stat b{font-size:23px}}
-`;
+`+teamStyles;
 export function mountOperations(node,call,{account=''}={}){
  const root=node.shadowRoot||node.attachShadow({mode:'open'});
  root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
  const $=q=>root.querySelector(q),body=$('#body');
  const query=new URLSearchParams(location.search);
- const views=['trainplex','queue','feedback','reports','earnings','team','chat','edit','create'];
+ const views=['trainplex','queue','assign','feedback','reports','earnings','team','chat','edit','create'];
  // The open project, tab, person and list filters live in the address, so a refresh reopens the same view.
- let index,project,data,person=query.get('person'),
+ let index,project,data,person=query.get('person'),admin=query.get('admin'),
+  day=/^\d{4}-\d{2}-\d{2}$/.test(query.get('day')||'')&&query.get('day')<=eatDay()?query.get('day'):eatDay(),
+  days={},source='',picked=new Set(),counts=null,edited=false,used=Date.now(),
   tab=views.includes(query.get('tab'))?query.get('tab'):query.has('earnings')?'earnings':query.has('team')?'team':'queue',
   inbox=query.has('inbox'),busy=false,closed=false;
  let search=query.get('q')||'',filter=query.get('filter')||'',owner=query.get('batch')||'',timer,noticeTimer,chosen=null,found=[],lookup,lookupTimer,addressPending=null,typedPick=null;
  const isLead=()=>!inbox&&project?.role!=='follow';
+ const view=teamViews({html,icon,btn,option});
+ const standing=()=>data.standing||{};
+ const admins=()=>standing().admins||[];
  const team=()=>data.team.filter(t=>t.role==='follow'&&t.active);
  const name=id=>data.team.find(t=>t.id===id)?.name||data.people.find(p=>p.id===id)?.name||(id===index.me?'You':id?'Former staff or member':'Automatic');
  const reportFor=p=>data.reports.find(r=>r.member===p.id&&r.agent===p.agent);
@@ -103,6 +112,8 @@ export function mountOperations(node,call,{account=''}={}){
      if(tab==='trainplex'&&project.id!=='true-face-2026')tab='queue';
      if(!isLead()&&!['queue','feedback','reports','earnings'].includes(tab))tab='queue';
      if(person&&!data.people.some(p=>p.id===person))person=null;
+     if(admin&&!adminRow())admin=null;
+     counts=null;edited=false;picked=new Set([...picked].filter(id=>pool().some(p=>p.id===id)));
    }
    if(!closed)await render();
  }
@@ -114,11 +125,25 @@ export function mountOperations(node,call,{account=''}={}){
    next.set('project',project.id);
    if(!inbox&&tab!=='queue')next.set('tab',tab);
    if(person)next.set('person',person);
+   if(admin&&!inbox&&!person){next.set('admin',admin);if(day!==eatDay())next.set('day',day);}
    if(owner)next.set('batch',owner);
    if(filter)next.set('filter',filter);
    if(search)next.set('q',search);
    const url=location.pathname+'?'+next;
    if(url!==location.pathname+location.search)history.replaceState(history.state,'',url);
+ }
+ const adminRow=()=>isLead()?admins().find(a=>a.uid===admin):standing().me?.uid===admin?standing().me:null;
+ // People the Assign tab is sharing out: new sign-ups, or those an admin has never contacted.
+ const pool=()=>{const untouched=new Set(admins().find(a=>a.uid===source)?.untouched);return data.people.filter(p=>source?untouched.has(p.id):needsAdmin(p));};
+ const chosenPeople=()=>pool().filter(p=>!picked.size||picked.has(p.id));
+ const plan=()=>counts??=splitPlan(chosenPeople().length,admins().filter(a=>a.uid!==source)).counts;
+ async function showDay(){
+   const key=project.id+day,el=$('#dayreport');
+   if(!el||days[key]&&day!==eatDay()&&el.dataset.key===key)return;
+   const report=await request('day',{day}).catch(()=>null);
+   if(!report){if($('#dayreport')&&!days[key])$('#dayreport').innerHTML=blank('This day could not be loaded. Press Refresh.');return;}
+   days[key]=report;
+   if($('#dayreport')&&project.id+day===key){$('#dayreport').innerHTML=admin?view.dayPeople({admin:adminRow(),rules:standing().rules,day,report}):view.dayTeam({admins:admins(),rules:standing().rules,day,report});$('#dayreport').dataset.key=key;}
  }
  const roleHelp={project:'Manage sign-ups, the follow-up team, project chat and settings for this project.',follow:'Help the contributors assigned to you finish their work and report on their progress.'};
  // Invitations waiting for this person's answer. Access starts only after Accept.
@@ -256,7 +281,7 @@ export function mountOperations(node,call,{account=''}={}){
    const m=metrics(data.people);
    const points=data.totals.reduce((n,r)=>n+Number(r.points),0);
    const waiting=data.people.filter(p=>open(p)&&(issue(p)||reply(p)||!reportFor(p)||Date.parse(reportFor(p)?.follow_at)<=Date.now())).length;
-   return earningsCard()+'<div class="stats">'+stat(isLead()?'Sign-ups':'My allocations',m.n,waiting+' need attention')+
+   return (isLead()||!standing().me?'':view.momentum({...standing()}))+earningsCard()+'<div class="stats">'+stat(isLead()?'Sign-ups':'My allocations',m.n,waiting+' need attention')+
      stat('Success rate',m.rate,m.success+' approved')+stat('Failure rate',m.failure,m.rejected+' failed checks')+stat('Confirmed points',points,
      isLead()?data.people.filter(p=>open(p)&&!p.agent).length+' unassigned':'Reviewed reports')+'</div>';
  }
@@ -323,13 +348,15 @@ export function mountOperations(node,call,{account=''}={}){
     (p.email?'<a data-touch="Email" href="mailto:'+html(p.email)+'">'+icon('mail')+'Email</a>':'')+prefers+
     (digits?'':'<small>No phone number on their profile.</small>')+'</div>';
  }
+ // Counts a call or message made without the buttons above, such as from the admin's own phone.
+ const outside='<label>Reached them outside the app?<select name="channel">'+option('','No, I used the buttons')+option('Call','Yes, by call')+option('WhatsApp','Yes, by WhatsApp')+option('Email','Yes, by email')+'</select></label>';
  function detail(p){
    return '<div class="bar">'+(tab==='feedback'?btn('Feedback','tab','feedback','flat','back'):btn('All sign-ups','tab','queue','flat','back'))+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small><small>'+html(seen(p))+(p.lastActive?' · '+html(date(p.lastActive)):'')+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
     (isLead()&&open(p)?'<form data-op="assign"><label>Follow-up admin<select name="agent" required>'+option('','Choose an admin')+team().filter(t=>t.id!==p.id).map(t=>option(t.id,t.name,p.agent)).join('')+'</select></label>'+submit('Save assignment','team')+'</form>':'')+'</div>'+
     (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+
     (p.unregistered?'<p class="tag warn hint" role="note">'+html(first(p))+' hasn’t finished registering, so they can’t see chat messages yet. Call or WhatsApp them instead.</p>':'')+thread()+'</section>'+
     (!isLead()&&open(p)?'<section class="panel"><h2>Log a follow-up</h2><form data-op="report"><label>Outcome<select name="outcome">'+['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
-    area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save report','report')+'</form></section>':'')+'</div>':'')+checkinPanel(p)+reports(p.id);
+    area('What happened?','note')+outside+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save report','report')+'</form></section>':'')+'</div>':'')+checkinPanel(p)+reports(p.id);
  }
  // Contacts grouped by admin and contributor. Taps since that admin's latest report on the contributor await feedback.
  function contacted(){
@@ -357,7 +384,7 @@ export function mountOperations(node,call,{account=''}={}){
       html(g.channels.map(c=>channelName[c]).join(', ')+' · '+date(g.last)+(isLead()?' · '+name(g.agent):''))+'</small><small>'+html(seen(p))+'</small>'+
       (g.waiting&&mine?'<form data-op="report" data-member="'+html(p.id)+'" class="stack"><label>Follow-up status<select name="outcome">'+
         ['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
-        area('What happened?','note')+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save feedback','send')+'</form>':
+        area('What happened?','note')+outside+field('Next follow-up · local time','next','','type="datetime-local"')+submit('Save feedback','send')+'</form>':
        g.waiting?'<p><span class="tag warn">Awaiting feedback</span></p>':
        g.report?'<p><span class="tag '+(['Needs help','Escalated'].includes(g.report.outcome)?'warn':g.report.outcome==='Resolved'?'good':'')+'">'+html(g.report.outcome)+'</span></p><p class="note">'+html(g.report.note)+'</p><small>Feedback · '+date(g.report.stamp)+(g.report.follow_at?' · Next follow-up '+date(g.report.follow_at):'')+'</small>':
        '<small>'+html(p.withdrawn?'Withdrew':'Approved')+' · no feedback needed</small>')+
@@ -386,17 +413,14 @@ export function mountOperations(node,call,{account=''}={}){
  }
  function teamPanel(){
    const cfg=data.settings;
-   return (index.super?inviteForm()+pendingInvites():'')+
-    '<section class="panel"><div class="bar"><h2>Team performance</h2>'+btn('Balance open cases','balance','','','refresh')+'</div>'+
-    (data.team.map(t=>{
-      const m=metrics(data.people.filter(p=>p.agent===t.id)),credit=data.totals.find(c=>c.agent===t.id);
-      return '<article class="row"><div class="grow"><strong>'+html(t.name)+'</strong><small>'+html(t.email)+' · '+roleName[t.role]+(t.active?'':' · Unavailable')+'</small>'+
-       (t.role==='follow'?'<p class="hint">'+m.n+' assigned · '+m.rate+' success · '+m.failure+' failed · '+(credit?.points||0)+' pts</p>':'')+'</div>'+
-       (t.role==='follow'?btn('View batch','batch',t.id):'')+(index.super?btn('Remove','revoke',t.id,'danger'):'')+'</article>';
-    }).join('')||blank('No team assigned yet.'))+'</section>'+
+   const leads=data.team.filter(t=>t.role==='project'||!t.active);
+   return view.team({admins:admins(),rules:standing().rules,waiting:data.people.filter(needsAdmin).length,day,report:days[project.id+day]})+
+    (index.super?inviteForm()+pendingInvites():'')+
+    (leads.length?'<section class="panel"><h2>Project admins</h2>'+leads.map(t=>'<article class="row"><div class="grow"><strong>'+html(t.name)+'</strong><small>'+html(t.email)+' · '+roleName[t.role]+(t.active?'':' · Unavailable')+'</small></div>'+
+      (index.super?btn('Remove','revoke',t.id,'danger'):'')+'</article>').join('')+'</section>':'')+view.rules(standing().rules)+
     (index.super?'<section class="panel"><h2>Success points</h2><form data-op="points">'+field('Points per verified success','points',cfg.points,'type="number" min="1" max="10000" required')+
     '<small>Points track performance. The Earnings tab uses the team’s success rates.</small>'+submit('Save points','edit')+'</form></section>':'')+
-    '<details class="panel"><summary>Recent changes</summary>'+(data.log||[]).map(l=>'<div class="row"><span>'+html(name(l.actor))+' · '+html(l.event)+(l.subject?' · '+html(name(l.subject)):'')+(l.detail?.agent?' → '+html(name(l.detail.agent)):'')+'</span><small>'+date(l.stamp)+'</small></div>').join('')+'</details>';
+    '<details class="panel"><summary>Recent changes</summary>'+(data.log||[]).map(l=>'<div class="row"><span>'+html(l.actor?name(l.actor):'Automatic')+' · '+html(l.event)+(l.subject?' · '+html(name(l.subject)):'')+(l.detail?.agent?' → '+html(name(l.detail.agent)):'')+'</span><small>'+date(l.stamp)+'</small></div>').join('')+'</details>';
  }
  function editor(create){
    const s=create?{}:data.settings;
@@ -423,7 +447,8 @@ export function mountOperations(node,call,{account=''}={}){
  async function render(){
    const choices=inbox?index.threads:index.projects;
    const waiting=contacted().filter(g=>g.waiting).length;
-   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],...(isLead()&&project.id==='true-face-2026'?[['report','TrainPlex','trainplex']]:[]),['feedback','Feedback'+(waiting?' · '+waiting:''),'feedback'],['report','Reports','reports'],['earnings','Earnings'],...(isLead()?[['team','Team'],['chat','Project chat'],['edit','Settings']]:[])];
+   const unassigned=!inbox&&isLead()?data.people.filter(needsAdmin).length:0;
+   const tabs=[['queue',isLead()?'Sign-ups':'My queue'],...(isLead()?[['team','Team'],['spark','Assign'+(unassigned?' · '+unassigned:''),'assign']]:[]),...(isLead()&&project.id==='true-face-2026'?[['report','TrainPlex','trainplex']]:[]),['feedback','Feedback'+(waiting?' · '+waiting:''),'feedback'],['report','Reports','reports'],['earnings','Earnings'],...(isLead()?[['chat','Project chat'],['edit','Settings']]:[])];
    body.innerHTML='<div class="hero"><div class="bar"><div><small>'+(inbox?'Vetella':roleName[project.role])+'</small><h1>'+(inbox?'Private messages':'Project operations')+'</h1></div>'+
     (!inbox&&(index.super||index.projects.some(t=>t.role==='project'))?btn('New project','tab','create','','add'):'')+'</div>'+
     '<select id="project" aria-label="Current project">'+choices.map(t=>option(t.id,t.title+(inbox?'':' · '+t.status),project.id)).join('')+'</select></div>'+
@@ -431,11 +456,14 @@ export function mountOperations(node,call,{account=''}={}){
     (inbox?'<section class="panel"><h2>Project team</h2>'+thread()+'</section>':
       '<nav class="tabs">'+tabs.map(([symbol,label,k=symbol])=>btn(label,'tab',k,k===tab?'active':'',symbol)).join('')+'</nav>'+
        (person?detail(data.people.find(p=>p.id===person)):
+       admin&&adminRow()?view.admin({admin:adminRow(),rules:standing().rules,day,report:days[project.id+day],lead:isLead(),canRemove:index.super}):
+       tab==='assign'?view.assign({admins:admins(),people:pool(),source,picked,counts:plan()}):
        tab==='trainplex'?'<div id="trainplex"></div>':tab==='earnings'?earningsView():tab==='queue'?summary()+queue():tab==='team'?teamPanel():tab==='reports'?summary()+reports():tab==='feedback'?feedback():
        tab==='chat'?'<section class="panel"><h2>Shared project chat</h2>'+thread()+'</section>':editor(tab==='create')));
    if($('#trainplex'))mountTrainplex($('#trainplex'),fields=>call({...fields,project:'true-face-2026'}));
    if($('#list'))list();
    remember();
+   void showDay();
    await messages();
  }
  root.addEventListener('input',e=>{if(e.target.type==='search'){search=e.target.value;list();remember();}if(e.target.id==='who')findPeople();});
@@ -443,7 +471,10 @@ export function mountOperations(node,call,{account=''}={}){
    const el=e.target;
    if(el.id==='filter'){filter=el.value;list();remember();}
    if(el.id==='owner'){owner=el.value;list();remember();}
-   if(el.id==='project')run(async()=>{person=null;owner=search=filter='';if(tab!=='earnings')tab='queue';await load(el.value,true);});
+   if(el.id==='day'&&el.value&&el.value<=eatDay()){day=el.value;run(render);}
+   if(el.id==='source'){source=el.value;picked.clear();counts=null;edited=false;run(render);}
+   if(el.dataset.pick){el.checked?picked.add(el.dataset.pick):picked.delete(el.dataset.pick);counts=null;edited=false;run(render);}
+   if(el.id==='project')run(async()=>{person=admin=null;source='';picked.clear();owner=search=filter='';if(tab!=='earnings')tab='queue';await load(el.value,true);});
  });
  root.addEventListener('click',e=>{
    const button=e.target.closest('[data-act]');if(!button)return;
@@ -480,14 +511,37 @@ export function mountOperations(node,call,{account=''}={}){
        await request('settle',{receipt:row.id,category:row.category,member:row.who,reference});
        await load();notify('Payout recorded.');return;
      }
+     if(act==='day'){const next=shiftDay(day,Number(key));if(next<=eatDay()){day=next;await render();}return;}
+     if(act==='step'){const [id,by]=key.split(':');counts={...plan(),[id]:Math.max(0,(plan()[id]||0)+Number(by))};edited=true;await render();root.querySelector('[data-act=step][data-key="'+key+'"]')?.focus();return;}
+     if(act==='pick-none'){picked.clear();counts=null;edited=false;await render();return;}
+     if(act==='cheer'){
+       const [kind,agent]=key.split(':');
+       const result=await request('cheer',{kind,agent});
+       notify(!result.sent?'You already sent this today.':kind==='thanks'?'Thank-you sent to '+name(agent)+'.':'Check-in sent to '+name(agent)+'.');return;
+     }
+     if(act==='back'){await request('away',{until:''});await load();notify('Welcome back.');return;}
+     if(act==='starter'){
+       const to=admins().find(a=>a.uid===key),{pairs,from}=starterBatch(to,admins(),data.people,standing().rules.starter);
+       if(!pairs.length){notify('Nobody is free to move yet. New sign-ups will appear in Assign.');return;}
+       if(!confirm('Give '+to.name+' '+pairs.length+(pairs.length===1?' person':' people')+'?\n'+Object.entries(from).map(([who,n])=>n+' from '+who).join('\n')+'\nNobody who has already been contacted will move.'))return;
+       await request('assign-many',{pairs});await load();notify(to.name+' has '+pairs.length+' new people.');return;
+     }
+     if(act==='assign-plan'){
+       const pairs=dealPairs(chosenPeople(),plan());
+       if(!pairs.length)return;
+       await request('assign-many',{pairs});picked.clear();counts=null;edited=false;await load();notify(pairs.length+(pairs.length===1?' person':' people')+' assigned. Their admins have been told.');return;
+     }
+     if(act==='move'){source=key;picked.clear();counts=null;edited=false;person=admin=null;tab='assign';await render();window.scrollTo(0,0);return;}
      if(act==='person')person=key;
-     else if(act==='tab'){person=null;tab=key;}
-     else if(act==='batch'){person=null;tab='queue';owner=key;filter=search='';}
+     else if(act==='admin'){person=null;admin=key;}
+     else if(act==='tab'){person=admin=null;if(key!=='assign'||tab==='assign')source='';picked.clear();counts=null;edited=false;tab=key;}
+     else if(act==='batch'){person=admin=null;tab='queue';owner=key;filter=search='';}
      else{
-       const actions={'cancel-invite':['Cancel this invitation? The link in their email will stop working.',{invite:key}],balance:['Redistribute open cases without reports?',{}],revoke:['Remove access and reassign this batch?',{member:key}],moderate:['Remove this shared message?',{message:key}],confirm:['Credit this verified outcome once?',{report:key,decision:'Confirmed'}],decline:['Decline this report?',{report:key,decision:'Declined'}]};
+       const actions={'cancel-invite':['Cancel this invitation? The link in their email will stop working.',{invite:key}],revoke:['Remove access? Their people go back to Assign.',{member:key}],moderate:['Remove this shared message?',{message:key}],confirm:['Credit this verified outcome once?',{report:key,decision:'Confirmed'}],decline:['Decline this report?',{report:key,decision:'Declined'}]};
        const [question,payload]=actions[act];
        if(!confirm(question))return;
        await request(payload.decision?'review':act,payload);
+       if(act==='revoke')admin=null;
        await load();notify('Changes saved.');return;
      }
      await render();window.scrollTo(0,0);
@@ -521,6 +575,7 @@ export function mountOperations(node,call,{account=''}={}){
      if(op==='post')Object.assign(fields,threadScope());
      if(op==='assign'||op==='report')fields.member=form.dataset.member||person;
      if(fields.next)fields.next=new Date(fields.next).toISOString();
+     if(op==='limit')fields.agent=form.dataset.agent;
      if(op==='edit'){
        const s=data.settings;
        fields.updated=s.updated;
@@ -539,17 +594,24 @@ export function mountOperations(node,call,{account=''}={}){
      }finally{button.disabled=false;}
    });
  });
+ // Time at work: one signal a minute while the page is open and was used in the last five minutes.
+ for(const kind of ['pointerdown','keydown','scroll'])window.addEventListener(kind,touched,{passive:true});
+ function touched(){used=Date.now();}
+ const pulse=()=>{if(!closed&&!document.hidden&&!inbox&&project?.role&&project.role!=='super'&&Date.now()-used<300000)request('pulse').catch(()=>{});};
+ const beat=setInterval(pulse,60000);setTimeout(pulse,3000);
  // An invitation link always reads fresh so a new invitation shows at once.
  run(()=>load(query.get('project'),!query.has('invite')));
  timer=setInterval(()=>{
    if(closed||document.hidden||!project||busy)return;
    run(async()=>{
      if($('#thread'))await messages();
-     if(inbox||!['queue','feedback','reports','team','earnings'].includes(tab))return;
+     if(inbox||!['queue','feedback','reports','team','assign','earnings'].includes(tab))return;
      const fresh=await request('read');
      keep('read:'+project.id,fresh);
-     if(JSON.stringify(fresh)===JSON.stringify(data))return;
-     if(person||root.activeElement?.matches('input,select,textarea')||tab==='team'||tab==='feedback'&&[...root.querySelectorAll('textarea')].some(t=>t.value)||root.querySelector('form[data-op="quote"] input')?.value){
+     // Clocks that tick every minute are not a change worth redrawing for.
+     const steady=value=>JSON.stringify(value,(k,v)=>['today_seconds','week_seconds','last_active','timed'].includes(k)?undefined:v);
+     if(steady(fresh)===steady(data)){data=fresh;void showDay();return;}
+     if(person||root.activeElement?.matches('input,select,textarea')||tab==='team'&&(chosen||$('#who')?.value||root.querySelector('details[open]'))||tab==='assign'&&(edited||picked.size)||tab==='feedback'&&[...root.querySelectorAll('textarea')].some(t=>t.value)||root.querySelector('form[data-op="quote"] input')?.value){
        const current=fresh.people.find(p=>p.id===person);
        if(person&&!current){person=null;data=fresh;await render();return;}
        notify(current?'Latest stage · '+current.stage+' — refresh to see changes.':'Project updated. Refresh to see changes.');
@@ -558,5 +620,5 @@ export function mountOperations(node,call,{account=''}={}){
      data=fresh;await render();
    });
  },30000);
- return ()=>{closed=true;clearInterval(timer);clearTimeout(noticeTimer);};
+ return ()=>{closed=true;clearInterval(beat);for(const kind of ['pointerdown','keydown','scroll'])window.removeEventListener(kind,touched);clearInterval(timer);clearTimeout(noticeTimer);};
 }

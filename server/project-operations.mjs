@@ -1,4 +1,5 @@
 import {trainplexInput} from './trainplex.mjs';
+const realDay=day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
 // The database resolves the actor from the verified session. Only forward
 // allow-listed request fields. Never forward caller roles or account IDs as actor.
 export function operationInput(input){
@@ -19,7 +20,7 @@ export function operationInput(input){
  if(op==='accept'||op==='decline'){id('invite');return clean;}
  if(op!=='create'&&!/^[\w-]+$/.test(field('project',160)))invalid();
  switch(op){
-   case 'intent':case 'read':case 'balance':break;
+   case 'intent':case 'read':case 'pulse':break;
    case 'lead':id('member');break;
    case 'quote':case 'book':case 'release':
      if(op==='release'||(op==='quote'&&input.receipt))id('receipt');
@@ -44,6 +45,38 @@ export function operationInput(input){
    case 'resend':case 'cancel-invite':id('invite');break;
    case 'assign':id('agent');id('member');break;
    case 'revoke':id('member');break;
+   // A lead moves several sign-ups at once. Each carries the admin it was seen with, so a stale screen changes nothing.
+   case 'assign-many':{
+     const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
+     if(!Array.isArray(input.pairs)||!input.pairs.length||input.pairs.length>300)invalid('Choose between 1 and 300 sign-ups.');
+     clean.pairs=input.pairs.map(pair=>{
+       const {member,agent=null,was=null}=pair??{};
+       if(!uuid.test(member)||agent!==null&&!uuid.test(agent)||was!==null&&!uuid.test(was)||agent===was)invalid('Check the assignment.');
+       return {member,agent,was};
+     });
+     if(new Set(clean.pairs.map(pair=>pair.member)).size!==clean.pairs.length)invalid('Check the assignment.');
+     break;
+   }
+   case 'day':
+     if(!realDay(field('day',10)))invalid('Choose a valid day.');
+     break;
+   // Empty means the admin is back.
+   case 'away':
+     if(field('until',10,false)&&!realDay(clean.until))invalid('Choose a valid day.');
+     break;
+   case 'cheer':
+     id('agent');field('note',200,false);
+     if(!['thanks','checkin'].includes(field('kind',10)))invalid();
+     break;
+   case 'limit':
+     id('agent');
+     if(!/^\d{1,3}$/.test(field('limit',3))||+clean.limit>200)invalid('Use a limit from 0 to 200.');
+     break;
+   case 'policy':
+     if(!['on','off'].includes(field('auto',3)))invalid();
+     if(!/^\d{1,2}$/.test(field('quiet',2))||+clean.quiet<2||+clean.quiet>14)invalid('Use 2 to 14 quiet days.');
+     if(!/^\d{1,2}$/.test(field('starter',2))||+clean.starter<1||+clean.starter>50)invalid('Use a starter batch of 1 to 50.');
+     break;
    case 'points':
      if(!/^[1-9]\d{0,4}$/.test(field('points',5))||+clean.points>10000)invalid('Use whole points.');
      // Success points are not a second cash entitlement.
@@ -73,13 +106,16 @@ export function operationInput(input){
      id('member');field('outcome',30);
      if(field('note',1200).length<3)invalid('Include a short note.');
      if(field('next',32,false)&&!Number.isFinite(Date.parse(clean.next)))invalid();
+     // How they were reached, when the contact was made outside the app.
+     if(!field('channel',10,false))delete clean.channel;
+     else if(!['Call','WhatsApp','Email'].includes(clean.channel))invalid();
      break;
    case 'create':case 'edit':{
      field('title',100);field('description',300);field('instructions',4000);field('skill',80);
      const url=field('url',1600,false);
      if(url&&url!=='/resources/annotation-checklist'&&!/^https:\/\/[^\s]+$/i.test(url))invalid('Use an HTTPS resource link.');
      const day=field('deadline',10,false);
-     if(day&&(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day))invalid('Choose a valid deadline.');
+     if(day&&!realDay(day))invalid('Choose a valid deadline.');
      if(op==='create'){
        if(field('currency',3)!=='USD'||!/^\d{1,8}(\.\d{1,2})?$/.test(field('reward',11)))invalid('Enter the contributor reward in USD, with up to two decimal places.');
      }else{

@@ -158,13 +158,15 @@ export async function runOpsAlerts(options={}){
 
 const digestWords={help:'asked for help',due:'has a follow-up due today',feedback:'needs your feedback after a contact',
   quiet:'has not been active for 3+ days',assigned:'was assigned to you',success:'submitted or was approved',moved:'moved to another admin'};
+const digestTitles={praise:'Well done:',news:'Team news:'};
 export function digestMessage({name,items}){
-  const order=['help','due','feedback','quiet','assigned','success','moved'];
+  const order=['praise','help','due','feedback','quiet','assigned','success','news','moved'];
+  const open=items.filter(i=>!digestTitles[i.kind]).length;
   const groups=order.map(kind=>[kind,items.filter(i=>i.kind===kind)]).filter(([,list])=>list.length);
   return {
-    subject:'Your follow-ups for today · '+items.length+' to look at',
+    subject:open?'Your follow-ups for today · '+open+' to look at':'Your follow-up team update',
     text:['Good morning '+((name||'').trim().split(/\s+/)[0]||'there')+',',
-      ...groups.map(([kind,list])=>list.length+' '+digestWords[kind]+':\n'+list.slice(0,15).map(i=>'• '+i.who+'\n  '+site+i.link).join('\n')+(list.length>15?'\n…and '+(list.length-15)+' more':'')),
+      ...groups.map(([kind,list])=>(digestTitles[kind]??list.length+' '+digestWords[kind]+':')+'\n'+list.slice(0,15).map(i=>'• '+i.who+'\n  '+site+i.link).join('\n')+(list.length>15?'\n…and '+(list.length-15)+' more':'')),
       'Open project operations: '+site+'/workspace/operations','Vetella AI Data Services'].join('\n\n')
   };
 }
