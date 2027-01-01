@@ -125,6 +125,16 @@ Apply `db/project-team.sql` after `db/project-checkins.sql`. New sign-ups are no
 - **Pay**: follow-up admins share their 21% by the number of people approved (`db/project-earnings-approved.sql`, applied after `db/project-earnings.sql`). Each approval counts in one client payment only.
 - **Time active** counts minutes with Project operations open and in use. Time spent inside WhatsApp or on a call is not included.
 
+## TrainPlex status
+
+Each True Face person has a TrainPlex status, photo counts and money line. Without a saved status they show **Not yet joined**, **No uploads made** and **No money earned**; nothing is stored until someone updates them.
+
+- Apply `db/true-face-trainplex-status.sql` after `db/true-face-trainplex.sql` and `db/project-team.sql`. It is safe to run again.
+- Owners, studio admins and project admins can update everyone. Follow-up admins can update the people assigned to them, from the person's page. Contributors only read their own.
+- Leads can paste rows from the vendor page in the TrainPlex tab. TrainPlex's "Accepted" is saved as **Sent to QC**: it is not approved or paid yet.
+- Only **Approved & paid** shows as paid. A TrainPlex status never approves a Vetella submission, balance or referral.
+- Every change is kept in `workspace_private.true_face_changes`.
+
 ## Task operations
 
 - Pick any Academy requirements and require an admin eligibility decision when a task needs screening. Pending and declined applicants cannot join. Changing screening questions or criteria requires a fresh application from contributors who have yet to start.

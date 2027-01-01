@@ -1,4 +1,4 @@
-import {mountTrainplex} from './trainplex-roster.js';
+import {mountTrainplex,plexCard,plexFields,plexStage,plexStyles,plexToggle,plexUploads,stages as plexStages} from './trainplex-roster.js';
 import {dealPairs,eatDay,needsAdmin,shiftDay,splitPlan,starterBatch,teamStyles,teamViews} from './project-team.js';
 const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Kampala'})+' EAT':'';
@@ -42,7 +42,7 @@ input,select,textarea{width:100%;min-width:0;max-width:100%;font:inherit;border:
 .income{width:100%;justify-content:flex-start;text-align:left;padding:14px;color:#123878;border-color:#bcd3ff;gap:12px}.income strong{font-size:16px}.income-stats .stat b{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}.split{border-radius:10px;background:#184bc5;height:10px;overflow:hidden}.split i{display:block;width:30%;height:100%;background:#27b8ab}
 
 @media(max-width:650px){main{padding:12px 12px 60px}.panel,.hero,.stats{padding:15px;border-radius:16px}.stats,.grid{grid-template-columns:1fr 1fr}.grid{grid-template-columns:minmax(0,1fr)}.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.tabs button{font-size:13px;padding:7px 10px}.person{display:grid;grid-template-columns:1fr auto;gap:6px}.person .avatar{display:none}.person .tag{grid-column:1;justify-self:start}.person svg{grid-column:2;grid-row:1/3}.actions button{flex:auto}.row .grow{flex-basis:100%}input,select,textarea{font-size:16px}.hero .bar{gap:6px}.bar{gap:10px}.stat b{font-size:23px}}
-`+teamStyles;
+`+teamStyles+plexStyles;
 export function mountOperations(node,call,{account=''}={}){
  const root=node.shadowRoot||node.attachShadow({mode:'open'});
  root.innerHTML='<style>'+styles+'</style><main><header><a class="flat" href="/workspace">'+icon('back')+' Workspace</a>'+btn('Refresh','refresh','','flat','refresh')+'</header><div role="status" class="notice"></div><div id="body">Opening project operations…</div></main>';
@@ -288,7 +288,8 @@ export function mountOperations(node,call,{account=''}={}){
  function queue(){
    return '<section class="panel"><div class="bar"><h2>'+(isLead()?'Project sign-ups':'My follow-ups')+'</h2><small id="count"></small></div><div class="filters">'+
     '<input type="search" aria-label="Find contributor" placeholder="Search name, email or phone" value="'+html(search)+'">'+
-    '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],['idle','Not active for 3+ days'],['help','Asked for help in a check-in'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+'</select>'+
+    '<select aria-label="Filter by stage" id="filter">'+[['','All stages'],['attention','Needs attention'],['reply','Awaiting reply'],['issues','Blocked or failed'],['due','Due now'],['idle','Not active for 3+ days'],['help','Asked for help in a check-in'],...new Set(data.people.map(p=>p.stage))].map(v=>Array.isArray(v)?option(...v,filter):option(v,v,filter)).join('')+
+     (data.plex?'<optgroup label="On TrainPlex">'+plexStages.filter(s=>data.people.some(p=>plexOf(p)===s)).map(s=>option('plex:'+s,s,filter)).join('')+'</optgroup>':'')+'</select>'+
     (isLead()?'<select aria-label="Filter by admin" id="owner">'+option('','All admins',owner)+option('none','Unassigned',owner)+team().map(t=>option(t.id,t.name,owner)).join('')+'</select>':'')+
     '</div><div id="list"></div></section><details class="panel"><summary>Where people are getting stuck</summary>'+
     '<p class="sub hint">Success counts people with approved work. Failure counts those currently declined at screening or asked to revise. Both rates use all visible sign-ups. Blocked, withdrawn and pending cases are shown separately.</p>'+
@@ -304,11 +305,11 @@ export function mountOperations(node,call,{account=''}={}){
      return {p,r,due,flag,score:askedHelp(p)?6:reply(p)?5:due?4:flag&&issue(p)?3:flag?2:open(p)?1:0};
    }).filter(({p,flag,due})=>
     (!owner||(p.agent||'none')===owner)&&(!search||(p.name+' '+p.email+' '+(p.phone||'')).toLowerCase().includes(search.toLowerCase()))&&
-    (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag||filter==='idle'&&idle(p)||filter==='help'&&askedHelp(p))
+    (!filter||filter===p.stage||filter==='issues'&&issue(p)||filter==='reply'&&reply(p)||filter==='due'&&due||filter==='attention'&&flag||filter==='idle'&&idle(p)||filter==='help'&&askedHelp(p)||filter==='plex:'+plexOf(p))
    ).sort((a,b)=>b.score-a.score||Date.parse(b.p.activity||0)-Date.parse(a.p.activity||0));
    $('#count').textContent=rows.length+' of '+data.people.length;
    $('#list').innerHTML=rows.map(({p,r,due})=>'<button type="button" class="person" data-act="person" data-key="'+html(p.id)+'"><span class="avatar">'+html((p.name||p.email).slice(0,1).toUpperCase())+'</span><span class="grow"><strong>'+html(p.name||p.email)+'</strong><small>'+
-    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',askedHelp(p)?'Asked for help':reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',checkinsOf(p)[0]?'Says: '+checkinsOf(p)[0].progress:'',!p.withdrawn&&p.unregistered?'Can’t see chat':'',seen(p)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
+    html([p.phone||'',isLead()?(p.agent?name(p.agent):'Unassigned'):'',askedHelp(p)?'Asked for help':reply(p)?'New reply':due?'Follow-up due':r?.outcome||'',checkinsOf(p)[0]?'Says: '+checkinsOf(p)[0].progress:'',data.plex&&!p.withdrawn?'TrainPlex: '+plexOf(p)+(data.plex[p.id]?.stage&&!['Not yet joined','Not started'].includes(plexOf(p))?', '+plexUploads(data.plex[p.id]).toLowerCase():''):'',!p.withdrawn&&p.unregistered?'Can’t see chat':'',seen(p)].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(issue(p)?'warn':p.approved?'good':'')+'">'+html(p.stage)+'</span>'+icon('next')+'</button>').join('')||blank('No matching contributors.');
  }
  // When the contributor last used the platform, in words: Active now, Active 3h ago, Last active 4 days ago.
  function seen(p){
@@ -318,6 +319,7 @@ export function mountOperations(node,call,{account=''}={}){
    return m<15?'Active now':m<60?'Active '+Math.round(m)+' min ago':m<1440?'Active '+Math.round(m/60)+'h ago':
      'Last active '+(m<2880?'yesterday':Math.round(m/1440)+' days ago');
  }
+ const plexOf=p=>data.plex&&!p.withdrawn?plexStage(data.plex[p.id]):'';
  const idle=p=>!(Date.parse(p.lastActive)>Date.now()-3*86400000);
  // Progress check-ins the contributor sent; a help request stays open until the assigned admin reports after it.
  const checkinsOf=p=>(data.checkins||[]).filter(c=>c.member===p.id);
@@ -353,6 +355,7 @@ export function mountOperations(node,call,{account=''}={}){
  function detail(p){
    return '<div class="bar">'+(tab==='feedback'?btn('Feedback','tab','feedback','flat','back'):btn('All sign-ups','tab','queue','flat','back'))+'<span class="tag">'+html(p.stage)+'</span></div><div class="panel stack"><div><h2>'+html(p.name)+'</h2><small>'+html(p.email)+'</small><small>'+html(seen(p))+(p.lastActive?' · '+html(date(p.lastActive)):'')+'</small></div>'+contacts(p)+'<div><strong>'+html(p.stage)+'</strong><small>'+html(date(p.activity))+'</small><p>'+html(p.help||p.note||'')+'</p></div>'+
     (isLead()&&open(p)?'<form data-op="assign"><label>Follow-up admin<select name="agent" required>'+option('','Choose an admin')+team().filter(t=>t.id!==p.id).map(t=>option(t.id,t.name,p.agent)).join('')+'</select></label>'+submit('Save assignment','team')+'</form>':'')+'</div>'+
+    (data.plex&&!p.withdrawn?'<section class="panel"><h2>TrainPlex</h2>'+plexCard(data.plex[p.id],p.id)+'</section>':'')+
     (!p.withdrawn?'<div class="grid"><section class="panel"><h2>Private conversation</h2>'+
     (p.unregistered?'<p class="tag warn hint" role="note">'+html(first(p))+' hasn’t finished registering, so they can’t see chat messages yet. Call or WhatsApp them instead.</p>':'')+thread()+'</section>'+
     (!isLead()&&open(p)?'<section class="panel"><h2>Log a follow-up</h2><form data-op="report"><label>Outcome<select name="outcome">'+['Contacted','No response','Needs help','Resolved','Escalated'].map(s=>option(s,s)).join('')+'</select></label>'+
@@ -469,6 +472,7 @@ export function mountOperations(node,call,{account=''}={}){
  root.addEventListener('input',e=>{if(e.target.type==='search'){search=e.target.value;list();remember();}if(e.target.id==='who')findPeople();});
  root.addEventListener('change',e=>{
    const el=e.target;
+   if(el.name==='stage')plexToggle(el);
    if(el.id==='filter'){filter=el.value;list();remember();}
    if(el.id==='owner'){owner=el.value;list();remember();}
    if(el.id==='day'&&el.value&&el.value<=eatDay()){day=el.value;run(render);}
@@ -576,6 +580,7 @@ export function mountOperations(node,call,{account=''}={}){
      if(op==='assign'||op==='report')fields.member=form.dataset.member||person;
      if(fields.next)fields.next=new Date(fields.next).toISOString();
      if(op==='limit')fields.agent=form.dataset.agent;
+     if(op==='plex-set'){for(const k of Object.keys(fields))delete fields[k];Object.assign(fields,plexFields(form));}
      if(op==='edit'){
        const s=data.settings;
        fields.updated=s.updated;

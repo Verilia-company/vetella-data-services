@@ -117,8 +117,8 @@ export default async function handler(req,res){
      if(e.dbKey&&inviteErrors[e.dbKey])return res.status(409).json({error:inviteErrors[e.dbKey]});
      if(e.dbCode==='42501')return res.status(403).json({error:'This account does not have access to that project or assignment.'});
      if(payload.op.startsWith('plex-')){
-       if(e.dbCode==='23505')return res.status(409).json({error:'This contributor already has a TrainPlex ID. Review the existing link first.'});
-       if(e.dbCode==='40001')return res.status(409).json({error:'Another update changed this list. Refresh and check your edits.'});
+       if(e.dbCode==='23505')return res.status(409).json({error:'That TrainPlex number or contributor is already on the list. Refresh and check the existing entry.'});
+       if(e.dbCode==='40001')return res.status(409).json({error:'Someone else just updated this. Refresh and check your edits.'});
        if(e.dbCode==='P0001')return res.status(400).json({error:'Check the contributor match and report date. Older reports cannot replace newer ones.'});
      }
      if(e.dbCode==='23505')return res.status(409).json({error:payload.op==='book'?'This receipt reference was already recorded.':'This success has already been credited.'});

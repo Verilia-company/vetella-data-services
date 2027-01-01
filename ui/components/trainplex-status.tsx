@@ -1,19 +1,24 @@
 "use client";
 import {useEffect,useState} from 'react';
-import {CheckCircle2,RefreshCw} from 'lucide-react';
+import {RefreshCw} from 'lucide-react';
 
+type Stage='Not yet joined'|'Not started'|'In progress'|'Awaiting review'|'Sent to QC'|'Sent back'|'Approved & paid'|'Rejected';
 type PartnerStatus={
- row:null|{trainer:string;stage:'Not started'|'In progress'|'With QC'|'Accepted';selfies:number;poses:number;historical:number;worked:string|null;observed:string;updated:string};
- summary:{total:number;accepted:number;qc:number;started:number;waiting:number;photos:number;latest:string|null;earliest:string|null};
+ row:null|{trainer:string|null;stage:Stage;selfies:number;poses:number;historical:number;returned:number;worked:string|null;observed:string;updated:string};
+ summary:{people:number;total:number;photos:number;stages:Partial<Record<Stage,number>>;latest:string|null};
  claim:string|null;
 };
 export type CheckTrainplex=(trainer?:string)=>Promise<PartnerStatus>;
 const day=(v:string)=>new Date(v).toLocaleDateString('en-GB',{timeZone:'Africa/Kampala',day:'numeric',month:'short',year:'numeric'});
-const tips={
- 'Not started':'Open the existing True Face task in TrainPlex to begin.',
- 'In progress':'Continue the existing set in TrainPlex. Check that all required sections are complete.',
- 'With QC':'Your set is with quality control. Wait for feedback and keep your existing submission.',
- 'Accepted':'TrainPlex has accepted your set. Vetella checks the full set and vendor attribution separately before crediting earnings.'
+const tips:Record<Stage,string>={
+ 'Not yet joined':'Join TrainPlex with the vendor code in Resources. Already joined? Send us your TrainPlex ID so we can update this.',
+ 'Not started':'Open the True Face task in TrainPlex to begin.',
+ 'In progress':'Continue the same set in TrainPlex and check that every section is complete.',
+ 'Awaiting review':'You submitted your set. Wait for feedback and keep your existing submission.',
+ 'Sent to QC':'Your set is with TrainPlex quality control. It isn’t approved or paid yet.',
+ 'Sent back':'TrainPlex sent your set back. Open it, fix what they marked and submit the same set again.',
+ 'Approved & paid':'TrainPlex approved your set. Vetella checks it separately before crediting your earnings.',
+ 'Rejected':'TrainPlex did not accept this set. Message your follow-up admin before doing anything else.'
 };
 export function TrainplexStatus({check,account}:{check:CheckTrainplex;account:string}){
  const [data,setData]=useState<PartnerStatus|null>(null);
@@ -34,31 +39,31 @@ export function TrainplexStatus({check,account}:{check:CheckTrainplex;account:st
    }catch(e){setNote(e instanceof Error?e.message:'Could not update. Please try again.')}
    finally{setBusy(false)}
  }
- const row=data?.row,s=data?.summary;
+ const row=data?.row,s=data?.summary,stage:Stage=row?.stage||'Not yet joined',photos=row?row.selfies+row.poses+row.historical:0;
  return <section className="grid min-w-0 gap-3 rounded-2xl border border-blue-400/40 bg-panel p-4" aria-label="TrainPlex status">
    <div className="flex flex-wrap items-center justify-between gap-2">
     <h3 className="text-base font-bold">My TrainPlex status</h3>
     <button type="button" disabled={busy} onClick={()=>load()} className="inline-flex min-h-11 items-center gap-2 font-semibold disabled:opacity-60"><RefreshCw size={15}/>{busy?'Checking…':'Refresh'}</button>
    </div>
-   {row?<><div className="rounded-xl bg-emerald-500/10 p-3">
-     <b className="flex items-center gap-2"><CheckCircle2 size={17}/>Connected · {row.stage}</b>
-     <p className="mt-1 text-xs">{row.trainer} · Report dated {day(row.observed)}</p></div>
-     <p>{tips[row.stage]}</p>
-     <div className="grid grid-cols-3 gap-2 text-center">{[['Selfies',row.selfies],['Poses',row.poses],['Historical',row.historical]].map(([label,n])=><div key={label} className="rounded-xl bg-blue-500/10 p-2 text-xs"><b className="block text-lg">{n}</b>{label}</div>)}</div>
-     <p className="text-xs text-soft">{row.selfies+row.poses+row.historical} photos{row.worked?' · Last worked '+day(row.worked):''} · Updated {day(row.updated)}</p>
-   </>:data&&<p className="rounded-xl bg-blue-500/10 p-3"><b className="block">{data.claim?'ID awaiting confirmation':'Connection not confirmed yet'}</b>This does not mean your work was rejected. If you already joined in TrainPlex, keep your existing set.</p>}
    {data&&<>
-    {data.claim&&data.claim!==row?.trainer&&<p>Submitted ID · <b>{data.claim}</b> · Awaiting review</p>}
+     <dl className="grid grid-cols-3 gap-2 text-xs">{[['Status',stage],['Uploads',photos?photos+(photos===1?' photo':' photos'):'No uploads made'],['Money',stage==='Approved & paid'?'Paid on TrainPlex':'No money earned']].map(([label,value])=>
+       <div key={label} className="min-w-0 rounded-xl bg-blue-500/10 p-3"><dt className="text-soft">{label}</dt><dd className="m-0 break-words text-sm font-bold">{value}</dd></div>)}</dl>
+     {!!row?.returned&&<p className="rounded-xl bg-amber-500/15 p-3"><b>{row.returned} {row.returned===1?'photo':'photos'} sent back.</b> Open your set in TrainPlex, replace {row.returned===1?'it':'them'} and submit the same set again.</p>}
+     <p>{tips[stage]}</p>
+     {row&&<p className="text-xs text-soft">{photos?row.selfies+' selfies · '+row.poses+' poses · '+row.historical+' historical · ':''}{row.worked?'Last worked '+day(row.worked)+' · ':''}Updated {day(row.updated)}</p>}
+   </>}
+   {data&&<>
+    {data.claim&&!row&&<p>ID sent · <b>{data.claim}</b> · We’re checking it</p>}
     {edit?<form className="grid gap-2" onSubmit={e=>{e.preventDefault();const id=String(new FormData(e.currentTarget).get('trainer')||'').trim();if(id)void load(id)}}>
      <label className="font-semibold">Your TrainPlex trainer ID<input className="mt-1 block w-full rounded-xl border bg-panel p-3" name="trainer" required maxLength={26} autoComplete="off" defaultValue={data.claim||row?.trainer||''} placeholder="TRNPLX…"/></label>
      <p className="text-xs text-soft">Use the ID under your name in TrainPlex. Do not enter a vendor code, verification code or password.</p>
      <div className="flex gap-3"><button type="submit" className="min-h-11 rounded-xl bg-[#2248ae] px-3 font-bold text-white" disabled={busy}>Send for matching</button><button type="button" disabled={busy} onClick={()=>setEdit(false)}>Cancel</button></div>
-    </form>:<button type="button" className="min-h-11 rounded-xl border px-3 font-semibold" disabled={busy} onClick={()=>setEdit(true)}>{row?'Report an ID mismatch':data.claim?'Correct my trainer ID':'Send my TrainPlex ID'}</button>}
+    </form>:<button type="button" className="min-h-11 rounded-xl border px-3 font-semibold" disabled={busy} onClick={()=>setEdit(true)}>{row?'Send a different TrainPlex ID':data.claim?'Correct my trainer ID':'Send my TrainPlex ID'}</button>}
    </>}
    {note&&<p role="status">{note}</p>}
-   {s&&s.total>0?<details className="border-t border-current/10 pt-3"><summary className="cursor-pointer font-semibold">Project totals · {s.total} listed · {s.photos} photos</summary>
-    <p className="mt-2">{s.waiting} not started · {s.started} in progress · {s.qc} with QC · {s.accepted} accepted</p>
-    {s.latest&&<p className="text-xs text-soft">Report dates {s.earliest&&s.earliest!==s.latest?day(s.earliest)+' – ':''}{day(s.latest)}</p>}</details>:null}
+   {s&&s.total>0?<details className="border-t border-current/10 pt-3"><summary className="cursor-pointer font-semibold">Project totals · {s.total} of {s.people} joined · {s.photos} photos</summary>
+    <p className="mt-2">{Object.entries(s.stages).map(([name,n])=>n+' '+name.toLowerCase().replace('qc','QC')).join(' · ')}</p>
+    {s.latest&&<p className="text-xs text-soft">Latest update {day(s.latest)}</p>}</details>:null}
    <small className="text-soft">Our project team updates this list manually. New activity may take time to appear.</small>
  </section>
 }
