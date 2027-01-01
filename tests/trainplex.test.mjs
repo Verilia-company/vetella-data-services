@@ -15,7 +15,8 @@ test('private endpoints never accept a supplied identity, role or other project'
 test('without a saved status a person has not joined, uploaded or earned',()=>{
  assert.deepEqual([plexStage(),plexUploads(),plexMoney()],['Not yet joined','No uploads made','No money earned']);
  assert.match(plexCard(undefined,'x'),/Not yet joined[\s\S]*No uploads made[\s\S]*No money earned/);
- assert.equal(plexMoney({stage:'Sent to QC'}),'No money earned');
+ assert.equal(plexMoney({stage:'Sent to QC'}),'Earned · not paid yet');
+ for(const stage of ['In progress','Awaiting review','Sent back','Rejected'])assert.equal(plexMoney({stage}),'No money earned');
  assert.equal(plexMoney({stage:'Approved & paid'}),'Paid on TrainPlex');
  assert.equal(plexUploads({selfies:5,poses:4,historical:7,returned:3}),'16 photos · 3 sent back');
  assert.deepEqual(shown,stages);
@@ -27,7 +28,7 @@ test('a status update forwards only checked fields',()=>{
  for(const patch of [{stage:'Paid'},{member:'id'},{returned:17},{selfies:-1},{poses:1.5},{worked:'2999-01-01'},{trainer:'12'},{version:-1}])
    assert.throws(()=>operationInput({...set,...patch}),JSON.stringify(patch));
 });
-test('a pasted report uses TrainPlex words, and accepted there is not paid',()=>{
+test('a pasted report uses TrainPlex words, and accepted there is sent to QC',()=>{
  const row=parseTrainplex(text,observed)[0];
  const save=patch=>operationInput({project,op,rows:[{...row,approved:true,...patch}]});
  assert.deepEqual(save({}).rows[0],row);

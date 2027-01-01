@@ -15,7 +15,7 @@ const tips:Record<Stage,string>={
  'Not started':'Open the True Face task in TrainPlex to begin.',
  'In progress':'Continue the same set in TrainPlex and check that every section is complete.',
  'Awaiting review':'You submitted your set. Wait for feedback and keep your existing submission.',
- 'Sent to QC':'Your set is with TrainPlex quality control. It isn’t approved or paid yet.',
+ 'Sent to QC':'TrainPlex accepted your set, so it counts as earned. It’s now in their quality control and isn’t paid yet.',
  'Sent back':'TrainPlex sent your set back. Open it, fix what they marked and submit the same set again.',
  'Approved & paid':'TrainPlex approved your set. Vetella checks it separately before crediting your earnings.',
  'Rejected':'TrainPlex did not accept this set. Message your follow-up admin before doing anything else.'
@@ -46,7 +46,7 @@ export function TrainplexStatus({check,account}:{check:CheckTrainplex;account:st
     <button type="button" disabled={busy} onClick={()=>load()} className="inline-flex min-h-11 items-center gap-2 font-semibold disabled:opacity-60"><RefreshCw size={15}/>{busy?'Checking…':'Refresh'}</button>
    </div>
    {data&&<>
-     <dl className="grid grid-cols-3 gap-2 text-xs">{[['Status',stage],['Uploads',photos?photos+(photos===1?' photo':' photos'):'No uploads made'],['Money',stage==='Approved & paid'?'Paid on TrainPlex':'No money earned']].map(([label,value])=>
+     <dl className="grid grid-cols-3 gap-2 text-xs">{[['Status',stage],['Uploads',photos?photos+(photos===1?' photo':' photos'):'No uploads made'],['Money',stage==='Approved & paid'?'Paid on TrainPlex':stage==='Sent to QC'?'Earned · not paid yet':'No money earned']].map(([label,value])=>
        <div key={label} className="min-w-0 rounded-xl bg-blue-500/10 p-3"><dt className="text-soft">{label}</dt><dd className="m-0 break-words text-sm font-bold">{value}</dd></div>)}</dl>
      {!!row?.returned&&<p className="rounded-xl bg-amber-500/15 p-3"><b>{row.returned} {row.returned===1?'photo':'photos'} sent back.</b> Open your set in TrainPlex, replace {row.returned===1?'it':'them'} and submit the same set again.</p>}
      <p>{tips[stage]}</p>
